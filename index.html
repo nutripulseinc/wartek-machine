@@ -1105,7 +1105,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 154</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 155</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3787,8 +3787,8 @@ document.addEventListener('click', e => {
   else if (b.dataset.gs){ const d = parseFloat(b.dataset.gs); ED.fb += d; ED.m.kick = ED.fb; }
   else { const k = b.dataset.em; ED.touched.add(k === 'cutx' ? 'cut' : k);
     const free = $('ed-free').getAttribute('aria-pressed') === 'true', T = edT(), snapBeat = x => ED.fb + Math.round((x - ED.fb) / T) * T;
-    // Mode libre : le repère va EXACTEMENT au curseur, sans aucun aimant (la grille ne bouge pas)
-    if (free && k !== 'cutx'){ ED.m[k] = ED.cur; (ED.exact = ED.exact || new Set()).add(k); }
+    // Mode libre : le repère va EXACTEMENT au curseur, sans aimant. Pour le K, la grille (et le clic) part de là aussi.
+    if (free && k !== 'cutx'){ ED.m[k] = ED.cur; (ED.exact = ED.exact || new Set()).add(k); if (k === 'kick'){ ED.fb = ED.cur; ED.touched.add('grid'); } }
     else if (k === 'kick'){ const a = snapAttack(ED.t.buffer, ED.cur, 0.03); const x = a ?? ED.cur; ED.fb = x; ED.m.kick = x; ED.cur = x; ED.exact && ED.exact.delete('kick'); if (a != null) toast('K collé sur l\'attaque du kick (aimant).', 1800); }   // K sur l'attaque exacte : la grille part d'ici
     else if (k === 'cutx') ED.m.cut = null;
     else { ED.m[k] = edSnapBar(ED.cur); ED.exact && ED.exact.delete(k); } }
@@ -3810,6 +3810,7 @@ document.querySelectorAll('[data-mn],[data-mb]').forEach(b => b.addEventListener
   const k = ED.sel; if (!k || ED.m[k] == null){ toast('Choisis d\'abord un repère avec « Aller au repère ».', 2200); return; }
   const d = b.dataset.mn != null ? parseFloat(b.dataset.mn) : parseFloat(b.dataset.mb) * edT();
   ED.m[k] = Math.max(0, ED.m[k] + d); ED.touched.add(k); (ED.exact = ED.exact || new Set()).add(k);
+  if (k === 'kick'){ ED.fb = ED.m.kick; ED.touched.add('grid'); }   // le clic de la grille suit toujours le K
   ED.cur = ED.m[k]; if (ED.cur < ED.view || ED.cur > ED.view + ED.span) ED.view = ED.cur - ED.span / 2; edLoopRefresh(); edDraw();
 }));
 $('ed-zin').addEventListener('click', () => { if (ED.span > 0.05){ const c = ED.cur; ED.span /= 2; ED.view = c - ED.span / 3; edDraw(); } });

@@ -1105,7 +1105,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 156</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 157</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4063,7 +4063,7 @@ function visFrame(){
   core.addColorStop(0, '#ffffff'); core.addColorStop(0.4, ca); core.addColorStop(1, 'rgba(0,0,0,0)');
   g.globalAlpha = 0.2 + bass * 0.6; g.fillStyle = core; g.beginPath(); g.arc(cx, cy, Rb * 0.8, 0, Math.PI * 2); g.fill();
   // logo WARTEK MACHINE en rond au centre : il cogne sur le kick, cerclé d'un néon aux couleurs du thème
-  if (VIS_LOGO.complete && VIS_LOGO.naturalWidth){ const rl = Rb * 0.74 * (1 + Math.min(0.12, kick * 0.6));
+  if (VIS_LOGO.complete && VIS_LOGO.naturalWidth){ const rl = Rb * 0.52 * (1 + Math.min(0.12, kick * 0.6));
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(VIS_LOGO, cx - rl, cy - rl, 2 * rl, 2 * rl);
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.18 + bass * 0.35 + kick * 1.5; g.drawImage(VIS_LOGO, cx - rl, cy - rl, 2 * rl, 2 * rl);   // flash du néon sur le kick
     g.globalAlpha = 0.6 + bass * 0.4; g.lineWidth = (2 + bass * 3) * dpr; g.strokeStyle = mixc(0.5, 1); g.beginPath(); g.arc(cx, cy, rl + 1.5 * dpr, 0, Math.PI * 2); g.stroke(); }

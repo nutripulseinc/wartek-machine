@@ -1105,7 +1105,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 157</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 158</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1163,13 +1163,14 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
     <button id="rotate-ok">Continuer en vertical</button>
   </div>
 </div>
-<div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="vismode" aria-label="Changer de visuel">VISUEL 1/5 · ORBE ⟳</button></div>
+<div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><img id="vislogo" src="logo-orb.webp" alt="" decoding="async" hidden><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="vismode" aria-label="Changer de visuel">VISUEL 1/5 · ORBE ⟳</button></div>
 <style>
 #vis{position:fixed;inset:0;z-index:9999;background:#000;cursor:pointer;touch-action:none}
 #vis[hidden]{display:none!important}
 #vismode{position:absolute;top:3%;right:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:.55;transition:opacity .3s;touch-action:manipulation}
 #vismode:active,#vismode:hover{opacity:1}
 #viscv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vislogo{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;will-change:transform;image-rendering:auto}
 #visinfo{position:absolute;left:0;right:0;bottom:4%;text-align:center;display:grid;gap:4px;font-family:var(--font-ui,sans-serif);color:#fff;text-shadow:0 0 10px #000,0 0 3px #000;pointer-events:none}
 #visinfo b{font-size:clamp(16px,3.2vw,30px);letter-spacing:.06em}
 #visinfo span{font-size:clamp(11px,1.8vw,16px);opacity:.75;letter-spacing:.12em;text-transform:uppercase}
@@ -3905,7 +3906,6 @@ function visClose(){ VIS.on = false; $('vis').hidden = true; cancelAnimationFram
 $('visopen').addEventListener('click', visOpen);
 $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; return; } visClose(); });
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
-const VIS_LOGO = new Image(); VIS_LOGO.src = 'logo-orb.webp';
 const visFreq = new Uint8Array(1024), visWave = new Uint8Array(1024);
 // ===== Les visuels (tous aux couleurs du thème : C.a / C.b) =====
 const VIS_MODES = [
@@ -4021,7 +4021,7 @@ function visFrame(){
     VIS.pk[i] = Math.max(VIS.sm[i], VIS.pk[i] - 0.011);
   }
   const E = {g, W, H, cx, cy, dpr, R0, bass, mid, hi, kick, ca, cb, mixc, N};
-  if (VIS.mode && VIS_MODES[VIS.mode]) VIS_MODES[VIS.mode].f(E);
+  if (VIS.mode && VIS_MODES[VIS.mode]){ $('vislogo').hidden = true; VIS_MODES[VIS.mode].f(E); }
   else {
   // sillage : l'image précédente s'efface doucement
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = `rgba(0,0,0,${0.18 + 0.1 * (1 - bass)})`; g.fillRect(0, 0, W, H);
@@ -4063,10 +4063,11 @@ function visFrame(){
   core.addColorStop(0, '#ffffff'); core.addColorStop(0.4, ca); core.addColorStop(1, 'rgba(0,0,0,0)');
   g.globalAlpha = 0.2 + bass * 0.6; g.fillStyle = core; g.beginPath(); g.arc(cx, cy, Rb * 0.8, 0, Math.PI * 2); g.fill();
   // logo WARTEK MACHINE en rond au centre : il cogne sur le kick, cerclé d'un néon aux couleurs du thème
-  if (VIS_LOGO.complete && VIS_LOGO.naturalWidth){ const rl = Rb * 0.52 * (1 + Math.min(0.12, kick * 0.6));
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(VIS_LOGO, cx - rl, cy - rl, 2 * rl, 2 * rl);
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.18 + bass * 0.35 + kick * 1.5; g.drawImage(VIS_LOGO, cx - rl, cy - rl, 2 * rl, 2 * rl);   // flash du néon sur le kick
-    g.globalAlpha = 0.6 + bass * 0.4; g.lineWidth = (2 + bass * 3) * dpr; g.strokeStyle = mixc(0.5, 1); g.beginPath(); g.arc(cx, cy, rl + 1.5 * dpr, 0, Math.PI * 2); g.stroke(); }
+  { const lg = $('vislogo'), rl = Rb * 0.52, css = rl / dpr, d = Math.round(2 * css), sc = 1 + Math.min(0.12, kick * 0.6);
+    // le logo est une vraie image posée sur le visuel (pas dessiné dans le canvas) : il reste net même quand le visuel est en basse résolution
+    if (lg.hidden) lg.hidden = false; if (lg._d !== d){ lg._d = d; lg.style.width = lg.style.height = d + 'px'; lg.style.margin = `${-d / 2}px 0 0 ${-d / 2}px`; }
+    lg.style.transform = `scale(${sc.toFixed(3)})`; lg.style.filter = kick > 0.02 ? `brightness(${(1 + Math.min(0.6, kick * 3)).toFixed(2)})` : '';
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 + bass * 0.4; g.lineWidth = (2 + bass * 3) * dpr; g.strokeStyle = mixc(0.5, 1); g.beginPath(); g.arc(cx, cy, rl * sc + 1.5 * dpr, 0, Math.PI * 2); g.stroke(); }
   // étincelles sur les aigus et les kicks
   const spawn = Math.floor(hi * 14 + kick * 40);
   for (let k = 0; k < spawn && VIS.parts.length < (LITE ? 150 : 600); k++){

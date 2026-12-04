@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WARTEK">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=153" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=153">
+<link rel="icon" href="icon-192.png?v=163" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=163">
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;overscroll-behavior:none}
@@ -1140,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 162</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 163</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1284,7 +1284,12 @@ const REC = {on: false};
 { const b = $('fsbtn'), d = document.documentElement, inApp = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   const req = d.requestFullscreen || d.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-  const sync = () => { b.hidden = !req || (inApp() && !isFs()); b.setAttribute('aria-pressed', isFs()); };
+  const sync = () => { b.hidden = !req; b.setAttribute('aria-pressed', isFs()); };
+  // Appli installée : le manifeste est en « standalone » (les Xiaomi refusent d'ouvrir une appli installée en « fullscreen » + paysage bloqué),
+  // donc on passe en plein écran + paysage au premier toucher, sur téléphone / tablette.
+  if (req && inApp() && matchMedia('(pointer: coarse)').matches){ const first = async () => { document.removeEventListener('pointerdown', first, true);
+      if (!isFs()) try { await req.call(d); await screen.orientation.lock('landscape'); } catch(e){} };
+    document.addEventListener('pointerdown', first, true); }
   b.addEventListener('click', async () => { try { if (isFs()) await exit.call(document); else { await req.call(d); try { await screen.orientation.lock('landscape'); } catch(e){} } } catch(e){ toast('Plein écran refusé par le navigateur.'); } });
   document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync); sync(); }
 function fitStage(){

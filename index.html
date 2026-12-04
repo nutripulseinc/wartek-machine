@@ -1140,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 164</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 165</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1335,23 +1335,33 @@ const alPush = gain(Math.pow(10, 7 / 20));
 const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -12; glue.knee.value = 12; glue.ratio.value = 1.5; glue.attack.value = 0.03; glue.release.value = 0.25;
 const glueOut = unMakeup(glue, -12, 1.5);
 alPush.connect(glue); glueOut.connect(limiter);
-let autoLevel = true, wlim = null, LIMGR = 0;
+let autoLevel = true, wlim = null, LIMGR = 0, LVLGR = 0;
+const LVL_TARGET = Math.pow(10, -8.5 / 20);   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
 const limIn = () => wlim || limiter;
-function setAutoLevel(on){ autoLevel = on; try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); }
+function setAutoLevel(on){ autoLevel = on; try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); if (wlim) wlim.parameters.get('lvl').value = on ? LVL_TARGET : 0; }
 // Limiteur « brickwall » à anticipation (AudioWorklet). Si le navigateur ne sait pas, le limiteur classique reste en place.
 const WLIM_SRC = `// Limiteur « brickwall » à anticipation (look-ahead) : le gain descend AVANT le pic, en douceur, et remonte lentement.
 // Pas de déformation des basses (le compresseur du navigateur réagit en 2 ms, en plein milieu d'une onde de kick → saturation).
 class WLim extends AudioWorkletProcessor {
-  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.15}]; }
-  constructor(){ super(); this.N = Math.round(sampleRate * 0.005); this.buf = [new Float32Array(this.N + 1), new Float32Array(this.N + 1)]; this.w = 0;
+  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.18}, {name: 'lvl', defaultValue: 0}]; }
+  // NIVELEUR (lvl > 0) : avant le limiteur, un « fader automatique » LENT ramène le niveau moyen vers la cible.
+  // Il baisse en ~1 s quand deux sons se superposent ou qu'un son est très fort, et remonte en ~4 s.
+  // Résultat : le limiteur ne retouche plus que les pointes (1 à 3 dB) → plus de saturation, son propre.
+  constructor(){ super(); this.N = Math.round(sampleRate * 0.008); this.ms = 0; this.lg = 0.6; this.lgr = 0; this.buf = [new Float32Array(this.N + 1), new Float32Array(this.N + 1)]; this.w = 0;
     this.req = new Float32Array(this.N + 1); this.qv = new Float32Array(this.N + 2); this.qi = new Int32Array(this.N + 2); this.qh = 0; this.qt = 0; this.n = 0; this.g = 1; this.gr = 0;
-    this.port.onmessage = () => this.port.postMessage(this.gr); }
+    this.port.onmessage = () => this.port.postMessage([this.gr, this.lgr]); }
   process(ins, outs, P){
     const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const L = I && I[0], R = I && (I[1] || I[0]), oL = O[0], oR = O[1] || O[0];
     const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.45)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
+    const lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 0.4)), dC = 1 - Math.exp(-1 / (sampleRate * 0.9)), uC = 1 - Math.exp(-1 / (sampleRate * 4));
     let minG = 1;
     for (let i = 0; i < oL.length; i++){
-      const xl = L ? L[i] : 0, xr = R ? R[i] : 0, pk = Math.max(Math.abs(xl), Math.abs(xr)), need = pk > ceil ? ceil / pk : 1;
+      let xl = L ? L[i] : 0, xr = R ? R[i] : 0;
+      if (lvl > 0){ this.ms += ((xl * xl + xr * xr) * 0.5 - this.ms) * mC;
+        if (this.ms > 1e-5){ const want = Math.min(1.26, Math.max(0.25, lvl / Math.sqrt(this.ms)));   // de -12 dB à +2 dB
+          this.lg += (want - this.lg) * (want < this.lg ? dC : uC); }
+        xl *= this.lg; xr *= this.lg; } else this.lg = 1;
+      const pk = Math.max(Math.abs(xl), Math.abs(xr)), need = pk > ceil ? ceil / pk : 1;
       // minimum glissant des gains nécessaires sur la fenêtre d'anticipation (file monotone)
       const n = this.n++;
       while (this.qt > this.qh && this.qv[(this.qt - 1) % (N + 2)] >= need) this.qt--;
@@ -1364,7 +1374,7 @@ class WLim extends AudioWorkletProcessor {
       let g = this.g; const yp = Math.max(Math.abs(dl), Math.abs(dr)) * g; if (yp > ceil) g = ceil / Math.max(Math.abs(dl), Math.abs(dr));   // filet : jamais au-dessus du plafond
       oL[i] = dl * g; if (oR !== oL) oR[i] = dr * g; if (g < minG) minG = g;
     }
-    this.gr = Math.max(this.gr * 0.9, -20 * Math.log10(minG));
+    this.gr = Math.max(this.gr * 0.9, -20 * Math.log10(minG)); this.lgr = -20 * Math.log10(this.lg);
     return true;
   }
 }
@@ -1374,7 +1384,7 @@ registerProcessor('wlim', WLim);
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WLIM_SRC], {type: 'application/javascript'})));
   const w = new AudioWorkletNode(ctx, 'wlim', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2]});
   w.parameters.get('ceil').value = Math.pow(10, -1 / 20);   // plafond -1 dB : jamais dans le rouge
-  w.port.onmessage = e => LIMGR = e.data; setInterval(() => w.port.postMessage(0), 120);
+  w.port.onmessage = e => { LIMGR = e.data[0]; LVLGR = e.data[1]; }; setInterval(() => w.port.postMessage(0), 120);
   try { limiter.disconnect(); } catch(e){} limOut.gain.value = 1; w.connect(limOut);
   try { glueOut.disconnect(); } catch(e){} glueOut.connect(w); wlim = w; setAutoLevel(autoLevel);
 } catch(e){} })();
@@ -4716,7 +4726,8 @@ function drawOver(d){
 
 function meterVal(level){ return clamp((20 * Math.log10(level + 1e-6) + 36) / 36, 0, 1); }
 // couleur d'un segment selon son niveau réel : vert < -9 dB, jaune -9 à -2 dB, rouge au-dessus de -2 dB (proche de la saturation)
-const segCol = (i, n) => { const top = -36 + (i + 1) * 36 / n; return top > -2 ? C.alert : top > -9 ? C.cue : C.go; };
+// rouge = au-dessus de -1 dB (là où ça sature vraiment) ; la sortie est plafonnée à -1 dB par le limiteur
+const segCol = (i, n) => { const top = -36 + (i + 1) * 36 / n; return top > -0.9 ? C.alert : top > -9 ? C.cue : C.go; };
 function drawVMeter(c, level){
   fit(c); const g = c.getContext('2d'); const W = c.width, H = c.height;
   g.fillStyle = '#040505'; g.fillRect(0, 0, W, H);
@@ -4745,7 +4756,7 @@ function drawMasterMeters(m, h){
   // Réduction automatique par bande (0 à -12 dB)
   const y = 2 * (rowH + 4), seg = (W - lab) / 3;   // 2 jauges, chacune sur 1,5 case
   g.fillStyle = autoLevel ? '#20e6e8' : '#1f4a4e'; g.fillText('AL', 0, y + rowH / 2);
-  [['C', glue], ['L', {get reduction(){ return wlim ? -LIMGR : limiter.reduction; }}]].forEach(([t, c], i) => {   // C = colle douce, L = limiteur anti-rouge
+  [['N', wlim ? {get reduction(){ return -Math.max(0, LVLGR); }} : glue], ['L', {get reduction(){ return wlim ? -LIMGR : limiter.reduction; }}]].forEach(([t, c], i) => {   // N = niveleur (fader automatique lent), L = limiteur anti-rouge
     const x0 = lab + i * seg * 1.5, red = autoLevel ? Math.min(12, -c.reduction) : 0, bw = seg * 1.5 - 22 * dpr();
     g.fillStyle = '#4fb3b8'; g.fillText(t, x0, y + rowH / 2);
     g.fillStyle = '#0b2226'; g.fillRect(x0 + 12 * dpr(), y, bw, rowH);

@@ -20,6 +20,25 @@ body{font:14px system-ui,sans-serif}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
+<script>
+// SECOURS AU DÉMARRAGE : si l'appli ne démarre pas, on affiche l'erreur à l'écran (pour me l'envoyer en capture)
+// + un bouton qui vide le cache de l'appli (tes sons et réglages restent) et recharge.
+(function(){ const errs = []; window.__wmErrs = errs;
+  const add = m => { errs.push(String(m).slice(0, 300)); if (window.__wmBoot) show(); };
+  window.addEventListener('error', e => { const el = e.target, src = el && el !== window && (el.src || el.href);
+    if (src){ if (String(src).startsWith(location.origin)) add('Fichier introuvable : ' + String(src).split('/').pop()); return; }   // polices / sites externes : ignorés
+    add((e.message || 'Erreur') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')); }, true);
+  window.addEventListener('unhandledrejection', e => add('Promesse : ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
+  function show(){ let o = document.getElementById('wmBootErr'); if (!o){ o = document.createElement('div'); o.id = 'wmBootErr';
+      o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d12;color:#fff;font:15px/1.4 system-ui,sans-serif;padding:24px;overflow:auto';
+      document.body.appendChild(o); }
+    o.innerHTML = '<h2 style="color:#ff4f6d;margin:0 0 8px">WARTEK MACHINE ne démarre pas</h2><p>Fais une capture de cet écran et envoie-la à Claude.</p>'
+      + '<button id="wmFix" style="font:600 17px system-ui;padding:12px 18px;border-radius:10px;border:0;background:#20e6e8;color:#031216;margin:8px 0">Réparer et relancer</button>'
+      + '<pre style="white-space:pre-wrap;background:#151922;padding:10px;border-radius:8px;font-size:12px">' + (errs.join('\n') || 'Aucune erreur, mais la console ne s\'est pas lancée.').replace(/</g, '&lt;') + '\n\n' + navigator.userAgent + '\n' + innerWidth + '×' + innerHeight + ' · dpr ' + devicePixelRatio + '</pre>';
+    document.getElementById('wmFix').onclick = async () => { try { const r = await navigator.serviceWorker.getRegistrations(); for (const x of r) await x.unregister(); const k = await caches.keys(); for (const c of k) await caches.delete(c); } catch(e){} location.reload(); }; }
+  window.addEventListener('load', () => setTimeout(() => { if (!window.__wmReady){ window.__wmBoot = true; show(); } }, 9000));
+})();
+</script>
 </head>
 <body>
 <div id="wkIntro" aria-hidden="true"><div class="wk-in">
@@ -1121,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 161</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 162</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -5314,6 +5333,7 @@ applySkin(savedSkin);
   Object.values(decks).forEach(renderQueue);
 })();
 })();
+window.__wmReady = true;
 </script>
 
 <script>

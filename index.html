@@ -1140,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 169</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 170</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2086,8 +2086,20 @@ class Deck {
     this.hxD.delayTime.setTargetAtTime(dt, now, T); this.hxOsc.frequency.setTargetAtTime(1 / dt, now, T); this.hxDepth.gain.setTargetAtTime(on('helix') * dt * 0.06, now, T); this.hxFb.gain.setTargetAtTime(0.55 + fb * 0.4, now, T); this.hxWet.gain.setTargetAtTime(on('helix') * a * 0.85, now, T);
     // Roll : au déclenchement on capte une tranche, puis on la répète tant que l'effet est ouvert
     const rollNow = on('roll') && a > 0.02;
-    if (rollNow && (!this.rollOn || this.rollDt !== dt)){ this.rlD.delayTime.setValueAtTime(dt, now); this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(1, now); this.rlIn.gain.setValueAtTime(0, now + dt); this.rlFb.gain.setValueAtTime(1, now); this.rollOn = true; this.rollDt = dt; }
-    if (!rollNow && this.rollOn){ this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now); this.rlFb.gain.setTargetAtTime(0, now, 0.05); this.rollOn = false; }
+    // ROLL CALÉ : la tranche répétée commence pile sur la grille du son (prochain 1/8, 1/4, 1/2 temps… selon RATE),
+    // le son direct continue pendant la capture puis se coupe pile quand la 1re répétition démarre → répétition parfaite.
+    // FEEDBACK : à partir de la moitié = répétition infinie (vrai roll) ; en dessous, les répétitions s'éteignent.
+    const rlG = fb >= 0.5 ? 1 : 0.6 + 0.8 * fb;
+    if (rollNow && (!this.rollOn || this.rollDt !== dt)){
+      let tq = now + 0.005;
+      if (this.playing && this.bpm){ const stp = sd * 60 / this.bpm, p0 = this.pos() + 0.005 * this.rate, fb0 = this.firstBeat || 0;
+        const k = Math.ceil((p0 - fb0) / stp - 1e-6), bpos = fb0 + k * stp; tq = now + 0.005 + Math.max(0, bpos - p0) / this.rate; }
+      this.rlD.delayTime.setValueAtTime(dt, now); this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now);
+      this.rlIn.gain.setValueAtTime(1, tq); this.rlIn.gain.setValueAtTime(0, tq + dt);
+      this.rlFb.gain.cancelScheduledValues(now); this.rlFb.gain.setValueAtTime(this.rollOn ? this.rlFb.gain.value : 0, now); this.rlFb.gain.setValueAtTime(0, tq); this.rlFb.gain.setValueAtTime(rlG, tq + dt - 0.001);
+      this.rollOn = true; this.rollDt = dt; this.rollAt = tq + dt; }
+    else if (rollNow) this.rlFb.gain.setTargetAtTime(rlG, Math.max(now, this.rollAt || now), 0.02);
+    if (!rollNow && this.rollOn){ this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now); this.rlFb.gain.cancelScheduledValues(now); this.rlFb.gain.setTargetAtTime(0, now, 0.05); this.rollOn = false; this.rollAt = 0; }
     this.rlWet.gain.setTargetAtTime(rollNow ? 1 : 0, now, 0.01);
     // Trans : coupe sur la grille (on redémarre l'oscillateur pile sur un temps)
     const trNow = on('trans') && a > 0.02, key = trNow ? `${sd}|${bs.toFixed(5)}` : '';
@@ -2105,7 +2117,9 @@ class Deck {
     this.nzF.frequency.setTargetAtTime(300 * Math.pow(40, r), now, T); this.nzF.Q.value = 0.7 + fb * 8; this.nzWet.gain.setTargetAtTime(on('noise') * a * 0.22, now, T);
     this.crWet.gain.setTargetAtTime(on('crush') * a, now, T);
     const dryCut = (this.fx === 'flanger' || this.fx === 'chorus' || this.fx === 'phaser') ? 1 - 0.4 * a : this.fx === 'roll' && rollNow ? 1 - a : this.fx === 'filter' ? 1 - a : this.fx === 'crush' ? 1 - 0.85 * a : 1;
-    this.dry.gain.setTargetAtTime(dryCut, now, T);
+    if (this.fx === 'roll' && rollNow && this.rollAt > now){   // pendant la capture le son direct reste, il se coupe pile au début de la répétition
+      this.dry.gain.cancelScheduledValues(now); this.dry.gain.setTargetAtTime(1, now, 0.005); this.dry.gain.setTargetAtTime(dryCut, this.rollAt - 0.002, 0.002); }
+    else this.dry.gain.setTargetAtTime(dryCut, now, T);
   }
   setFilter(v){
     const f = this.filt, now = ctx.currentTime;

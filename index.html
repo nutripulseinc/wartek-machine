@@ -1140,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 166</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 167</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1317,10 +1317,11 @@ const AC = window.AudioContext || window.webkitAudioContext;
 const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 let ctx; try { ctx = new AC({latencyHint: MOBILE ? 0.08 : 'playback'}); } catch(e){ ctx = new AC({latencyHint:'playback'}); }
 const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+const FNEUT = ctx.sampleRate / 2;   // filtre au neutre : posé sur la limite haute → aucun effet sur le son (à 22 kHz il remontait un peu les aigus à 48 kHz)
 const masterBus = gain(1);
 const limiter = ctx.createDynamicsCompressor();
 limiter.threshold.value = -2; limiter.knee.value = 1; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;   // sécurité : plafond ≈ -4 dB, transparent en dessous limiter.attack.value = 0.004; limiter.release.value = 0.25;
-const masterAn = ctx.createAnalyser(); masterAn.fftSize = 2048;   // 23 Hz par case : graves bien détaillés dans les visuels
+const masterAn = ctx.createAnalyser(); masterAn.fftSize = 2048; masterAn.minDecibels = -92; masterAn.maxDecibels = -14; masterAn.smoothingTimeConstant = 0.6;   // plage large : la sortie est forte, les barres ne restent plus collées en haut   // 23 Hz par case : graves bien détaillés dans les visuels
 // Les compresseurs du navigateur remontent tout seuls le volume après compression (« makeup » automatique ≈ 0,6 × la réduction à 0 dB).
 // Ça poussait le son dans le rouge quand Auto level était allumé : on annule cette remontée, ils ne font plus que BAISSER.
 const unMakeup = (c, thr, ratio) => { const g = ctx.createGain(); g.gain.value = Math.pow(10, -0.6 * (-(thr + (-thr) / ratio)) / 20); c.connect(g); return g; };
@@ -1386,7 +1387,7 @@ registerProcessor('wlim', WLim);
   w.parameters.get('ceil').value = Math.pow(10, -1 / 20);   // plafond -1 dB : jamais dans le rouge
   w.port.onmessage = e => { LIMGR = e.data[0]; LVLGR = e.data[1]; }; setInterval(() => w.port.postMessage(0), 120);
   try { limiter.disconnect(); } catch(e){} limOut.gain.value = 1; w.connect(limOut);
-  try { glueOut.disconnect(); } catch(e){} glueOut.connect(w); wlim = w; setAutoLevel(autoLevel);
+  try { glueOut.disconnect(); alPush.disconnect(); } catch(e){} alPush.connect(w); wlim = w; setAutoLevel(autoLevel);   // le niveleur remplace la « colle » : plus de compression permanente
 } catch(e){} })();
 setAutoLevel(true);
 const cueBus = gain(1), cueToHp = gain(1), masterToHp = gain(0), hpSum = gain(0.8);
@@ -1917,7 +1918,7 @@ class Deck {
     this.lo = c.createBiquadFilter(); this.lo.type = 'lowshelf'; this.lo.frequency.value = 220;
     this.mid = c.createBiquadFilter(); this.mid.type = 'peaking'; this.mid.frequency.value = 1000; this.mid.Q.value = 0.7;
     this.hi = c.createBiquadFilter(); this.hi.type = 'highshelf'; this.hi.frequency.value = 3500;
-    this.filt = c.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = 22000; this.filt.Q.value = 0.7;
+    this.filt = c.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = FNEUT; this.filt.Q.value = 0.7;
     this.post = gain(1); this.dry = gain(1); this.out = gain(1);
     this.fader = gain(1); this.xf = gain(1); this.cue = gain(0);
     this.an = c.createAnalyser(); this.an.fftSize = 512; this.anBuf = new Float32Array(512);
@@ -2106,7 +2107,7 @@ class Deck {
   }
   setFilter(v){
     const f = this.filt, now = ctx.currentTime;
-    if (Math.abs(v) < 0.03){ f.type = 'lowpass'; f.frequency.setTargetAtTime(22000, now, 0.02); f.Q.value = 0.7; }
+    if (Math.abs(v) < 0.03){ f.type = 'lowpass'; f.frequency.setTargetAtTime(FNEUT, now, 0.02); f.Q.value = 0.7; }
     else if (v < 0){ f.type = 'lowpass'; f.Q.value = 1.4; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v), now, 0.02); }
     else { f.type = 'highpass'; f.Q.value = 1.4; f.frequency.setTargetAtTime(20 * Math.pow(150, v), now, 0.02); }
   }
@@ -3075,9 +3076,9 @@ function paramAt(d, key, v, t, tc = 0.03){
   else if (key === 'vol') d.fader.gain.setTargetAtTime(Math.pow(v / 100, 1.6), t, tc);
   else if (key === 'filt'){
     const f = d.filt;
-    if (Math.abs(v) <= 2){ if (f.type === 'highpass') f.frequency.setTargetAtTime(20, t, tc); else f.frequency.setTargetAtTime(22000, t, tc); }
+    if (Math.abs(v) <= 2){ if (f.type === 'highpass') f.frequency.setTargetAtTime(20, t, tc); else f.frequency.setTargetAtTime(FNEUT, t, tc); }
     else if (v < 0){
-      if (f.type !== 'lowpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(22000, ctx.currentTime); f.type = 'lowpass'; }
+      if (f.type !== 'lowpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(FNEUT, ctx.currentTime); f.type = 'lowpass'; }
       f.Q.value = 1.2; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v / 100), t, tc);
     }
     else {
@@ -4020,7 +4021,10 @@ const VIS_MODES = [
     VIS.sw = ((VIS.sw || 0) + 0.4 + bass * 1.5) % 40; g.fillStyle = '#000';
     for (let k = 0; k < 9; k++){ const y = sy + R * 0.1 + k * R * 0.12 + (VIS.sw / 40) * R * 0.12, th = 1 + k * R * 0.012; if (y < sy + R) g.fillRect(cx - R, y, 2 * R, th); }
     // montagnes = spectre (graves au centre)
-    const pts = []; for (let i = -N + 1; i < N; i++){ const v = VIS.sm[Math.abs(i)]; const side = Math.min(1, Math.abs(i) / N * 2.2); pts.push([cx + i / N * W * 0.55, hz - (0.01 + (v * 0.13 + 0.03) * side) * H]); }
+    // montagnes : une vraie chaîne de relief fixe, que le spectre fait respirer doucement (lissé entre voisins + dans le temps)
+    if (!VIS.mt || VIS.mt.length !== N){ VIS.mt = new Float32Array(N); VIS.rel = Float32Array.from({length: N}, (_, i) => 0.45 + 0.35 * Math.abs(Math.sin(i * 0.9 + 1.3)) + 0.2 * Math.abs(Math.sin(i * 2.7))); }
+    for (let i = 0; i < N; i++){ const v = (VIS.sm[Math.max(0, i - 1)] + 2 * VIS.sm[i] + VIS.sm[Math.min(N - 1, i + 1)]) / 4; VIS.mt[i] += (v - VIS.mt[i]) * (v > VIS.mt[i] ? 0.35 : 0.08); }
+    const pts = []; for (let i = -N + 1; i < N; i++){ const k = Math.abs(i), side = Math.min(1, k / N * 2.4), hgt = (0.035 + 0.07 * VIS.rel[k] + 0.07 * VIS.mt[k]) * side; pts.push([cx + i / N * W * 0.55, hz - (0.006 + hgt) * H]); }
     g.beginPath(); g.moveTo(0, hz); g.lineTo(pts[0][0], hz); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length - 1][0], hz); g.lineTo(W, hz); g.closePath();
     g.fillStyle = '#05040a'; g.fill(); g.strokeStyle = ca; g.lineWidth = 2 * dpr; g.globalAlpha = 0.9; g.stroke(); g.restore();
     // sol en grille
@@ -4062,9 +4066,9 @@ function visFrame(){
   for (let i = 0; i < N; i++){
     const f0 = 2 * Math.pow(340, i / N), f1 = 2 * Math.pow(340, (i + 1) / N), b0 = Math.floor(f0), b1 = Math.floor(f1);
     let v = 0; if (b1 - b0 <= 1){ const fm = (f0 + f1) / 2, k = Math.floor(fm), fr = fm - k; v = visFreq[k] * (1 - fr) + visFreq[k + 1] * fr; }   // graves : on interpole entre deux cases → chaque barre bouge à sa façon
-    else for (let k = b0; k < b1 && k < visFreq.length; k++) v = Math.max(v, visFreq[k]); v = Math.min(1, v / 255 * (1 + 0.8 * i / N));
+    else for (let k = b0; k < b1 && k < visFreq.length; k++) v = Math.max(v, visFreq[k]); v = Math.min(1, v / 255 * (1 + 0.35 * i / N));
     VIS.mx[i] = Math.max(v, VIS.mx[i] * 0.997, 0.2); VIS.av[i] += (v - VIS.av[i]) * 0.04;
-    const fl = Math.min(VIS.av[i] * (i < N * 0.2 ? 0.97 : 0.88), VIS.mx[i] * 0.85);   // ce qui dépasse le niveau moyen de la bande = les pics
+    const fl = Math.min(VIS.av[i] * (i < N * 0.2 ? 1.0 : 0.95), VIS.mx[i] * 0.88);   // ce qui dépasse le niveau moyen de la bande = les pics
     let x = 0.08 + 0.92 * Math.pow(clamp((v - fl) / Math.max(0.05, VIS.mx[i] - fl), 0, 1), 1.8);
     if (i < N * 0.14) x = Math.min(1, x * (1 + kick * 2.5));
     VIS.sm[i] = x > VIS.sm[i] ? x : VIS.sm[i] * (i < N * 0.2 ? 0.8 : 0.87);

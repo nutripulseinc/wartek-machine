@@ -1143,7 +1143,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 172</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 173</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1677,7 +1677,7 @@ function barRms(t){
 // Les changements (arrivée de la basse, break, drop, sortie) tombent sur les débuts de phrase :
 // on cherche le décalage (0 à 7 mesures) qui aligne le mieux la grille de 32 temps sur ces changements.
 function structureOf(t){
-  if (t.struct) return t.struct;
+  if (t.struct){ refineAtk(t); return t.struct; }
   const e = barEnergy(t), r = barRms(t), nb = e.length, bar = 240 / t.bpm, m = t.markers || {};
   const sorted = [...e].sort((a, b) => a - b), ref = sorted[Math.floor(nb * 0.75)] || 0, flo0 = sorted[Math.floor(nb * 0.1)] || 0, flo = ref - flo0 > 0.25 * ref ? flo0 : 0, thr = flo + (0.4 + LEARN.k) * (ref - flo);   // au-dessus de la traîne des kicks seuls
   // Graves sur toute la mesure (comme la couleur de la wave sur la platine) : la vraie ligne de basse les remplit,
@@ -1785,7 +1785,18 @@ function structureOf(t){
     t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null)); }
   t.struct = {drop: m.bass != null ? onBeat(m.bass, 'bass') : t.firstBeat + bi * bar, outro: m.out != null ? onBeat(m.out, 'out') : t.firstBeat + bo * bar, dropBar: bi, outroBar: bo, nb, phrase0: t.firstBeat + ph * bar, phraseBar: ph,
               lastBass: b2 == null ? null : (m.bass2 != null ? onBeat(m.bass2, 'bass2') : t.firstBeat + b2 * bar), lastBar: b2};
+  // B1 / B2 CHIRURGICAUX : le repère ne reste pas sur le trait de la grille, il va sur l'ATTAQUE réelle du kick de basse
+  // (clic aigu lu temps par temps sur 32 temps, médiane, au 1/44100e de s). Utile surtout après une coupure de montage
+  // où la grille et la musique ne coïncident plus à quelques ms près. Le mix utilise exactement ces positions.
+  refineAtk(t);
   return t.struct;
+}
+function refineAtk(t){
+  const st = t.struct; if (!st || st._atk || !t.buffer) return; st._atk = true;
+  const exact = new Set((t.markers && t.markers.exact) || []);
+  const atk = x => { const k = kickAttack(t, x); if (k != null && Math.abs(k) < 0.1) return k; const o = onsetNear(t.buffer, x); return o != null ? o - x : null; };
+  if (st.drop != null && !exact.has('bass')){ const k = atk(st.drop); if (k != null){ st.drop += k; st.dropAtk = k; } }
+  if (st.lastBass != null && !exact.has('bass2')){ const k = atk(st.lastBass); if (k != null){ st.lastBass += k; st.lastAtk = k; } }
 }
 
 /* ---------- Pistes démo et samples synthétisés ---------- */
@@ -2766,6 +2777,18 @@ function fillStart(t, t0, beat){
 const LEARN = {k: 0, n: 0}; try { localStorage.removeItem('wartek-learn'); } catch(e){}
 function learnSave(){ try { localStorage.setItem('wartek-learn', JSON.stringify(LEARN)); } catch(e){} }
 // Lecture « au microscope » : pour chaque mesure, la force du KICK (attaque dans les graves au début du temps)
+// Attaque du 1er coup de basse près d'un repère : là où l'enveloppe saute le plus (± 70 ms), au 1/44100e de s près
+function onsetNear(buf, g){ try {
+  const sr = buf.sampleRate, ch = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c)), H = Math.max(8, Math.round(sr * 0.0005));
+  const a = Math.max(0, Math.round((g - 0.09) * sr)), z = Math.min(buf.length - 1, Math.round((g + 0.06) * sr)), e = [];
+  for (let i = a; i + H <= z; i += H){ let m = 0; for (let j = i; j < i + H; j++) for (const d of ch) m = Math.max(m, Math.abs(d[j])); e.push(m); }
+  const mx = Math.max(...e); if (!(mx > 0.02)) return null; let best = 0, bj = -1;
+  for (let j = 24; j < e.length; j++){ const t0 = a + j * H; if (Math.abs(t0 / sr - g) > 0.07 || e[j] < 0.25 * mx) continue;
+    let pre = 0; for (let k = j - 24; k < j - 4; k++) pre += e[k]; pre /= 20; const r = e[j] / (pre + 0.01 * mx); if (r > best){ best = r; bj = j; } }
+  if (bj < 0 || best < 6) return null;   // seulement une vraie entrée (avant : silence ou presque), sinon on ne touche à rien
+  const d0 = ch[0], th = 0.3 * e[bj]; let i0 = a + (bj - 2) * H; while (i0 < a + (bj + 1) * H && Math.abs(d0[i0]) < th) i0++;
+  let i = i0; while (i > 0 && i0 - i < 0.002 * sr && Math.sign(d0[i - 1]) === Math.sign(d0[i])) i--;
+  return i / sr; } catch(e){ return null; } }
 function attackAt(buf, t){ try {
   const sr = buf.sampleRate, ch = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c)), x = i => { let m = 0; for (const d of ch) m = Math.max(m, Math.abs(d[i] || 0)); return m; };
   const a = Math.max(0, Math.floor((t - 0.03) * sr)), z = Math.min(buf.length - 1, Math.floor((t + 0.04) * sr));
@@ -2890,8 +2913,9 @@ function makePlan(o, n){
   const so = {...structureOf(o.item)}, sn = {...structureOf(n.item)};
   // B2 (sortant) et B1 (entrant) lus au kick près, même méthode des deux côtés : B1 tombe pile sur B2
   // 1) attaque du kick (clic aigu) des deux côtés : la plus juste ; 2) sinon l'ancien calage au pic d'énergie
-  const snap = {}; const ka = kickAttack(o.item, so.lastBass), kb = kickAttack(n.item, sn.drop);
-  if (ka != null && kb != null){ so.lastBass += ka; sn.drop += kb; snap.B2_sort_ms = Math.round(ka * 1000); snap.B1_entre_ms = Math.round(kb * 1000); snap.methode = 'attaque'; }
+  const snap = {}; const ready = so.lastAtk != null && sn.dropAtk != null, ka = ready ? 0 : kickAttack(o.item, so.lastBass), kb = ready ? 0 : kickAttack(n.item, sn.drop);
+  if (ready){ snap.methode = 'repères sur l\'attaque'; snap.B2_sort_ms = Math.round(so.lastAtk * 1000); snap.B1_entre_ms = Math.round(sn.dropAtk * 1000); }
+  else if (ka != null && kb != null){ so.lastBass += ka; sn.drop += kb; snap.B2_sort_ms = Math.round(ka * 1000); snap.B1_entre_ms = Math.round(kb * 1000); snap.methode = 'attaque'; }
   else { const a = kickSnap(o.item, so.lastBass), b = kickSnap(n.item, sn.drop);
     if (a.d != null){ so.lastBass = a.t; snap.B2_sort_ms = Math.round(a.d * 1000); } if (b.d != null){ sn.drop = b.t; snap.B1_entre_ms = Math.round(b.d * 1000); } }
   { const fo = (o.item.markers && o.item.markers.fine) || 0, fn = (n.item.markers && n.item.markers.fine) || 0;   // calage fin réglé à l'oreille

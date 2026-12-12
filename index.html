@@ -1140,7 +1140,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 168</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 169</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1458,6 +1458,8 @@ function setMarker(d, kind){
     t.markers = {}; msg = 'Marqueurs effacés : K, B1, B2 et F recalculés automatiquement';
   } else if (kind === 'kick'){
     const k = Math.round((pos - t.firstBeat) / bl), fb = t.firstBeat + k * bl;
+    if (t.struct && t.struct.drop != null && fb > t.struct.drop - bl && !(t.markers && t.markers.bass != null && fb < t.markers.bass - bl)){
+      toast(`K pas posé : il doit être AVANT le B1 (${fmt(t.struct.drop)}). Le K = le tout premier kick du son.`, 4500); return; }
     t.firstBeat = t.start = d.firstBeat = d.cue = fb; t.markers.kick = fb;
     msg = `KICK posé à ${fmt(fb)} : les mesures et les phrases de 32 temps partent d'ici`;
   } else {
@@ -2874,7 +2876,12 @@ function makePlan(o, n){
   const ob = o.beatLen, nb = n.beatLen, pos = o.pos(), lead = 1.2 * o.rate;
   const E = endOfMusic(o.item);
   // B part toujours sur un début de SA phrase de 32 temps, A est compté sur SES phrases : les blocs de 32 tombent ensemble
-  const nStart = n.item.start ?? n.firstBeat, oPh = o.firstBeat;   // B part toujours sur son 1er kick
+  // B part toujours sur son 1er kick. Garde-fou : un K posé APRÈS (ou sur) le B1 du son qui entre n'a pas de sens
+  // (intro de 0 temps → K2 collé sur B2). On reprend alors le K de l'analyse (début du son).
+  let nStart = n.item.start ?? n.firstBeat, kBad = null; const oPh = o.firstBeat;
+  { const sn0 = n.item.struct, nb0 = 60 / n.item.bpm;
+    if (sn0 && sn0.drop != null && nStart > sn0.drop - nb0){ const alt = [n.item.autoStart, n.item.autoFb, n.item.dbInfo && n.item.dbInfo.t0].find(v => v != null && v < sn0.drop - nb0);
+      kBad = nStart; nStart = alt != null ? alt : Math.max(0, sn0.drop - 32 * nb0); } }
   const phrase = 32 * ob;
   const grid = (t, step, up) => oPh + (up ? Math.ceil((t - oPh) / step - 1e-6) : Math.floor((t - oPh) / step + 1e-6)) * step;
   // Intro de B jusqu'à l'arrivée de sa basse / de son kick plein (en temps)
@@ -3057,6 +3064,7 @@ function makePlan(o, n){
       eq = {bLo: r1(clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
             aMid: r1(clamp(-2 - (A.mid - B.mid) * 0.6, -8, 0)), aHi: r1(clamp(-2 - (A.hi - B.hi) * 0.6, -8, 0))};
       eq.txt = `${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
+  if (kBad != null) why = (why ? why + ' · ' : '') + `K de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, weakLo, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
           totalBeats: I + stopBars * 4 + 8, trick, style: STYLES[mixCount % STYLES.length], scheduled: false};
 }

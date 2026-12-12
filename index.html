@@ -1143,7 +1143,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 171</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 172</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2766,6 +2766,14 @@ function fillStart(t, t0, beat){
 const LEARN = {k: 0, n: 0}; try { localStorage.removeItem('wartek-learn'); } catch(e){}
 function learnSave(){ try { localStorage.setItem('wartek-learn', JSON.stringify(LEARN)); } catch(e){} }
 // Lecture « au microscope » : pour chaque mesure, la force du KICK (attaque dans les graves au début du temps)
+function attackAt(buf, t){ try {
+  const sr = buf.sampleRate, ch = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c)), x = i => { let m = 0; for (const d of ch) m = Math.max(m, Math.abs(d[i] || 0)); return m; };
+  const a = Math.max(0, Math.floor((t - 0.03) * sr)), z = Math.min(buf.length - 1, Math.floor((t + 0.04) * sr));
+  let pk = 0; for (let i = Math.max(0, Math.floor(t * sr)); i < z; i++) pk = Math.max(pk, x(i)); if (pk < 0.005) return null;
+  const th = Math.max(0.003, 0.05 * pk); let i0 = -1; for (let i = a; i < z; i++) if (x(i) > th){ i0 = i; break; } if (i0 < 0) return null;
+  // juste avant : on recule jusqu'au passage à zéro (début réel de l'onde), 3 ms au plus
+  const d0 = ch[0]; let i = i0; while (i > 0 && i0 - i < 0.003 * sr && Math.sign(d0[i - 1]) === Math.sign(d0[i]) && Math.abs(d0[i - 1]) <= Math.abs(d0[i])) i--;
+  return i / sr; } catch(e){ return null; } }
 function barKick(t){
   const beat = 60 / t.bpm, nb = Math.floor((t.buffer.duration - t.firstBeat) / (4 * beat)), lo = t.peaks.lo, k = [];
   for (let b = 0; b < nb; b++){ let acc = 0;
@@ -4559,7 +4567,7 @@ function levelTrim(buf){
   const trim = Math.min(1.6, 0.25 / Math.max(loud, 1e-4), 0.7 / Math.max(peak, 1e-4));
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
-const ANAVER = 2,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
+const ANAVER = 3,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
      ANAVER_UNUSED = 0, ANA_KEYS = ['gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
@@ -4593,6 +4601,11 @@ async function prepItem0(t){
         // K1 (point de lancement) = le TOUT début du son, même s'il tombe entre deux temps de la grille.
         // La grille (temps, mesures, B1, B2…) reste sur les kicks ; le lancement compte la vraie distance K → B1.
         if (db.t0 != null && db.t0 < t.firstBeat + 0.6 * 60 / t.bpm) t.start = Math.max(0, db.t0);
+        // K AU MICROSCOPE : le K va pile sur l'attaque du 1er kick (au 1/44100e de seconde : 1er échantillon qui « part »,
+        // ramené au passage à zéro juste avant). Si cette attaque est à moins de 12 ms de la grille, la grille s'y cale aussi
+        // → le clic de la grille tombe exactement sur le début du son, comme les logiciels DJ pros.
+        const on = attackAt(t.buffer, t.start);
+        if (on != null && Math.abs(on - t.start) < 0.015){ t.start = on; if (Math.abs(on - t.firstBeat) < 0.012) t.firstBeat = on; }
         t.autoStart = t.start; }
       t.autoBpm = t.bpm; t.autoFb = t.firstBeat;
       t.ana = {v: ANAVER, dur: t.buffer.duration, ctc: t._ctc || {}}; if (t._comb) t.ana.comb = combPack(t._comb); ANA_KEYS.forEach(k => { if (t[k] !== undefined) t.ana[k] = t[k]; }); if (t.id) saveTrack(t);

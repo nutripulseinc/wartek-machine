@@ -1143,7 +1143,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 173</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 174</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1797,6 +1797,15 @@ function refineAtk(t){
   const atk = x => { const k = kickAttack(t, x); if (k != null && Math.abs(k) < 0.1) return k; const o = onsetNear(t.buffer, x); return o != null ? o - x : null; };
   if (st.drop != null && !exact.has('bass')){ const k = atk(st.drop); if (k != null){ st.drop += k; st.dropAtk = k; } }
   if (st.lastBass != null && !exact.has('bass2')){ const k = atk(st.lastBass); if (k != null){ st.lastBass += k; st.lastAtk = k; } }
+  // K CALÉ PAR LE B1 : la ligne de basse (régulière) est la référence la plus sûre du rythme. Le K se met un nombre ENTIER
+  // de mesures avant le B1 (le 1er trait de mesure au début du son). Si le son part tout de suite en rythme, ça ne bouge
+  // que de quelques ms ; si l'intro n'est pas calée (pas de kick, anacrouse…), le K se cale sur la grille du B1.
+  // Jamais si tu as posé le K ou la grille à la main.
+  const m = t.markers || {};
+  if (st.drop != null && t.start != null && m.kick == null && !t.manualGrid && (m.bass != null || st.dropAtk != null)){
+    const bar = 240 / t.bpm, N = Math.floor((st.drop - t.start) / bar + 0.03);
+    if (N >= 1){ let kb = st.drop - N * bar; if (kb < -0.003) kb += bar; kb = Math.max(0, kb);
+      if (Math.abs(kb - t.start) > 0.0015 && Math.abs(kb - t.start) < bar){ t.kFromB1 = Math.round((kb - t.start) * 1000); t.start = kb; t.firstBeat = kb; } } }
 }
 
 /* ---------- Pistes démo et samples synthétisés ---------- */

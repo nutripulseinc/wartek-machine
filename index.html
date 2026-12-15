@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 178</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 179</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1758,6 +1758,21 @@ function structureOf(t){
     };
     if (m.bass == null && bi > 0) bi = edge(bi);
     if (b2 != null){ const e2 = edge(b2); if (e2 > bi + 4) b2 = e2; }
+    // B1 / B2 PAS DANS LA MONTÉE : la vraie entrée de basse ressemble aux mesures qui suivent (même motif kick + basse).
+    // On compare le motif des graves (16 tranches par mesure) du B1 trouvé avec celui du cœur du drop (mesures +2 à +9).
+    // Si la mesure ne lui ressemble pas (montée, roulement de kicks, fill) mais que la suivante oui → B1 avance d'une mesure (2 au plus).
+    { const lo = t.peaks && t.peaks.lo, sl = b => { const o = []; for (let k = 0; k < 16; k++){ const s0 = Math.floor((t.firstBeat + (b + k / 16) * bar) * RES), s1 = Math.floor((t.firstBeat + (b + (k + 1) / 16) * bar) * RES); let a = 0, c = 0; for (let i = Math.max(0, s0); i < s1 && i < lo.length; i++){ a += lo[i]; c++; } o.push(c ? a / c : 0); } return o; };
+      const sim = (b, tm) => { const x = sl(b), mx = x.reduce((p, q) => p + q, 0) / 16, mt = tm.reduce((p, q) => p + q, 0) / 16; let sxy = 0, sxx = 0, syy = 0;
+        for (let k = 0; k < 16; k++){ const dx = x[k] - mx, dy = tm[k] - mt; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; } const r = sxy / Math.sqrt(sxx * syy + 1e-12);
+        return r * Math.min(1, mx / (mt + 1e-9)); };
+      const fix = (b0, lim) => { if (!lo || b0 == null || b0 + 12 > Math.min(nb, lim)) return b0; const tm = new Array(16).fill(0);
+        for (let b = b0 + 2; b <= b0 + 9; b++){ const x = sl(b); for (let k = 0; k < 16; k++) tm[k] += x[k] / 8; }
+        // juste après un break (graves quasi coupés à la fin de la mesure d'avant) = vraie entrée, même si son motif diffère : on ne touche pas
+        const pv = sl(b0 - 1), tmM = tm.reduce((p, q) => p + q, 0) / 16; if ((pv[12] + pv[13] + pv[14] + pv[15]) / 4 < 0.35 * tmM) return b0;
+        let b = b0; const s0 = sim(b0, tm); for (let k = 1; k <= 2; k++){ const sk = sim(b0 + k, tm); if (sim(b, tm) < 0.6 && sk >= Math.max(0.72, sim(b, tm) + 0.2)){ b = b0 + k; break; } }
+        if (b !== b0) t.b1PatFix = (t.b1PatFix || []).concat([`${b0 + 1}→${b + 1} (motif ${s0.toFixed(2)}→${sim(b, tm).toFixed(2)})`]); return b; };
+      if (m.bass == null && bi > 0) bi = fix(bi, bo);
+      if (b2 != null && m.bass2 == null){ const f2 = fix(b2, nb); if (f2 < bo) b2 = f2; } }
     // B2 sur la VRAIE grosse basse : si B2 tombe encore dans la montée (basse présente mais plus légère),
     // et que 4 ou 8 mesures plus loin, juste après un petit creux, la basse ET la wave sont nettement plus grosses,
     // on avance B2 là (c'est là que part la grosse ligne de basse après la montée).

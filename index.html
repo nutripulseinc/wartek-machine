@@ -1143,7 +1143,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 174</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 175</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1342,7 +1342,7 @@ alPush.connect(glue); glueOut.connect(limiter);
 let autoLevel = true, wlim = null, LIMGR = 0, LVLGR = 0;
 const LVL_TARGET = Math.pow(10, -8.5 / 20);   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
 const limIn = () => wlim || limiter;
-function setAutoLevel(on){ autoLevel = on; try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); if (wlim) wlim.parameters.get('lvl').value = on ? LVL_TARGET : 0; }
+function setAutoLevel(on){ autoLevel = on; try { Object.values(decks).forEach(applyTone); } catch(e){} try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); if (wlim) wlim.parameters.get('lvl').value = on ? LVL_TARGET : 0; }
 // Limiteur « brickwall » à anticipation (AudioWorklet). Si le navigateur ne sait pas, le limiteur classique reste en place.
 const WLIM_SRC = `// Limiteur « brickwall » à anticipation (look-ahead) : le gain descend AVANT le pic, en douceur, et remonte lentement.
 // Pas de déformation des basses (le compresseur du navigateur réagit en 2 ms, en plein milieu d'une onde de kick → saturation).
@@ -1947,7 +1947,11 @@ class Deck {
     this.post = gain(1); this.dry = gain(1); this.out = gain(1);
     this.fader = gain(1); this.xf = gain(1); this.cue = gain(0);
     this.an = c.createAnalyser(); this.an.fftSize = 512; this.anBuf = new Float32Array(512);
-    this.trimG = gain(1); this.input.connect(this.trimG); this.trimG.connect(this.lo); this.lo.connect(this.mid); this.mid.connect(this.hi); this.hi.connect(this.filt); this.filt.connect(this.post);
+    this.trimG = gain(1); this.input.connect(this.trimG);
+    // TONALITÉ AUTO (mastering léger) : chaque son est ramené vers l'équilibre graves / aigus moyen de son style
+    this.tLo = c.createBiquadFilter(); this.tLo.type = 'lowshelf'; this.tLo.frequency.value = 110; this.tLo.gain.value = 0;
+    this.tHi = c.createBiquadFilter(); this.tHi.type = 'highshelf'; this.tHi.frequency.value = 5500; this.tHi.gain.value = 0;
+    this.trimG.connect(this.tLo); this.tLo.connect(this.tHi); this.tHi.connect(this.lo); this.lo.connect(this.mid); this.mid.connect(this.hi); this.hi.connect(this.filt); this.filt.connect(this.post);
     this.post.connect(this.dry); this.dry.connect(this.out);
     this.gate = gain(1); this.out.connect(this.gate); this.gate.connect(this.fader); this.fader.connect(this.xf); this.xf.connect(masterBus); this.fader.connect(this.an);
     this.out.connect(this.cue); this.cue.connect(cueBus);
@@ -2030,6 +2034,7 @@ class Deck {
     if (!item.peaks) item.peaks = computePeaks(item.buffer);
     this.peaks = item.peaks; structureOf(item);
     this.offset = 0; this.cue = item.start ?? this.firstBeat; this.rate = 1; this.overDirty = true; this.applyFx();
+    setTimeout(() => applyTone(this), 30);   // couleur du son ramenée vers celle de son style (graves / aigus)
   }
   unload(){ this.pause(); this.item = null; this.buffer = null; this.peaks = null; this.bpm = 0; this.offset = 0; this.rate = 1; }
   playAt(when, off){
@@ -2858,6 +2863,22 @@ function fullLevel(t, t0, t1){
     return Math.sqrt(acc / c) * (t.gainTrim ?? 1) * (t.mixTrim ?? 1); } catch(e){ return null; }
 }
 // Niveaux graves / médiums / aigus (dB, gain du morceau compris) entre t0 et t1 : pour ajuster l'égaliseur comme un DJ
+// Couleur d'un son : graves et aigus par rapport aux médiums (dB), mesurés sur sa partie pleine (B1 + 32 mesures)
+function toneOf(t){
+  if (t.tone) return t.tone; if (!t.buffer || !t.bpm) return null;
+  const st = t.struct, bar = 240 / t.bpm, D = t.buffer.duration, a = st && st.drop != null ? st.drop : Math.max(0, D * 0.35), b = Math.min(D - 1, a + 32 * bar);
+  const L = bandLevels({...t, gainTrim: 1, mixTrim: 1}, a, b); if (!L) return null;
+  return (t.tone = {lo: L.lo - L.mid, hi: L.hi - L.mid}); }
+const TONE = (() => { try { return JSON.parse(localStorage.getItem('wm-tone')) || {}; } catch(e){ return {}; } })();
+function toneLearn(t){ if (!t.file || /^Démo · /.test(t.name || '')) return; const tn = toneOf(t); if (!tn || TONE._seen && TONE._seen[t.id || t.name]) return;   // les démos (sons de synthèse) ne comptent pas
+  const k = t.id || t.name, add = key => { const r = TONE[key] = TONE[key] || {n: 0, lo: 0, hi: 0}; r.lo = (r.lo * r.n + tn.lo) / (r.n + 1); r.hi = (r.hi * r.n + tn.hi) / (r.n + 1); r.n = Math.min(r.n + 1, 200); };
+  add('*'); const sty = styleOf(t); if (sty) add(sty.n); (TONE._seen = TONE._seen || {})[k] = 1; try { localStorage.setItem('wm-tone', JSON.stringify(TONE)); } catch(e){} }
+function toneFix(t){ const tn = toneOf(t); if (!tn) return {lo: 0, hi: 0, txt: ''};
+  const sty = styleOf(t), r = (sty && TONE[sty.n] && TONE[sty.n].n >= 3) ? TONE[sty.n] : (TONE['*'] && TONE['*'].n >= 3 ? TONE['*'] : null); if (!r) return {lo: 0, hi: 0, txt: ''};
+  const lo = Math.round(clamp((r.lo - tn.lo) * 0.8, -3, 5) * 2) / 2, hi = Math.round(clamp((r.hi - tn.hi) * 0.8, -4, 3) * 2) / 2;
+  return {lo, hi, txt: (lo || hi) ? `tonalité : graves ${lo >= 0 ? '+' : ''}${lo}, aigus ${hi >= 0 ? '+' : ''}${hi} dB` : ''}; }
+function applyTone(d){ try { const t = d.item; if (!t) return; toneLearn(t); const f = autoLevel ? toneFix(t) : {lo: 0, hi: 0};
+  d.toneFix = f; d.tLo.gain.setTargetAtTime(f.lo, ctx.currentTime, 0.3); d.tHi.gain.setTargetAtTime(f.hi, ctx.currentTime, 0.3); } catch(e){} }
 function bandLevels(t, t0, t1){
   try { const b = t.buffer, sr = b.sampleRate, i0 = Math.max(0, Math.floor(t0 * sr)), i1 = Math.min(b.length, Math.floor(t1 * sr));
     if (i1 - i0 < sr) return null; const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
@@ -3119,9 +3140,13 @@ function makePlan(o, n){
   let eq = null;
   if (synced && I > 0){ const A = bandLevels(o.item, P, P + 16 * ob), B = bandLevels(n.item, bDropT, bDropT + 16 * nb);
     if (A && B){ const rel = X => { const t = Math.max(X.lo, X.mid, X.hi); return {lo: X.lo - t, mid: X.mid - t, hi: X.hi - t}; }, ra = rel(A), rb = rel(B), r1 = v => Math.round(v);
-      eq = {bLo: r1(clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
+      // basses : B prend le relais à la MÊME puissance que A (après correction de tonalité des deux et mise au niveau)
+      const fo = o.toneFix || {lo: 0, hi: 0}, fn = n.toneFix || {lo: 0, hi: 0}, tOn = autoLevel && (fo.lo || fo.hi || fn.lo || fn.hi || (TONE['*'] && TONE['*'].n >= 3));
+      const la = lowLevel(o.item, P, P + 16 * ob), lb = lowLevel(n.item, bDropT, bDropT + 16 * nb);
+      const loM = la && lb ? clamp(20 * Math.log10(la / lb) + 0.85 * (fo.lo - fn.lo) - 20 * Math.log10(match), -4, 4) : null;
+      eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
             aMid: r1(clamp(-2 - (A.mid - B.mid) * 0.6, -8, 0)), aHi: r1(clamp(-2 - (A.hi - B.hi) * 0.6, -8, 0))};
-      eq.txt = `${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
+      eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `K de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, weakLo, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
           totalBeats: I + stopBars * 4 + 8, trick, style: STYLES[mixCount % STYLES.length], scheduled: false};
@@ -3417,7 +3442,11 @@ function startTransition(dt){
     schedule(n, 'vol', Math.round(R0 ? (14 + 86 * Math.pow(f, 0.85)) * (0.65 + 0.35 * dk) : (42 + 46 * f) * dk), t, R0 && i === R0 ? 0.3 : 0.12);
     if ((i - R0) % 4 === 0){ schedule(n, 'mid', Math.round(-9 + 8 * f), t, 0.08); schedule(n, 'hi', Math.round(-5 + 5 * f), t, 0.08); if (!plan.swapBeats) schedule(o, 'hi', Math.round(-4 * f), t, 0.08); }
   }
-  // Bass swap : sur le temps fort, basses de A coupées net et basses de B libérées, instantanément
+  // CUT DU SON QUI ENTRE juste avant les 32 derniers temps : 2 temps de silence pour B, A respire seul, puis B revient
+  plan.cuts = [];
+  if (plan.synced && !plan.swapBeats && L >= 40 && !R0){ const c0 = tDrop - 34 * beat, c1 = tDrop - 32 * beat;
+    plan.events = plan.events.filter(ev => !(ev.d === n && ev.key === 'vol' && ev.t > c0 - 0.001 && ev.t < c1 - 0.001));
+    schedule(n, 'vol', 0, c0, 0.006); plan.cuts.push(`${n.id} coupé 2 temps avant les 32 derniers`); }
   const tSwap = tDrop + (plan.swapBeats || 0) * beat;   // = tDrop, sauf si B1 est trop faible : A garde sa basse jusque-là
   // Bien calé (B1 et B2 lus au kick) : A garde un peu de basse au swap (-14 dB), qui descend en 32 temps → transition plus pleine, pas de trou
   const keepLo = plan.keepLo && plan.synced && !plan.swapBeats && plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null;
@@ -3428,10 +3457,12 @@ function startTransition(dt){
     schedule(n, 'vol', 100, tDrop - pre * beat, 0.25);
     schedule(n, 'lo', -14, tDrop - pre * beat, beat * 0.7); schedule(n, 'lo', -7, tDrop - (pre / 2) * beat, beat * 0.5);
     schedule(o, 'lo', -3, tDrop - (pre / 2) * beat, beat * 0.5); }
-  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', keepLo ? -14 : -26, tSwap, 0.002);
-  if (keepLo){ const kb = plan.keepLo * 4;   // jusqu'à la 1re coupure de basse de B (au plus 32 temps), puis A coupé net
+  // RELAIS DE BASSE : au drop, A garde 1/4 de sa basse (-12 dB, « coupée aux 3/4 ») sous celle de B qui prend le relais
+  // à la même puissance ; A finit coupée (vite si B coupe ses basses, sinon au plus tard à la 1re coupure de B)
+  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', plan.synced && !plan.swapBeats ? -12 : -26, tSwap, 0.002);
+  if (plan.synced && !plan.swapBeats){ const kb = keepLo ? plan.keepLo * 4 : 4;
     if (kb > 16) schedule(o, 'lo', -20, tSwap + 16 * beat, 0.3);
-    schedule(o, 'lo', -26, tSwap + kb * beat - 0.01, 0.002); }
+    schedule(o, 'lo', -26, tSwap + kb * beat - 0.01, keepLo ? 0.002 : beat * 0.4); }
   // Volume adapté : B mis au niveau de A (mesuré avant le mix), en douceur pendant l'intro
   if (plan.match && plan.match !== 1){ n.item.mixTrim = plan.match; n.trimG.gain.setTargetAtTime((n.item.gainTrim ?? 1) * plan.match, now + 0.05, 0.5); }
   // Les deux kicks hardstyle se superposent : leurs harmoniques (300-600 Hz) au même niveau « battent » entre elles → le son vacille.
@@ -3446,6 +3477,9 @@ function startTransition(dt){
       plan.bassPunch = true; }
     else if (q.bLo) schedule(n, 'lo', q.bLo, tSwap + 0.01, 0.05);
     if (q.aMid || q.aHi){ schedule(o, 'mid', q.aMid, tSwap, 0.3); schedule(o, 'hi', Math.min(q.aHi, -4), tSwap, 0.3); } }
+  // CUT DU SON QUI SORT juste avant le drop : sur le dernier temps avant B1 on n'entend que la montée de B,
+  // le drop de B1 tape seul, et A revient tout de suite derrière avec ses basses coupées aux 3/4
+  if (plan.synced && !plan.swapBeats && L >= 8){ const ov = o.ctl.vol.value || 100; schedule(o, 'vol', 0, tDrop - beat, 0.006); schedule(o, 'vol', ov, tDrop, 0.004); (plan.cuts = plan.cuts || []).push(`${o.id} coupé le dernier temps avant le drop`); }
   const bar = 4 * beat, st = plan.style[0], pre8 = Math.max(now + 0.05, tDrop - 8 * beat), n8 = Math.round((tDrop - pre8) / beat);
   // Coup de CFX sur A à chaque transition, sur ses 8 derniers temps : un mix sur deux dans les aigus (passe-haut),
   // l'autre dans les graves (passe-bas)
@@ -3561,7 +3595,7 @@ function diagTrack(d){ const t = d.item; if (!t) return null; const st = t.struc
     basse_autour_B1: around(st.dropBar), basse_autour_B2: around(st.lastBar), marqueurs: t.markers || {}, analyse_48_mesures: t._dbgBars || null, verrou_kicks: t.lockInfo || null, tempo_peigne: t.combInfo || null, nettete_tempo: t.combConf != null ? +t.combConf.toFixed(2) : null, grille_a_verifier: t.gridWarn || null, bpm_a_verifier: t.bpmWarn || null, confiance: t.conf || null, doutes: t.doubt || [], apprentissage: {corrections: LEARN.n, reglage: +LEARN.k.toFixed(2)}, niveau: t.lvlInfo ? {crete_db: +t.lvlInfo.peakDb.toFixed(1), fort_db: +t.lvlInfo.loudDb.toFixed(1), trim_db: +(20 * Math.log10(t.gainTrim)).toFixed(1)} : null, derive_grille_ms: (() => { const ks = t.fitInfo && t.fitInfo.kicks, T = 60 / t.bpm, D = t.buffer ? t.buffer.duration : 0; if (!ks || !D) return null; return [0.1, 0.3, 0.5, 0.7, 0.9].map(f => { const a = D * f - 8, b = D * f + 8, v = ks.filter(x => x > a && x < b).map(x => { const w = (x - t.firstBeat) / T; return (w - Math.round(w)) * T * 1000; }).sort((p, q) => p - q); return v.length ? Math.round(v[Math.floor(v.length / 2)]) : null; }).join(' / '); })(), tempo_corrige: t.tempoFixed || null}; }
 function diagPlan(p){
   DIAG.push({quand: new Date().toLocaleTimeString(), sort: diagTrack(p.o), entre: diagTrack(p.n), vitesse: +p.rate.toFixed(5), K_B1_temps: p.Lp, K2_s: +p.oldStart.toFixed(3), B1_sur_B2: p.useB2, raison: p.why || '',
-    profil: p.profTxt || null, grille_locale: p.local || null, calage_basses_ms: p.snap || null, calage_fin_touches: p.fineLog || [], oreille_ms: p.earLog || [], oreille_temps: p.earBeat || [], corrections: p.earFix || 0, tempo_oreille_pct: p.rateFix ? +(p.rateFix * 100).toFixed(3) : 0, entree: p.entree || '', basse_faible: p.weakTxt || null, volume_adapte: p.matchTxt || null, egaliseur: p.eq ? p.eq.txt : null, basse_A_gardee_temps: p.keepLo ? p.keepLo * 4 : 0, depart: p.why || null, trick: p.trickTxt || 'aucun', coupe_C_temps_apres_swap: Math.round(p.cutBars * 4 * 100) / 100, sortie: p.sortie || '', latence: {base: ctx.baseLatency, sortie: ctx.outputLatency, lead: LEAD(), sr: ctx.sampleRate}});
+    profil: p.profTxt || null, grille_locale: p.local || null, calage_basses_ms: p.snap || null, coupures: p.cuts || null, tonalite: [p.o && p.o.toneFix, p.n && p.n.toneFix], calage_fin_touches: p.fineLog || [], oreille_ms: p.earLog || [], oreille_temps: p.earBeat || [], corrections: p.earFix || 0, tempo_oreille_pct: p.rateFix ? +(p.rateFix * 100).toFixed(3) : 0, entree: p.entree || '', basse_faible: p.weakTxt || null, volume_adapte: p.matchTxt || null, egaliseur: p.eq ? p.eq.txt : null, basse_A_gardee_temps: p.keepLo ? p.keepLo * 4 : 0, depart: p.why || null, trick: p.trickTxt || 'aucun', coupe_C_temps_apres_swap: Math.round(p.cutBars * 4 * 100) / 100, sortie: p.sortie || '', latence: {base: ctx.baseLatency, sortie: ctx.outputLatency, lead: LEAD(), sr: ctx.sampleRate}});
   if (DIAG.length > 6) DIAG.shift();
 }
 function finishTransition(){

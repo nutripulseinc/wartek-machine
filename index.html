@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 177</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 178</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1783,7 +1783,7 @@ function structureOf(t){
     const cf = b => { if (b == null) return 0; const jump = b === 0 ? 0.8 : clamp(S(b) / (0.5 * maxS), 0, 1); return +(jump * (hold(b) >= 0.75 ? 1 : 0.7) * (b % 4 === 0 ? 1 : 0.75)).toFixed(2); };
     const fit = t.fitInfo || {}, tc = (fit.rms && fit.rms * 1000 > 6) ? 0.4 : 1;
     t.conf = {B1: m.bass != null ? 1 : cf(bi), B2: m.bass2 != null ? 1 : cf(b2), BPM: m.bpm ? 1 : tc};
-    t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null)); }
+    t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null)); if (t.phaseDoubt && !(t.markers && t.markers.kick != null) && !t.doubt.includes('K')) t.doubt.unshift('K'); }
   t.struct = {drop: m.bass != null ? onBeat(m.bass, 'bass') : t.firstBeat + bi * bar, outro: m.out != null ? onBeat(m.out, 'out') : t.firstBeat + bo * bar, dropBar: bi, outroBar: bo, nb, phrase0: t.firstBeat + ph * bar, phraseBar: ph,
               lastBass: b2 == null ? null : (m.bass2 != null ? onBeat(m.bass2, 'bass2') : t.firstBeat + b2 * bar), lastBar: b2};
   // B1 / B2 CHIRURGICAUX : le repère ne reste pas sur le trait de la grille, il va sur l'ATTAQUE réelle du kick de basse
@@ -2808,6 +2808,23 @@ function onsetNear(buf, g){ try {
   const d0 = ch[0], th = 0.3 * e[bj]; let i0 = a + (bj - 2) * H; while (i0 < a + (bj + 1) * H && Math.abs(d0[i0]) < th) i0++;
   let i = i0; while (i > 0 && i0 - i < 0.002 * sr && Math.sign(d0[i - 1]) === Math.sign(d0[i])) i--;
   return i / sr; } catch(e){ return null; } }
+// LE « 1 » DE LA MESURE PAR LES ENTRÉES DE BASSE : dans un morceau, la basse (et le gros kick) revient après chaque
+// break presque toujours sur le 1er temps d'une mesure. On repère toutes ces entrées (grave qui bondit d'un temps à l'autre)
+// et chacune vote pour la position du « 1 » (temps 1, 2, 3 ou 4 de la grille actuelle). Le vote gagnant cale K et mesures.
+function barPhaseByBass(t){ try {
+  const b = t.buffer, sr = b.sampleRate, L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, beat = 60 / t.bpm, fb = t.firstBeat || 0;
+  const a = 1 - Math.exp(-2 * Math.PI * 150 / sr), lb = []; let y1 = 0, y2 = 0, k = 0, acc = 0, c = 0, next = Math.floor((fb + beat) * sr);
+  for (let i = Math.max(0, Math.floor(fb * sr)); i < L.length; i++){ y1 += a * ((L[i] + R[i]) * 0.5 - y1); y2 += a * (y1 - y2);
+    if ((i & 1) === 0){ acc += y2 * y2; c++; } if (i >= next){ lb.push(c ? acc / c : 0); acc = 0; c = 0; k++; next = Math.floor((fb + (k + 1) * beat) * sr); } }
+  const n = lb.length; if (n < 64) return null; const srt = [...lb].sort((x, y) => x - y), ref = srt[Math.floor(n * 0.75)] || 1e-9;
+  const mean = (i, j) => { let s = 0, m = 0; for (let q = Math.max(0, i); q < Math.min(n, j); q++){ s += lb[q]; m++; } return m ? s / m : 0; };
+  const cand = [];
+  for (let i = 4; i < n - 8; i++){ const post = mean(i, i + 4), pre = mean(i - 2, i), jump = lb[i] / (lb[i - 1] + 0.02 * ref);
+    if (post >= 0.5 * ref && lb[i] >= 0.45 * ref && pre <= 0.25 * post && jump >= 3 && mean(i, i + 16) >= 0.45 * ref) cand.push({i, w: Math.log(jump) + Math.log(post / (pre + 0.02 * ref))}); }
+  const keep = []; for (const x of cand){ const last = keep[keep.length - 1]; if (last && x.i - last.i <= 2){ if (x.w > last.w) keep[keep.length - 1] = x; } else keep.push(x); }
+  if (!keep.length) return null; const W = [0, 0, 0, 0]; for (const x of keep) W[x.i % 4] += x.w;
+  const tot = W.reduce((p, q) => p + q, 0), best = W.indexOf(Math.max(...W)), second = Math.max(...W.filter((_, i) => i !== best));
+  return {p: best, n: keep.length, share: W[best] / tot, sure: W[best] >= 1.8 * second && W[best] >= 0.55 * tot, votes: W.map(v => Math.round(v * 10) / 10), first: keep[0].i}; } catch(e){ return null; } }
 function attackAt(buf, t){ try {
   const sr = buf.sampleRate, ch = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c)), x = i => { let m = 0; for (const d of ch) m = Math.max(m, Math.abs(d[i] || 0)); return m; };
   const a = Math.max(0, Math.floor((t - 0.03) * sr)), z = Math.min(buf.length - 1, Math.floor((t + 0.04) * sr));
@@ -4648,8 +4665,8 @@ function levelTrim(buf){
   const trim = Math.min(1.6, 0.25 / Math.max(loud, 1e-4), 0.7 / Math.max(peak, 1e-4));
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
-const ANAVER = 3,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
-     ANAVER_UNUSED = 0, ANA_KEYS = ['gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
+const ANAVER = 4,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
+     ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
 // vérifier 20 sons d'affilée remplissait la mémoire du téléphone → écran figé puis appli tuée.
@@ -4685,6 +4702,9 @@ async function prepItem0(t){
         // K AU MICROSCOPE : le K va pile sur l'attaque du 1er kick (au 1/44100e de seconde : 1er échantillon qui « part »,
         // ramené au passage à zéro juste avant). Si cette attaque est à moins de 12 ms de la grille, la grille s'y cale aussi
         // → le clic de la grille tombe exactement sur le début du son, comme les logiciels DJ pros.
+        // le « 1 » de la mesure d'après les entrées de basse (sauf grille / K réglés à la main)
+        if (!(t.markers && (t.markers.kick != null || t.markers.grid != null))){ const ph = barPhaseByBass(t); t.phaseInfo = ph; t.phaseDoubt = !!(ph && !ph.sure && ph.n >= 2);
+          if (ph && ph.sure && ph.p !== 0){ const sh = ph.p * 60 / t.bpm; t.firstBeat += sh; if (t.start < t.firstBeat - 0.05 || t.start > t.firstBeat + 0.05) t.start = t.firstBeat; t.phaseShift = ph.p; } }
         const on = attackAt(t.buffer, t.start);
         if (on != null && Math.abs(on - t.start) < 0.015){ t.start = on; if (Math.abs(on - t.firstBeat) < 0.012) t.firstBeat = on; }
         t.autoStart = t.start; }

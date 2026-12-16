@@ -1160,7 +1160,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 188</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 189</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1357,7 +1357,8 @@ const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -12; glue.kn
 const glueOut = unMakeup(glue, -12, 1.5);
 alPush.connect(glue); glueOut.connect(limiter);
 let autoLevel = true, wlim = null, LIMGR = 0, LVLGR = 0;
-const LVL_TARGET = Math.pow(10, -12 / 20);   // v184 : -12 au lieu de -8,5 dBFS — les sons masterisés moins fort (crête +2 dB, RMS -9) faisaient travailler le limiteur jusqu'à 3,7 dB sur 5 % du drop = grain/saturation ; maintenant ≤ ~1 dB sur de rares pointes
+const LVL_TARGET = Math.pow(10, -16 / 20);   // v189 : mesure sans les basses (≈ 4 dB de moins que la mesure complète) → même volume moyen qu'avant
+//   // v184 : -12 au lieu de -8,5 dBFS — les sons masterisés moins fort (crête +2 dB, RMS -9) faisaient travailler le limiteur jusqu'à 3,7 dB sur 5 % du drop = grain/saturation ; maintenant ≤ ~1 dB sur de rares pointes
 //   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
 const limIn = () => wlim || limiter;
 function setAutoLevel(on){ autoLevel = on; try { Object.values(decks).forEach(applyTone); } catch(e){} try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); if (wlim) wlim.parameters.get('lvl').value = on ? LVL_TARGET : 0; }
@@ -1367,20 +1368,26 @@ const WLIM_SRC = `// Limiteur « brickwall » à anticipation (look-ahead) : le 
 class WLim extends AudioWorkletProcessor {
   static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.35}, {name: 'lvl', defaultValue: 0}]; }
   // NIVELEUR (lvl > 0) : avant le limiteur, un « fader automatique » LENT ramène le niveau moyen vers la cible.
-  // Il baisse en ~1 s quand deux sons se superposent ou qu'un son est très fort, et remonte en ~4 s.
+  // v189 : il mesure le niveau SANS les grosses basses (filtre passe-haut 120 Hz, comme les mesures de loudness pro) :
+  // l'arrivée d'une basse ne le fait plus baisser (avant : la basse du drop gonflait la mesure → le son « reculait »
+  // 1 s après le drop). Il est aussi plus lent (baisse ~2,5 s, remonte ~6 s) et ne remonte plus les breaks au-dessus de +1 dB :
+  // le drop garde tout son impact par rapport au break.
   // Résultat : le limiteur ne retouche plus que les pointes (1 à 3 dB) → plus de saturation, son propre.
-  constructor(){ super(); this.N = Math.round(sampleRate * 0.008); this.ms = 0; this.lg = 0.6; this.lgr = 0; this.buf = [new Float32Array(this.N + 1), new Float32Array(this.N + 1)]; this.w = 0;
+  constructor(){ super(); this.N = Math.round(sampleRate * 0.008); this.ms = 0; this.lg = 0.6;
+    { const w = 2 * Math.PI * 120 / sampleRate, al = Math.sin(w) / (2 * 0.7071), c = Math.cos(w), a0 = 1 + al;   // passe-haut 120 Hz (mesure seulement)
+      this.hb = [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; this.hx1 = this.hx2 = this.hy1 = this.hy2 = 0; } this.lgr = 0; this.buf = [new Float32Array(this.N + 1), new Float32Array(this.N + 1)]; this.w = 0;
     this.req = new Float32Array(this.N + 1); this.qv = new Float32Array(this.N + 2); this.qi = new Int32Array(this.N + 2); this.qh = 0; this.qt = 0; this.n = 0; this.g = 1; this.gr = 0;
     this.port.onmessage = () => this.port.postMessage([this.gr, this.lgr]); }
   process(ins, outs, P){
     const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const L = I && I[0], R = I && (I[1] || I[0]), oL = O[0], oR = O[1] || O[0];
     const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.25)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
-    const lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 0.4)), dC = 1 - Math.exp(-1 / (sampleRate * 0.9)), uC = 1 - Math.exp(-1 / (sampleRate * 4));
+    const lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 1.5)), dC = 1 - Math.exp(-1 / (sampleRate * 2.5)), uC = 1 - Math.exp(-1 / (sampleRate * 6)), hb = this.hb;
     let minG = 1;
     for (let i = 0; i < oL.length; i++){
       let xl = L ? L[i] : 0, xr = R ? R[i] : 0;
-      if (lvl > 0){ this.ms += ((xl * xl + xr * xr) * 0.5 - this.ms) * mC;
-        if (this.ms > 1e-5){ const want = Math.min(1.26, Math.max(0.25, lvl / Math.sqrt(this.ms)));   // de -12 dB à +2 dB
+      if (lvl > 0){ const xm = (xl + xr) * 0.5, hy = hb[0] * xm + hb[1] * this.hx1 + hb[2] * this.hx2 - hb[3] * this.hy1 - hb[4] * this.hy2;
+        this.hx2 = this.hx1; this.hx1 = xm; this.hy2 = this.hy1; this.hy1 = hy; this.ms += (hy * hy - this.ms) * mC;
+        if (this.ms > 1e-6){ const want = Math.min(1.12, Math.max(0.25, lvl / Math.sqrt(this.ms)));   // de -12 dB à +1 dB
           this.lg += (want - this.lg) * (want < this.lg ? dC : uC); }
         xl *= this.lg; xr *= this.lg; } else this.lg = 1;
       const pk = Math.max(Math.abs(xl), Math.abs(xr)), need = pk > ceil ? ceil / pk : 1;

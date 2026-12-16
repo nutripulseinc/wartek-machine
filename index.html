@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 181</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 182</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1786,7 +1786,23 @@ function structureOf(t){
         let b = b0; const s0 = sim(b0, tm); for (let k = 1; k <= 2; k++){ const sk = sim(b0 + k, tm); if (sim(b, tm) < 0.6 && sk >= Math.max(0.72, sim(b, tm) + 0.2)){ b = b0 + k; break; } }
         if (b !== b0) t.b1PatFix = (t.b1PatFix || []).concat([`${b0 + 1}→${b + 1} (motif ${s0.toFixed(2)}→${sim(b, tm).toFixed(2)})`]); return b; };
       if (m.bass == null && bi > 0) bi = fix(bi, bo);
-      if (b2 != null && m.bass2 == null){ const f2 = fix(b2, nb); if (f2 < bo) b2 = f2; } }
+      if (b2 != null && m.bass2 == null){ const f2 = fix(b2, nb); if (f2 < bo) b2 = f2; }
+      // LIGNE DE BASSE = UN MOTIF QUI SE RÉPÈTE : la console lit la forme des graves de chaque mesure (16 tranches : kick +
+      // queue de basse entre les kicks) et regarde si elle se REPRODUIT à l'identique sur les mesures suivantes, avec le niveau
+      // de grave d'un drop. Une vraie ligne de basse = forme régulière qui se répète + niveau de drop. Une montée, un roulement,
+      // un break ou un fill ne se répètent pas (ou pas à ce niveau). B1 = 1re mesure d'une suite (3 mesures sur 4) qui le fait,
+      // juste après une mesure qui ne le fait pas. (Chaque drop peut avoir SA ligne : on compare la mesure à ses voisines.)
+      if (lo && m.bass == null && bi > 0 && nb > 24){
+        const Lsort2 = [...LbE].sort((a, b) => a - b), Lh = Lsort2[Math.floor(nb * 0.9)] || 1e-9;
+        const shape = b => sl(b), cor = (x, y) => { const mx = x.reduce((p, q) => p + q, 0) / 16, my = y.reduce((p, q) => p + q, 0) / 16; let sxy = 0, sxx = 0, syy = 0;
+          for (let k = 0; k < 16; k++){ const dx = x[k] - mx, dy = y[k] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; } return sxy / Math.sqrt(sxx * syy + 1e-12); };
+        // ressemblance = 1 − écart moyen relatif (forme ET niveau ; une basse continue « roulante » qui se répète = 1, pas du bruit)
+        const simL = (x, y) => { let d = 0, a = 0; for (let k = 0; k < 16; k++){ d += Math.abs(x[k] - y[k]); a += x[k] + y[k]; } return a > 0 ? 1 - 2 * d / a : 0; };
+        const rep = b => { const x = shape(b), v = [1, 2, 3, 4].filter(j => b + j < nb).map(j => simL(x, shape(b + j))).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+        const sc = b => b < 0 || b >= nb ? 0 : rep(b) * Math.min(1, LbE[b] / (0.7 * Lh)), run = b => [sc(b), sc(b + 1), sc(b + 2), sc(b + 3)].sort((x, y) => x - y)[1];
+        t.b1LineScore = +run(bi).toFixed(2);
+        if (run(bi) < 0.5){ for (let b = bi + 1; b < Math.min(nb - 4, bo - 2); b++){
+          if (sc(b) >= 0.7 && run(b) >= 0.7 && sc(b - 1) < 0.6){ t.b1Line = `${bi + 1}→${b + 1} (ligne de basse ${run(bi).toFixed(2)}→${run(b).toFixed(2)})`; t.b1LineScore = +run(b).toFixed(2); bi = b; break; } } } } }
     // B2 sur la VRAIE grosse basse : si B2 tombe encore dans la montée (basse présente mais plus légère),
     // et que 4 ou 8 mesures plus loin, juste après un petit creux, la basse ET la wave sont nettement plus grosses,
     // on avance B2 là (c'est là que part la grosse ligne de basse après la montée).
@@ -1811,7 +1827,8 @@ function structureOf(t){
     const hold = b => { let k = 0; for (let j = b; j < Math.min(nb, b + 12); j++) if (isBass(j)) k++; return k / Math.max(1, Math.min(12, nb - b)); };
     const cf = b => { if (b == null) return 0; const jump = b === 0 ? 0.8 : clamp(S(b) / (0.5 * maxS), 0, 1); return +(jump * (hold(b) >= 0.75 ? 1 : 0.7) * (b % 4 === 0 ? 1 : 0.75)).toFixed(2); };
     const fit = t.fitInfo || {}, tc = (fit.rms && fit.rms * 1000 > 6) ? 0.4 : 1;
-    t.conf = {B1: m.bass != null ? 1 : cf(bi), B2: m.bass2 != null ? 1 : cf(b2), BPM: m.bpm ? 1 : tc};
+    t.conf = {B1: m.bass != null ? 1 : Math.max(cf(bi), (t.b1LineScore ?? 0) >= 0.75 ? t.b1LineScore : 0),   // ligne de basse nette et répétée = B1 sûr
+              B2: m.bass2 != null ? 1 : cf(b2), BPM: m.bpm ? 1 : tc};
     t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null)); if (t.phaseDoubt && !(t.markers && t.markers.kick != null) && !t.doubt.includes('K')) t.doubt.unshift('K'); }
   t.struct = {drop: m.bass != null ? onBeat(m.bass, 'bass') : t.firstBeat + bi * bar, outro: m.out != null ? onBeat(m.out, 'out') : t.firstBeat + bo * bar, dropBar: bi, outroBar: bo, nb, phrase0: t.firstBeat + ph * bar, phraseBar: ph,
               lastBass: b2 == null ? null : (m.bass2 != null ? onBeat(m.bass2, 'bass2') : t.firstBeat + b2 * bar), lastBar: b2};
@@ -4066,7 +4083,7 @@ $('ed-lock').addEventListener('click', () => {
   const L = gridLock(ED.t, ED.bpm, ED.fb);
   if (!L || L.errAfter > 15){ toast('Pas assez de kicks nets pour caler la grille sur ce son (ou BPM trop loin : règle-le d\'abord à peu près). Utilise « Mesurer K → curseur ».', 4000); return; }
   const Tn = 60 / L.bpm, nfb = L.fb + Math.round((ED.fb - L.fb) / Tn) * Tn, dk = ED.m.kick != null && Math.abs(ED.m.kick - ED.fb) < 1e-6;
-  ED.bpm = Math.round(L.bpm * 1000) / 1000; ED.fb = nfb; if (dk) ED.m.kick = nfb; ED.touched.add('grid'); ED.lockTxt = `grille calée sur ${L.n} kicks : écart ${L.errBefore.toFixed(1)} → ${L.errAfter.toFixed(1)} ms`;
+  ED.bpm = Math.round(L.bpm * 1000) / 1000; ED.fb = nfb; if (dk) ED.m.kick = nfb; ED.touched.add('grid'); ED.lockTxt = `grille calée sur ${L.n} kicks : écart ${L.errBefore.toFixed(1)} → ${L.errAfter.toFixed(1)} ms`; if (L.other) ED.lockTxt += ` · ${L.other} passage(s) avec un autre kick ignoré(s)`;
   toast(`🔒 Grille calée sur ${L.n} kicks — écart moyen ${L.errBefore.toFixed(1)} ms → ${L.errAfter.toFixed(1)} ms · ${ED.bpm.toFixed(3)} BPM`, 4000); edDraw();
 });
 $('ed-free').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
@@ -4078,6 +4095,10 @@ $('ed-measure').addEventListener('click', () => {
   const a = snapAttack(ED.t.buffer, g, Math.min(0.04, 0.2 * T0)), x = a ?? g, d = x - ED.fb, T = T0;
   if (d < 20 * T){ toast('Place le curseur sur un kick bien plus loin que le K (idéalement vers la fin du morceau), puis recommence.'); return; }
   const nb = Math.round(d / T), bpm = 60 * nb / d;
+  { const L = gridLock(ED.t, ED.bpm, ED.fb);   // kick sous le curseur ≠ kick principal (attaque plus tardive) → il fausserait le BPM
+    if (L && L.errAfter <= 6 && L.other > 0 && Math.abs(bpm - L.bpm) > 0.015){ const off = Math.round((x - (L.fb + Math.round((x - L.fb) / (60 / L.bpm)) * (60 / L.bpm))) * 1000);
+      if (Math.abs(off) >= 12){ ED.bpm = Math.round(L.bpm * 100) / 100; ED.fb = L.fb + Math.round((ED.fb - L.fb) / (60 / L.bpm)) * (60 / L.bpm); ED.cur = x; edDraw();
+        toast(`Le kick sous le curseur n'est pas le kick principal (attaque ${off > 0 ? '+' : ''}${off} ms, ce passage a un autre kick) : il aurait faussé le BPM (${(Math.round(bpm * 100) / 100).toFixed(2)}). BPM mesuré sur les kicks principaux : ${ED.bpm.toFixed(2)}.`, 6000); return; } } }
   if (Math.abs(bpm / ED.bpm - 1) > 0.03){ toast('Le curseur n\'est pas sur un kick de la grille : rapproche-le d\'un kick et recommence.'); return; }
   ED.bpm = Math.round(bpm * 100) / 100; ED.cur = x; edDraw();
   toast(`BPM mesuré sur ${nb} temps : ${ED.bpm.toFixed(2)}. Vérifie avec Écouter + Clic grille, puis Enregistrer.`, 4200);
@@ -4715,7 +4736,7 @@ function levelTrim(buf){
   const trim = Math.min(1.6, 0.25 / Math.max(loud, 1e-4), 0.7 / Math.max(peak, 1e-4));
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
-const ANAVER = 5,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
+const ANAVER = 6,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
      ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'kEntry', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
@@ -5134,13 +5155,19 @@ function spliceScan(t, bpm, fb){
 function gridLock(t, bpm, fb){
   // Calage robuste, même sur les kicks hardstyle (clic + corps) : le morceau est découpé en tranches de 16 temps,
   // dans chaque tranche on prend l'écart MÉDIAN kicks / grille, puis une droite à travers ces tranches :
-  // la pente = l'erreur de BPM, la hauteur = le décalage de la grille. Les coupures de montage sont écartées.
+  // la pente = l'erreur de BPM, la hauteur = le décalage de la grille.
+  // SONS TECHNIQUES : selon les passages, le kick change (kick « long » dont l'attaque se lit 40–60 ms plus tard,
+  // coupures de montage…). Les écarts forment alors DEUX familles. On ne garde que la famille MAJORITAIRE (le kick
+  // principal) pour mesurer : sinon la droite passe entre les deux et le BPM se fausse.
   if (!t.buffer) return null;
-  const D = t.buffer.duration, med = r => { const v = [...r].sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const D = t.buffer.duration, med = r => { const v = [...r].sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
   const segs = (T, f) => localPhases(t, 60 / T, f).map(p => [p.t, p.off]);
-  const T0 = 60 / bpm; let T = T0, f = fb;
+  const main = S => { // famille majoritaire : la fenêtre de ±10 ms qui contient le plus de tranches
+    let best = null, bn = 0; for (const [, y0] of S){ const n = S.filter(([, y]) => Math.abs(y - y0) <= 0.010).length; if (n > bn){ bn = n; best = y0; } }
+    const Q = S.filter(([, y]) => Math.abs(y - best) <= 0.014); return Q.length >= Math.max(4, 0.35 * S.length) ? Q : S; };
+  const T0 = 60 / bpm; let T = T0, f = fb, other = 0;
   for (let it = 0; it < 4; it++){
-    let S = segs(T, f); if (S.length < 4) return null;
+    const S0 = segs(T, f); if (S0.length < 4) return null; let S = main(S0); other = S0.length - S.length;
     for (let k = 0; k < 2; k++){ // on écarte les tranches qui sortent de la droite (coupures, passages sans kick net)
       const n = S.length, mx = S.reduce((a, p) => a + p[0], 0) / n, my = S.reduce((a, p) => a + p[1], 0) / n; let sxy = 0, sxx = 0; for (const [x, y] of S){ sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
       const b = sxy / sxx, c = my - b * mx, res = S.map(([x, y]) => Math.abs(y - (c + b * x))), lim = Math.max(0.004, 3 * med(res)); const Q = S.filter((p, i) => res[i] <= lim); if (Q.length >= 4) S = Q; }
@@ -5150,9 +5177,9 @@ function gridLock(t, bpm, fb){
     if (Math.abs(b) < 1e-6 && Math.abs(c) < 0.0005) break;
   }
   if (!(Math.abs(T - T0) / T0 < 0.01)) return null;
-  const err = (TT, ff) => { const S = segs(TT, ff); return S.length ? med(S.map(p => Math.abs(p[1]))) * 1000 : 99; };
-  const drift = [0.1, 0.3, 0.5, 0.7, 0.9].map(q => { const S = segs(T0, fb).filter(p => Math.abs(p[0] - D * q) < 15); return S.length ? Math.round(med(S.map(p => p[1])) * 1000) : null; });
-  return {bpm: 60 / T, fb: f, errBefore: err(T0, fb), errAfter: err(T, f), n: segs(T, f).length, driftBefore: drift};
+  const err = (TT, ff) => { const S = main(segs(TT, ff)); return S.length ? med(S.map(p => Math.abs(p[1]))) * 1000 : 99; };
+  const drift = [0.1, 0.3, 0.5, 0.7, 0.9].map(q => { const S = main(segs(T0, fb)).filter(p => Math.abs(p[0] - D * q) < 15); return S.length ? Math.round(med(S.map(p => p[1])) * 1000) : null; });
+  return {bpm: 60 / T, fb: f, errBefore: err(T0, fb), errAfter: err(T, f), n: segs(T, f).length, driftBefore: drift, other};
 }
 const onsetAt = (t, sec) => { const h = null; if (!h) return t.env ? envAt(t, sec) : 0; const x = sec * h.rate, i = Math.floor(x), f = x - i, e = h.env; return i >= 0 && i + 1 < e.length ? e[i] * (1 - f) + e[i + 1] * f : 0; };
 // Mesure du décalage par corrélation : renvoie le retard du second son (s) ou null si pas fiable

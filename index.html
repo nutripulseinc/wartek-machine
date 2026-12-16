@@ -1145,6 +1145,11 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
       <div class="dhead"><h2>Réglages</h2><button class="dbtn" data-close>Fermer</button></div>
       <div class="sbody">
         <div class="sgroup">
+          <h3>Améliorer l'analyse auto</h3>
+          <p style="margin:0 0 10px;opacity:.8;font-size:15px">Crée un petit fichier avec, pour chaque son vérifié ✓ dans l'éditeur : l'empreinte du son (énergie des basses, médiums, aigus toutes les 10 ms), ce que l'analyse auto trouve, et TON réglage (K, B1, B2, C, F, BPM). Pas l'audio : léger. Envoie-le à Claude pour régler les règles sur tous les sons d'un coup.</p>
+          <button class="dbtn" id="exp-corr" style="width:100%">📤 Exporter mes corrections</button>
+        </div>
+        <div class="sgroup">
           <h3>Sortie casque</h3>
           <div class="opts" role="radiogroup" aria-label="Sortie casque">
             <button class="opt" data-mode="normal" role="radio" aria-checked="true"><i></i><div><b>Enceinte seule</b><span>Tout part sur l'enceinte. Le bouton casque ne s'entend pas.</span></div></button>
@@ -1155,7 +1160,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 186</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 187</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3967,6 +3972,50 @@ setInterval(async () => {
   prepItem.busy = false; Object.values(decks).forEach(renderQueue); if (!$('qpick').hidden) renderQPick();
 }, 4000);
 function isChecked(t){ return !!(t && t.markers && t.markers.ok); }
+// EXPORT DES CORRECTIONS : pour chaque son vérifié ✓, l'empreinte (enveloppes 100 Hz), l'analyse auto (refaite sans tes repères)
+// et tes repères. Sert à régler les règles d'analyse sur beaucoup de sons d'un coup.
+function envPrint(buf){
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, hop = Math.round(sr / 100), nF = Math.floor(L.length / hop);
+  const aL = 1 - Math.exp(-2 * Math.PI * 150 / sr), aM = 1 - Math.exp(-2 * Math.PI * 2000 / sr), aH = 1 - Math.exp(-2 * Math.PI * 3000 / sr);
+  const q = v => Math.max(0, Math.min(240, Math.round((20 * Math.log10(v + 1e-9) + 80) * 3)));   // octet = (dB + 80) × 3
+  const lo = new Uint8Array(nF), mi = new Uint8Array(nF), hi = new Uint8Array(nF), fu = new Uint8Array(nF), pk = new Uint8Array(nF);
+  let l1 = 0, l2 = 0, m1 = 0, m2 = 0, h1 = 0;
+  for (let f = 0; f < nF; f++){ let sl = 0, sm = 0, sh = 0, sf = 0, mx = 0;
+    for (let i = f * hop, e = i + hop; i < e; i++){ const x = (L[i] + R[i]) * 0.5;
+      l1 += aL * (x - l1); l2 += aL * (l1 - l2); m1 += aM * (x - m1); m2 += aM * (m1 - m2); h1 += aH * (x - h1);
+      const vm = m2 - l2, vh = x - h1; sl += l2 * l2; sm += vm * vm; sh += vh * vh; sf += x * x; const ax = Math.abs(x); if (ax > mx) mx = ax; }
+    lo[f] = q(Math.sqrt(sl / hop)); mi[f] = q(Math.sqrt(sm / hop)); hi[f] = q(Math.sqrt(sh / hop)); fu[f] = q(Math.sqrt(sf / hop)); pk[f] = q(mx); }
+  const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+  return {rate: 100, enc: 'octet = (dB+80)*3', lo: b64(lo), mid: b64(mi), hi: b64(hi), full: b64(fu), peak: b64(pk)};
+}
+async function exportCorrections(){
+  const list = lib.filter(t => isChecked(t) && t.file);
+  if (!list.length){ toast('Aucun son vérifié ✓ : corrige des sons dans l\'éditeur (Enregistrer), puis exporte.', 4000); return; }
+  if (exportCorrections.busy) return; exportCorrections.busy = true; const btn = $('exp-corr'), out = [];
+  try {
+    for (let i = 0; i < list.length; i++){ const t = list[i]; btn.textContent = `Analyse ${i + 1} / ${list.length}…`;
+      try {
+        const c = {name: t.name, file: t.file, markers: {}, ana: t.ana, _ctc: t.ana && t.ana.ctc};   // copie SANS tes repères → analyse auto pure
+        if (t.buffer) c.buffer = t.buffer;
+        const tw = toast; toast = () => {}; try { await prepItem0(c); } finally { toast = tw; }
+        const st = c.struct || {}, r3 = v => v == null ? null : Math.round(v * 1000) / 1000;
+        out.push({name: t.name, dur: r3(c.buffer.duration), style: (styleOf(t) || {}).n || null,
+          moi: {...t.markers, bpmFinal: t.bpm, gridFinal: r3(t.firstBeat), startFinal: r3(t.start)},
+          auto: {bpm: c.bpm, firstBeat: r3(c.firstBeat), K: r3(c.start), B1: r3(st.drop), B2: r3(st.lastBass), C: r3(st.cut), F: r3(st.fin ?? st.end),
+            conf: c.conf || null, doute: c.doubt || null, phase: c.phaseInfo || null, b1Main: c.b1Main || null, b1Line: c.b1Line || null, b1LineScore: c.b1LineScore ?? null, b1Beat: c.b1Beat || null, combConf: c.combConf ?? null, struct: Object.fromEntries(Object.entries(st).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, r3(v)]))},
+          print: envPrint(c.buffer)});
+        if (!t.buffer) c.buffer = null;
+      } catch(e){ out.push({name: t.name, erreur: String(e && e.message || e)}); }
+      await new Promise(r => setTimeout(r, 30)); }
+    const json = JSON.stringify({app: 'WARTEK MACHINE', version: ($('appver').textContent.match(/\d+/) || [''])[0], date: new Date().toISOString(), sons: out});
+    let blob = new Blob([json], {type: 'application/json'}), name = `wartek-corrections-${new Date().toISOString().slice(0, 10)}.json`;
+    try { if (window.CompressionStream){ blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); name += '.gz'; } } catch(e){}
+    const file = new File([blob], name, {type: name.endsWith('.gz') ? 'application/gzip' : 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [file]})){ try { await navigator.share({files: [file], title: 'Corrections WARTEK'}); toast(`📤 ${out.length} sons exportés.`, 3000); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast(`📤 ${out.length} sons exportés : fichier « ${name} » dans tes Téléchargements.`, 5000);
+  } finally { exportCorrections.busy = false; btn.textContent = '📤 Exporter mes corrections'; }
+}
 // un son vérifié et enregistré dans l'éditeur n'affiche plus d'alerte (ni repères, ni BPM) : c'est toi qui as validé
 function isDoubt(t){ return !isChecked(t) && !!(t && (t.bpmWarn || (t.doubt && t.doubt.length))); }
 const doubtTxt = t => !isDoubt(t) ? '' : t.bpmWarn && isChecked(t) ? ` <span class="qwarn" title="${t.bpmWarn}">⚠ BPM</span>` : ` <span class="qwarn" title="À vérifier : ${(t.doubt || []).join(', ')} incertain">⚠ ${[...(t.doubt || []), ...(t.bpmWarn ? ['BPM'] : [])].filter((v, i, a) => a.indexOf(v) === i).join(' ')}</span>`;
@@ -4616,6 +4665,8 @@ document.querySelectorAll('.skin').forEach(b => b.addEventListener('click', () =
 function openPanel(name){ if (name === 'drawer') renderLib(); $(name).hidden = false; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openPanel(b.dataset.open); });
 $('route').addEventListener('click', () => openPanel('settings'));
+$('exp-corr').addEventListener('click', exportCorrections);
+{ const sp = () => { const n = lib.filter(isChecked).length; $('exp-corr').textContent = `📤 Exporter mes corrections (${n} son${n > 1 ? 's' : ''} ✓)`; }; $('route').addEventListener('click', sp); }
 document.querySelectorAll('.drawer').forEach(dr => {
   dr.addEventListener('pointerdown', e => { if (e.target === dr) dr.hidden = true; });
   dr.querySelector('[data-close]').addEventListener('click', () => { dr.hidden = true;

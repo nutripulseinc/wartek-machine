@@ -1160,7 +1160,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 187</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 188</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1833,6 +1833,35 @@ function structureOf(t){
         if (after > 1.1 * before && dip && e[j] >= flo + 0.68 * (ref - flo)){ b2 = j; break; }
       }
     }
+    // ===== RÈGLES APPRISES SUR TES CORRECTIONS (59 sons vérifiés, déc. 2026) =====
+    // On découpe le morceau en SECTIONS DE BASSE : suites de mesures où l'énergie des graves (vraie ligne de basse, pas les
+    // crêtes) dépasse 60 % du niveau des drops, un creux de 1-2 mesures ne coupe pas la section.
+    // • B1 = début de la 1re section d'au moins 6 mesures dont le cœur (8 premières mesures) est au niveau d'un drop (≥ 70 %).
+    //   Un drop court de 6-8 mesures COMPTE (ex. Own The Game, Kicked Out, Chaos Complete) : avant, la console exigeait
+    //   12 mesures pleines et sautait au drop suivant. Une intro bassée qui démarre dès la 1re mesure et dure 24+ mesures n'est pas B1.
+    //   ⚠ si la section choisie est courte (≤ 9 mesures) ou si une autre section forte la précède de peu (« teaser » possible).
+    // • B2 = départ des 16 DERNIÈRES mesures de basse : tu mets B2 là où il reste ~16 mesures de basse avant la fin
+    //   (C tombe 16 mesures plus loin, pile quand la basse s'arrête). Avant, la console prenait le 2e drop ou le début d'un long
+    //   dernier drop de 32 mesures → B2 beaucoup trop tôt. Si le dernier drop fait ≤ 24 mesures : son début.
+    //   S'il est plus long : l'entrée de basse (après un petit creux) la plus proche de « fin − 16 », sinon fin − 16 calé sur la phrase.
+    //   Un son à un seul drop (radio edit) : B2 = B1.
+    { const Ls3 = [...LbE].sort((a, b) => a - b), Lh3 = Ls3[Math.min(nb - 1, Math.floor(nb * 0.9))] || 1e-9;
+      const md = (a, b) => { const v = LbE.slice(Math.max(0, a), Math.min(nb, b)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+      const secs = (thrF, gap, minlen) => { const hi = LbE.map(v => v >= thrF * Lh3), out = []; let b = 0;
+        while (b < nb){ if (hi[b]){ let e = b; for (;;){ let nx = e + 1; while (nx < nb && !hi[nx] && nx - e <= gap) nx++; if (nx < nb && hi[nx] && nx - e <= gap + 1) e = nx; else break; }
+            if (e - b + 1 >= minlen) out.push([b, e + 1]); b = e + 1; } else b++; } return out; };
+      t.secs = secs(0.6, 2, 4).map(([a, b]) => `${a + 1}+${b - a}`).join(' ');
+      if (m.bass == null && nb > 16){ const S1 = secs(0.6, 2, 4), prev = []; let pick = null;
+        for (const [b, e] of S1){ if (e - b < 6 || (b <= 1 && e - b >= 24)){ prev.push([b, e]); continue; } if (md(b, b + 8) >= 0.7 * Lh3){ pick = [b, e]; break; } prev.push([b, e]); }
+        if (pick){ const [b, e] = pick; if (b !== bi) t.b1Rule = `${bi + 1}→${b + 1} (1re section de basse au niveau drop, ${e - b} mesures)`; bi = b;
+          t.b1Doubt = (e - b <= 9) || prev.some(([b0, e0]) => e0 - b0 >= 4 && b - b0 <= 26 && md(b0, e0) >= 0.7 * Lh3); } else t.b1Doubt = true; }
+      if (m.bass2 == null && nb > 16){ const S2 = secs(0.5, 2, 4).filter(([b]) => b > bi + 4);
+        if (!S2.length){ b2 = bi; t.b2Rule = 'un seul drop : B2 = B1'; }
+        else { const [ls, le] = S2[S2.length - 1], cand = le - 16; let nb2;
+          if (le - ls <= 24) nb2 = ls;   // dernier drop ≤ 24 mesures : son début (ex. RuleFreakStyler 195)
+          else { const ent = []; for (let b = ls + 1; b < le; b++) if (LbE[b] >= 0.6 * Lh3 && LbE[b - 1] < 0.7 * LbE[b] && Math.abs(b - cand) <= 3) ent.push(b);
+            if (ent.length) nb2 = ent.sort((x, y) => Math.abs(x - cand) - Math.abs(y - cand))[0]; else { nb2 = ls + 8 * Math.round((cand - ls) / 8); t.b2Doubt = true; } }
+          if (nb2 !== b2) t.b2Rule = `${b2 == null ? '–' : b2 + 1}→${nb2 + 1} (16 dernières mesures de basse : ${ls + 1}–${le})`; b2 = nb2; } } }
     if (m.out == null && bo < nb){ let best = bo, bs = -Infinity; for (let k = Math.max(bi + 2, bo - 3); k <= Math.min(nb - 1, bo + 3); k++){ const j = (ev(k - 1) + ev(k - 2)) - (ev(k) + ev(k + 1)); if (j > bs + 1e-9){ bs = j; best = k; } } if (bs > 0.2 * (ref - flo)) bo = best; } }
   if (m.bass2 != null) b2 = Math.max(bi, Math.round((m.bass2 - t.firstBeat) / bar));
   const bl = bar / 4, exact = new Set(m.exact || []);
@@ -1846,7 +1875,8 @@ function structureOf(t){
     const fit = t.fitInfo || {}, tc = (fit.rms && fit.rms * 1000 > 6) ? 0.4 : 1;
     t.conf = {B1: m.bass != null ? 1 : Math.max(cf(bi), (t.b1LineScore ?? 0) >= 0.75 ? t.b1LineScore : 0),   // ligne de basse nette et répétée = B1 sûr
               B2: m.bass2 != null ? 1 : cf(b2), BPM: m.bpm ? 1 : tc};
-    t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null)); if (t.phaseDoubt && !(t.markers && t.markers.kick != null) && !t.doubt.includes('K')) t.doubt.unshift('K'); }
+    t.doubt = Object.keys(t.conf).filter(k => t.conf[k] < 0.55 && !(k === 'B2' && b2 == null));
+    if (m.bass == null && t.b1Doubt && !t.doubt.includes('B1')) t.doubt.push('B1'); if (m.bass2 == null && t.b2Doubt && !t.doubt.includes('B2')) t.doubt.push('B2'); if (t.phaseDoubt && !(t.markers && t.markers.kick != null) && !t.doubt.includes('K')) t.doubt.unshift('K'); }
   t.struct = {drop: m.bass != null ? onBeat(m.bass, 'bass') : t.firstBeat + bi * bar, outro: m.out != null ? onBeat(m.out, 'out') : t.firstBeat + bo * bar, dropBar: bi, outroBar: bo, nb, phrase0: t.firstBeat + ph * bar, phraseBar: ph,
               lastBass: b2 == null ? null : (m.bass2 != null ? onBeat(m.bass2, 'bass2') : t.firstBeat + b2 * bar), lastBar: b2};
   // B1 / B2 CHIRURGICAUX : le repère ne reste pas sur le trait de la grille, il va sur l'ATTAQUE réelle du kick de basse
@@ -1894,6 +1924,15 @@ function refineAtk(t){
       // B1 AUTOMATIQUE : seulement un affinage de quelques ms (sinon un B1 mal détecté déplacerait toute la grille).
       const lim = m.bass != null ? bar : 0.04;
       if (Math.abs(kb - t.start) > 0.0015 && Math.abs(kb - t.start) < lim){ t.kFromB1 = Math.round((kb - t.start) * 1000); t.start = kb; t.firstBeat = kb; } } }
+  // K = 1er trait de mesure (compté depuis B1, en mesures entières) au DÉBUT DU SON : sur tes corrections, K est presque
+  // toujours là (le son démarre, K = 0 ; ou le 1er trait de mesure juste après). Avant, la console sautait parfois 6 à 8
+  // mesures d'intro (K à 9 s / 12 s alors que les kicks tapent dès 0).
+  if (st.drop != null && m.kick == null && !t.manualGrid && !t.kEntry && t.buffer){ try {
+    const b = t.buffer, sr = b.sampleRate, L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, hop = Math.round(sr / 100), thr = 0.01;   // -40 dBFS
+    let s0 = 0; for (let i = 0; i + hop < L.length; i += hop){ let a = 0; for (let j = i; j < i + hop; j += 2){ const x = (L[j] + R[j]) * 0.5; a += x * x; } if (Math.sqrt(a / (hop / 2)) > thr){ s0 = i / sr; break; } }
+    const bar = 240 / t.bpm, N = Math.floor((st.drop - s0) / bar + 0.2);   // un trait de mesure à moins d'un temps avant le début du son compte (K = 0)
+    if (N >= 1){ const k = Math.max(0, st.drop - N * bar); if (Math.abs(k - t.start) > 0.03){ t.kRule = `${t.start.toFixed(2)} → ${k.toFixed(2)} s (début du son ${s0.toFixed(2)} s, ${N} mesures avant B1)`; t.start = k; t.firstBeat = k; } }
+  } catch(e){} }
 }
 
 /* ---------- Pistes démo et samples synthétisés ---------- */
@@ -4810,7 +4849,7 @@ function levelTrim(buf){
   const trim = Math.min(1.6, 0.25 / Math.max(loud, 1e-4), 0.7 / Math.max(peak, 1e-4));
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
-const ANAVER = 6,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
+const ANAVER = 7,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
      ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'kEntry', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
@@ -4838,6 +4877,9 @@ async function prepItem0(t){
         const dB = Math.abs(cb.bpm - t.bpm);
         if (dB > 0.003 && cb.score > (dB < 0.02 ? 1.02 : 1.2) * cb.scoreCur){ const Tn = 60 / cb.bpm; t.combInfo = `${t.bpm.toFixed(3)} → ${cb.bpm.toFixed(3)} BPM (peigne ${cb.scoreCur.toFixed(2)} → ${cb.score.toFixed(2)})`;
           t.bpm = cb.bpm; t.firstBeat = t.start = cb.phase + Math.round((t.firstBeat - cb.phase) / Tn) * Tn; } } catch(e){}
+      // DEMI-TEMPO : un son hard (hardstyle, hardcore, uptempo…) n'est jamais sous 100 BPM : 77,5 = 155 lu à moitié
+      // (tes corrections : Resurrexion, Don't Stop). On double.
+      { const sty = styleOf(t); if (t.bpm < 100 && sty && /hard|uptempo|raw|speed|tribe|frenchcore|terror/i.test(sty.n)){ t.tempoFixed = `${t.bpm.toFixed(2)} → ${(t.bpm * 2).toFixed(2)} (demi-tempo, style ${sty.n})`; t.bpm *= 2; } }
       // K posé à la main : il choisit QUEL kick est le départ, mais reste collé pile sur la grille mesurée
       if (!t.peaks) t.peaks = computePeaks(t.buffer);
       { const db = downbeat(t); t.firstBeat = t.start = db.fb; t.dbInfo = db;

@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 182</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 183</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3234,7 +3234,7 @@ function makePlan(o, n){
       const la = lowLevel(o.item, P, P + 16 * ob), lb = lowLevel(n.item, bDropT, bDropT + 16 * nb);
       const loM = la && lb ? clamp(20 * Math.log10(la / lb) + 0.85 * (fo.lo - fn.lo) - 20 * Math.log10(match), -4, 4) : null;
       eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
-            aMid: r1(clamp(-2 - (A.mid - B.mid) * 0.6, -8, 0)), aHi: r1(clamp(-2 - (A.hi - B.hi) * 0.6, -8, 0))};
+            aMid: r1(clamp(0.8 - (A.mid - B.mid) * 0.4, -4, 1.5)), aHi: r1(clamp(0.8 - (A.hi - B.hi) * 0.4, -4, 1.5))};   // sortant pendant B1/B2 : présent, un poil poussé (avant -2 à -8 dB : trop léger)
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `K de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, weakLo, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
@@ -3529,7 +3529,7 @@ function startTransition(dt){
   for (let i = Math.max(1, R0); i < L; i++){
     const f = (i - R0) / RL, t = T0 + i * beat, dk = dyn(plan.oldStart + i * o.beatLen);
     schedule(n, 'vol', Math.round(R0 ? (14 + 86 * Math.pow(f, 0.85)) * (0.65 + 0.35 * dk) : (42 + 46 * f) * dk), t, R0 && i === R0 ? 0.3 : 0.12);
-    if ((i - R0) % 4 === 0){ schedule(n, 'mid', Math.round(-9 + 8 * f), t, 0.08); schedule(n, 'hi', Math.round(-5 + 5 * f), t, 0.08); if (!plan.swapBeats) schedule(o, 'hi', Math.round(-4 * f), t, 0.08); }
+    if ((i - R0) % 4 === 0){ schedule(n, 'mid', Math.round(-9 + 8 * f), t, 0.08); schedule(n, 'hi', Math.round(-5 + 5 * f), t, 0.08); if (!plan.swapBeats) schedule(o, 'hi', Math.round(-2 * f), t, 0.08); }
   }
   // CUT DU SON QUI ENTRE juste avant les 32 derniers temps : 2 temps de silence pour B, A respire seul, puis B revient
   plan.cuts = [];
@@ -3543,7 +3543,8 @@ function startTransition(dt){
   // Arrivée harmonisée : sur les 4 (ou 2) derniers temps avant B1, le fader de B est déjà en haut et ses basses montent en douceur,
   // celles de A commencent à descendre → au drop les deux basses se passent le relais sans transition sèche
   if (!plan.swapBeats && plan.synced){ const pre = L >= 16 ? 4 : 2;
-    schedule(n, 'vol', 100, tDrop - pre * beat, 0.25);
+    const tp = tDrop - pre * beat; plan.events = plan.events.filter(ev => !(ev.d === n && ['vol', 'mid', 'hi'].includes(ev.key) && ev.t > tp - 0.001 && ev.t < tDrop - 0.001));   // la montée temps par temps ne le redescend plus
+    schedule(n, 'vol', 100, tDrop - pre * beat, 0.08); schedule(n, 'mid', 0, tDrop - pre * beat, 0.08); schedule(n, 'hi', 0, tDrop - pre * beat, 0.08);   // B À FOND les 4 temps avant B1
     schedule(n, 'lo', -14, tDrop - pre * beat, beat * 0.7); schedule(n, 'lo', -7, tDrop - (pre / 2) * beat, beat * 0.5);
     schedule(o, 'lo', -3, tDrop - (pre / 2) * beat, beat * 0.5); }
   // RELAIS DE BASSE : au drop, A garde 1/4 de sa basse (-12 dB, « coupée aux 3/4 ») sous celle de B qui prend le relais
@@ -3565,7 +3566,7 @@ function startTransition(dt){
       schedule(n, 'lo', Math.min(4, b0 + 2.5), tSwap + 0.01, 0.05); schedule(n, 'lo', b0 + 1.2, tSwap + 16 * beat, 2 * beat); schedule(n, 'lo', b0, tSwap + 32 * beat, 3 * beat);
       plan.bassPunch = true; }
     else if (q.bLo) schedule(n, 'lo', q.bLo, tSwap + 0.01, 0.05);
-    if (q.aMid || q.aHi){ schedule(o, 'mid', q.aMid, tSwap, 0.3); schedule(o, 'hi', Math.min(q.aHi, -4), tSwap, 0.3); } }
+    schedule(o, 'mid', q.aMid, tSwap, 0.05); schedule(o, 'hi', q.aHi, tSwap, 0.05); }   // A revient au drop avec médiums + aigus
   // CUT DU SON QUI SORT juste avant le drop : sur le dernier temps avant B1 on n'entend que la montée de B,
   // le drop de B1 tape seul, et A revient tout de suite derrière avec ses basses coupées aux 3/4
   if (plan.synced && !plan.swapBeats && L >= 8){ const ov = o.ctl.vol.value || 100; schedule(o, 'vol', 0, tDrop - beat, 0.006); schedule(o, 'vol', ov, tDrop, 0.004); (plan.cuts = plan.cuts || []).push(`${o.id} coupé le dernier temps avant le drop`); }
@@ -3597,7 +3598,7 @@ function startTransition(dt){
   const tBreak = plan.cutBar != null ? tDrop + plan.cutBar * bar : null, tStop = tBreak ?? tF;
   // Marge pendant que les deux sons jouent ensemble (B1 sur B2) : -2 dB sur chaque platine.
   // Deux sons forts additionnés tapent dans le limiteur, qui écrase et fait « vaciller » le son : on lui laisse de la place.
-  if (plan.synced){ const head = 0.8;
+  if (plan.synced){ const head = 0.89;
     schedule(o, 'gate', head, tDrop - beat, beat * 0.5); schedule(n, 'gate', head, tDrop - beat, beat * 0.5);
     schedule(n, 'gate', 1, tStop, 2 * beat); }
   { const steps = Math.max(1, Math.ceil(tailB / 16)), fStart = cfx > 0 ? 45 : -40, fEnd = cfx > 0 ? 62 : -58;
@@ -3605,7 +3606,7 @@ function startTransition(dt){
       const t = tCut + (s - 1) * 16 * beat, f = s / steps; if (t >= tStop - 0.01) break;
       const tc = Math.min(1.2, beat * 1.5);   // chaque palier glisse sur ~1 temps, pas de saut
       schedule(o, 'filt', t < tSwap - 0.01 ? Math.round(cfx * 14) : Math.round(fStart + (fEnd - fStart) * f), t, tc);   // avant le relais des basses : CFX léger, A garde sa basse
-      { const aM = Math.min(0, (plan.eq && plan.eq.aMid) || 0), aH = Math.min(-4, (plan.eq && plan.eq.aHi) || -4);   // part de l'égaliseur adapté, jamais remonté
+      { const aM = Math.min(0, (plan.eq && plan.eq.aMid) || 0), aH = Math.min(0, (plan.eq && plan.eq.aHi) || 0);   // part de l'égaliseur adapté, jamais remonté
         schedule(o, 'mid', Math.round(Math.min(aM, aM + (-9 - aM) * f)), t, tc); schedule(o, 'hi', Math.round(Math.min(aH, aH + (-10 - aH) * f)), t, tc); }
     }
     if (tBreak != null){

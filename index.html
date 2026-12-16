@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 183</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 184</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1341,14 +1341,15 @@ const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -12; glue.kn
 const glueOut = unMakeup(glue, -12, 1.5);
 alPush.connect(glue); glueOut.connect(limiter);
 let autoLevel = true, wlim = null, LIMGR = 0, LVLGR = 0;
-const LVL_TARGET = Math.pow(10, -8.5 / 20);   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
+const LVL_TARGET = Math.pow(10, -12 / 20);   // v184 : -12 au lieu de -8,5 dBFS — les sons masterisés moins fort (crête +2 dB, RMS -9) faisaient travailler le limiteur jusqu'à 3,7 dB sur 5 % du drop = grain/saturation ; maintenant ≤ ~1 dB sur de rares pointes
+//   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
 const limIn = () => wlim || limiter;
 function setAutoLevel(on){ autoLevel = on; try { Object.values(decks).forEach(applyTone); } catch(e){} try { masterBus.disconnect(); } catch(e){} masterBus.connect(on ? alPush : limIn()); if (wlim) wlim.parameters.get('lvl').value = on ? LVL_TARGET : 0; }
 // Limiteur « brickwall » à anticipation (AudioWorklet). Si le navigateur ne sait pas, le limiteur classique reste en place.
 const WLIM_SRC = `// Limiteur « brickwall » à anticipation (look-ahead) : le gain descend AVANT le pic, en douceur, et remonte lentement.
 // Pas de déformation des basses (le compresseur du navigateur réagit en 2 ms, en plein milieu d'une onde de kick → saturation).
 class WLim extends AudioWorkletProcessor {
-  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.18}, {name: 'lvl', defaultValue: 0}]; }
+  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.35}, {name: 'lvl', defaultValue: 0}]; }
   // NIVELEUR (lvl > 0) : avant le limiteur, un « fader automatique » LENT ramène le niveau moyen vers la cible.
   // Il baisse en ~1 s quand deux sons se superposent ou qu'un son est très fort, et remonte en ~4 s.
   // Résultat : le limiteur ne retouche plus que les pointes (1 à 3 dB) → plus de saturation, son propre.
@@ -1357,7 +1358,7 @@ class WLim extends AudioWorkletProcessor {
     this.port.onmessage = () => this.port.postMessage([this.gr, this.lgr]); }
   process(ins, outs, P){
     const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const L = I && I[0], R = I && (I[1] || I[0]), oL = O[0], oR = O[1] || O[0];
-    const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.45)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
+    const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.25)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
     const lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 0.4)), dC = 1 - Math.exp(-1 / (sampleRate * 0.9)), uC = 1 - Math.exp(-1 / (sampleRate * 4));
     let minG = 1;
     for (let i = 0; i < oL.length; i++){

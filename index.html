@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 179</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 180</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1756,6 +1756,14 @@ function structureOf(t){
       for (let k = Math.max(1, c - 3); k <= Math.min(nb - 2, c + 3); k++){ const j = (ev(k) + ev(k + 1)) - (ev(k - 1) + ev(k - 2)); if (j > bs + 1e-9){ bs = j; best = k; } }
       return bs > 0.2 * (ref - flo) ? best : c;
     };
+    // B1 = LA VRAIE BASSE DU DROP, pas une intro « kicks + petite basse » : si la section trouvée a nettement moins de graves
+    // que les drops du morceau (moins de 70 % du niveau des grosses sections), on prend la 1re section qui atteint ce niveau
+    // et le tient (3 mesures). Ex. intro kickée à 0,3 puis drop à 0,5 → B1 sur le drop.
+    if (m.bass == null){ const Lsort = [...Lb].sort((a, b) => a - b), Lhi = Lsort[Math.floor(nb * 0.9)] || 0, avg = (a, n) => { let x = 0; for (let k = a; k < a + n && k < nb; k++) x += Lb[k]; return x / n; };
+      const med = (a, n) => { const v = Lb.slice(a, Math.min(nb, a + n)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+      t._b1dbg = {bi: bi + 1, med8: +(med(bi, 8) / (Lhi || 1)).toFixed(2), Lhi: +Lhi.toFixed(4)};
+      if (Lhi > 0 && med(bi, 8) < 0.7 * Lhi){ for (let b = bi + 1; b < Math.min(nb - 3, bo); b++){
+        if (Lb[b] >= 0.75 * Lhi && Lb[b + 1] >= 0.7 * Lhi && Lb[b + 2] >= 0.7 * Lhi && e[b] >= thr){ t.b1Main = `${bi + 1}→${b + 1} (graves ${(avg(bi, 4) / Lhi * 100).toFixed(0)} % → ${(avg(b, 3) / Lhi * 100).toFixed(0)} % du drop)`; bi = b; break; } } } }
     if (m.bass == null && bi > 0) bi = edge(bi);
     if (b2 != null){ const e2 = edge(b2); if (e2 > bi + 4) b2 = e2; }
     // B1 / B2 PAS DANS LA MONTÉE : la vraie entrée de basse ressemble aux mesures qui suivent (même motif kick + basse).

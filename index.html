@@ -1144,7 +1144,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 180</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 181</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1759,11 +1759,17 @@ function structureOf(t){
     // B1 = LA VRAIE BASSE DU DROP, pas une intro « kicks + petite basse » : si la section trouvée a nettement moins de graves
     // que les drops du morceau (moins de 70 % du niveau des grosses sections), on prend la 1re section qui atteint ce niveau
     // et le tient (3 mesures). Ex. intro kickée à 0,3 puis drop à 0,5 → B1 sur le drop.
-    if (m.bass == null){ const Lsort = [...Lb].sort((a, b) => a - b), Lhi = Lsort[Math.floor(nb * 0.9)] || 0, avg = (a, n) => { let x = 0; for (let k = a; k < a + n && k < nb; k++) x += Lb[k]; return x / n; };
-      const med = (a, n) => { const v = Lb.slice(a, Math.min(nb, a + n)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+    // (mesure en ÉNERGIE de grave par mesure, pas en crêtes : les kicks d'une intro ont des crêtes aussi hautes que le drop,
+    //  seule la vraie ligne de basse remplit l'énergie)
+    const LbE = (() => { if (!t.buffer) return Lb; const b = t.buffer, sr = b.sampleRate, L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, a = 1 - Math.exp(-2 * Math.PI * 150 / sr), out = [];
+      let y1 = 0, y2 = 0; const i0 = Math.max(0, Math.floor(t.firstBeat * sr)); for (let i = 0; i < i0; i++){ y1 += a * ((L[i] + R[i]) * 0.5 - y1); y2 += a * (y1 - y2); }
+      for (let k = 0; k < nb; k++){ const s1 = Math.min(L.length, Math.floor((t.firstBeat + (k + 1) * bar) * sr)); let acc = 0, c = 0; for (let i = Math.max(0, Math.floor((t.firstBeat + k * bar) * sr)); i < s1; i++){ y1 += a * ((L[i] + R[i]) * 0.5 - y1); y2 += a * (y1 - y2); if ((i & 3) === 0){ acc += y2 * y2; c++; } } out.push(c ? Math.sqrt(acc / c) : 0); }
+      return out; })();
+    if (m.bass == null){ const Lsort = [...LbE].sort((a, b) => a - b), Lhi = Lsort[Math.floor(nb * 0.9)] || 0, avg = (a, n) => { let x = 0; for (let k = a; k < a + n && k < nb; k++) x += LbE[k]; return x / n; };
+      const med = (a, n) => { const v = LbE.slice(a, Math.min(nb, a + n)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
       t._b1dbg = {bi: bi + 1, med8: +(med(bi, 8) / (Lhi || 1)).toFixed(2), Lhi: +Lhi.toFixed(4)};
-      if (Lhi > 0 && med(bi, 8) < 0.7 * Lhi){ for (let b = bi + 1; b < Math.min(nb - 3, bo); b++){
-        if (Lb[b] >= 0.75 * Lhi && Lb[b + 1] >= 0.7 * Lhi && Lb[b + 2] >= 0.7 * Lhi && e[b] >= thr){ t.b1Main = `${bi + 1}→${b + 1} (graves ${(avg(bi, 4) / Lhi * 100).toFixed(0)} % → ${(avg(b, 3) / Lhi * 100).toFixed(0)} % du drop)`; bi = b; break; } } } }
+      if (Lhi > 0 && med(bi, 8) < 0.65 * Lhi){ for (let b = bi + 1; b < Math.min(nb - 3, bo); b++){
+        if (LbE[b] >= 0.75 * Lhi && LbE[b + 1] >= 0.7 * Lhi && LbE[b + 2] >= 0.7 * Lhi && e[b] >= thr){ t.b1Main = `${bi + 1}→${b + 1} (graves ${(avg(bi, 4) / Lhi * 100).toFixed(0)} % → ${(avg(b, 3) / Lhi * 100).toFixed(0)} % du drop)`; bi = b; break; } } } }
     if (m.bass == null && bi > 0) bi = edge(bi);
     if (b2 != null){ const e2 = edge(b2); if (e2 > bi + 4) b2 = e2; }
     // B1 / B2 PAS DANS LA MONTÉE : la vraie entrée de basse ressemble aux mesures qui suivent (même motif kick + basse).
@@ -1819,6 +1825,27 @@ function refineAtk(t){
   const st = t.struct; if (!st || st._atk || !t.buffer) return; st._atk = true;
   const exact = new Set((t.markers && t.markers.exact) || []);
   const atk = x => { const k = kickAttack(t, x); if (k != null && Math.abs(k) < 0.1) return k; const o = onsetNear(t.buffer, x); return o != null ? o - x : null; };
+  // « 1 » DOUTEUX (vote partagé, souvent une coupure de montage qui décale les mesures d'un temps en cours de morceau) :
+  // une seule grille ne peut pas être juste partout. Chaque repère automatique (K, B1, B2) est alors recalé temps par
+  // temps (±4 temps) sur l'endroit où la basse ENTRE vraiment (bond d'énergie grave), indépendamment des autres.
+  if (t.phaseDoubt){ try {
+    const b = t.buffer, sr = b.sampleRate, L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, beat = 60 / t.bpm, mk = t.markers || {};
+    const a = 1 - Math.exp(-2 * Math.PI * 150 / sr);
+    const lows = (t0, n) => { let y1 = 0, y2 = 0; const E = []; for (let i = Math.max(0, Math.floor((t0 - 0.3) * sr)); i < Math.floor(t0 * sr); i++){ y1 += a * ((L[i] + R[i]) * 0.5 - y1); y2 += a * (y1 - y2); }
+      for (let j = 0; j < n; j++){ let acc = 0, c = 0; for (let i = Math.max(0, Math.floor((t0 + j * beat) * sr)), z = Math.min(L.length, Math.floor((t0 + (j + 1) * beat) * sr)); i < z; i++){ y1 += a * ((L[i] + R[i]) * 0.5 - y1); y2 += a * (y1 - y2); if ((i & 3) === 0){ acc += y2 * y2; c++; } } E.push(c ? Math.sqrt(acc / c) : 0); } return E; };
+    const entry = x => { const t0 = x - 5 * beat, E = lows(t0, 10), mx = Math.max(...E); let bj = -1, br = 0;
+      for (let j = 1; j < 10; j++){ if (t0 + j * beat < -0.01 || E[j] < 0.6 * mx || (E[j + 1] != null && E[j + 1] < 0.5 * mx)) continue; const r = E[j] / (E[j - 1] + 0.02 * mx); if (r > br){ br = r; bj = j; } }
+      return (bj >= 0 && (br >= 2.5 || (br >= 1.9 && E[bj - 1] < 0.45 * mx))) ? {x: Math.max(0, t0 + bj * beat), d: bj - 5, r: br} : null; };
+    const log = [];
+    if (st.drop != null && mk.bass == null && !exact.has('bass')){ const q = entry(st.drop); if (q && q.d){ st.drop = q.x; log.push(`B1 ${q.d > 0 ? '+' : ''}${q.d} t`); } }
+    if (st.lastBass != null && mk.bass2 == null && !exact.has('bass2')){ const q = entry(st.lastBass); if (q && q.d){ st.lastBass = q.x; log.push(`B2 ${q.d > 0 ? '+' : ''}${q.d} t`); } }
+    if (mk.kick == null && !t.manualGrid && st.drop != null){   // K : première entrée de grave franche du morceau
+      const ref = Math.max(...lows(st.drop, 8)), fb = t.firstBeat || 0, E = lows(Math.max(0, fb - 4 * beat), 64); let j0 = E.findIndex(v => v >= 0.35 * ref);
+      if (j0 >= 0){ const q = entry(Math.max(0, fb - 4 * beat) + j0 * beat), nk = q ? q.x : null;
+        if (nk != null && Math.abs(nk - t.start) > 0.002 && nk < st.drop){ log.push(`K ${((nk - t.start) / beat).toFixed(0)} t`); t.start = nk; t.firstBeat = nk; t.kEntry = true; } } }
+    if (t.kEntry && t.doubt) t.doubt = t.doubt.filter(k => k !== 'K');
+    if (log.length) t.b1Beat = 'mesures décalées (montage) → recalé sur les entrées de basse : ' + log.join(', ');
+  } catch(e){} }
   if (st.drop != null && !exact.has('bass')){ const k = atk(st.drop); if (k != null){ st.drop += k; st.dropAtk = k; } }
   if (st.lastBass != null && !exact.has('bass2')){ const k = atk(st.lastBass); if (k != null){ st.lastBass += k; st.lastAtk = k; } }
   // K CALÉ PAR LE B1 : la ligne de basse (régulière) est la référence la plus sûre du rythme. Le K se met un nombre ENTIER
@@ -1826,7 +1853,7 @@ function refineAtk(t){
   // que de quelques ms ; si l'intro n'est pas calée (pas de kick, anacrouse…), le K se cale sur la grille du B1.
   // Jamais si tu as posé le K ou la grille à la main.
   const m = t.markers || {};
-  if (st.drop != null && t.start != null && m.kick == null && !t.manualGrid && (m.bass != null || st.dropAtk != null)){
+  if (st.drop != null && t.start != null && m.kick == null && !t.manualGrid && !t.kEntry && (m.bass != null || st.dropAtk != null)){
     const bar = 240 / t.bpm, N = Math.floor((st.drop - t.start) / bar + 0.03);
     if (N >= 1){ let kb = st.drop - N * bar; if (kb < -0.003) kb += bar; kb = Math.max(0, kb);
       // B1 posé À LA MAIN = référence sûre : le K peut sauter de 1 à 3 temps pour que K → B1 fasse des mesures entières.
@@ -4688,8 +4715,8 @@ function levelTrim(buf){
   const trim = Math.min(1.6, 0.25 / Math.max(loud, 1e-4), 0.7 / Math.max(peak, 1e-4));
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
-const ANAVER = 4,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
-     ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
+const ANAVER = 5,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
+     ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'kEntry', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
 // vérifier 20 sons d'affilée remplissait la mémoire du téléphone → écran figé puis appli tuée.

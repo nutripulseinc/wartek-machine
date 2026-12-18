@@ -113,16 +113,33 @@ button{cursor:pointer}
 body.pro .wavestrip{display:block!important}
 body.pro .pitchcol{display:grid!important}
 body.pro .prorow{display:grid!important}
-body.pro .stage,body.pro .stage.tall{grid-template-rows:46px 112px minmax(0,1fr)!important}   /* bandeau des formes d'onde fin ; le reste aux platines */
+body.pro .stage,body.pro .stage.tall{grid-template-rows:62px 112px minmax(0,1fr)!important}   /* bandeau des formes d'onde fin ; le reste aux platines */
 body.pro .stage{grid-template-columns:minmax(0,1fr) 264px minmax(0,1fr)!important}
 body.pro .pbody{grid-template-columns:minmax(0,1fr) 160px!important;gap:8px;padding:8px}
 body.pro .fxsec{padding:8px 5px 10px!important}
 body.pro .mainsec{padding:8px 8px 8px!important;min-width:0}
 body.pro .sechead{font-size:22px}
 body.pro .brandbar{gap:14px}
-body.pro .brandbar .logo,body.pro .stage.tall .brandbar .logo{transform:none!important;flex-direction:row;gap:12px;align-items:center}
-body.pro .wlogo{height:34px!important}
-body.pro .w2{font-size:13px!important;letter-spacing:.45em!important}
+/* EN-TÊTE PC : fond noir, logo du thème AU-DESSUS de « MACHINE » (centré), traits aux couleurs des formes d'onde du thème */
+body.pro .brandbar{background:#000!important;border:1px solid #121416;border-radius:8px;padding:0 10px!important;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+body.pro .brandbar .logo,body.pro .stage.tall .brandbar .logo{transform:none!important;flex-direction:column!important;gap:3px!important;align-items:center;justify-content:center;
+  background:none!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;border:none!important;box-shadow:none!important;animation:none!important;overflow:visible!important}
+body.pro .brandbar .logo::before,body.pro .brandbar .logo::after,body.pro .wlwrap::after,body.pro .wlwrap::before{display:none!important}
+body.pro .brandbar .logo > *,body.pro .brandbar .logo .wlogo,body.pro .brandbar .logo .w2,body.pro .wlwrap > .wlogo{visibility:visible!important}
+body.pro .wlwrap .layer,body.pro .wlwrap .ghost{display:none!important}
+html body.pro .brandbar .logo .wlogo{height:38px!important;width:auto!important;animation:none!important;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--a,#20e6e8) 55%,transparent))!important}
+html body.pro .brandbar .logo .w2{display:block!important;font-family:"Orbitron","Exo 2",sans-serif!important;font-weight:800!important;font-size:11px!important;letter-spacing:.55em!important;margin-right:-.55em!important;padding:0!important;line-height:1!important;
+  color:#f2e8ff!important;text-shadow:0 0 6px var(--b,#ff4fd8)!important;animation:none!important;opacity:1!important}
+html body.pro .brandbar .bline{visibility:visible!important;height:2px!important;background:linear-gradient(90deg,transparent,var(--a,#20e6e8))!important;box-shadow:0 0 10px var(--a,#20e6e8),0 0 2px #fff!important;opacity:1!important}
+html body.pro .brandbar .bline.r{background:linear-gradient(90deg,var(--b,#ff4fd8),transparent)!important;box-shadow:0 0 10px var(--b,#ff4fd8),0 0 2px #fff!important}
+/* logo propre à chaque thème */
+html body.pro[data-skin="y90"] .brandbar .logo .wlogo{content:url("assets/a0b62c7f3417.webp");filter:drop-shadow(0 0 6px rgba(255,79,216,.5))!important}
+html body.pro[data-skin="horror"] .brandbar .logo .wlogo{content:url("assets/b906b1f00e5b.webp");height:42px!important;filter:brightness(1.9) contrast(1.15) drop-shadow(0 0 1px rgba(255,255,255,.5)) drop-shadow(0 0 8px rgba(212,32,32,.7))!important}
+html body.pro[data-skin="horror"] .brandbar .logo .w2{font-family:"WK Creep",serif!important;font-weight:400!important;font-size:13px!important;color:#c9b8b0!important;text-shadow:0 0 6px #d42020!important}
+html body.pro[data-skin="psy"] .brandbar .logo .wlogo{content:url("assets/632aae4f7044.webp");height:56px!important;filter:drop-shadow(0 0 6px rgba(139,92,255,.6))!important}
+html body.pro[data-skin="psy"] .brandbar .logo .w2{display:none!important}   /* le logo psy contient déjà MACHINE */
+html body.pro[data-skin="apo"] .brandbar .logo .wlogo{filter:hue-rotate(250deg) saturate(1.6) brightness(1.1) drop-shadow(0 0 5px #39ff14) drop-shadow(0 0 12px rgba(57,255,20,.5))!important}
+html body.pro[data-skin="apo"] .brandbar .logo .w2{font-family:"WK Elite","Courier New",monospace!important;color:#ff3a2a!important;text-shadow:0 0 6px #ff2a1a!important;font-size:12px!important}
 body.pro .skinbtn{height:36px!important}
 .wavestrip{grid-column:1/-1;position:relative;background:#030708;border:1px solid #1f2a2c;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
 .wavestrip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -1309,7 +1326,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 201</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 202</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>

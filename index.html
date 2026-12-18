@@ -171,6 +171,23 @@ html body.pro[data-skin="psy"] .brandbar .logo .wlogo{content:url("assets/632aae
 html body.pro[data-skin="psy"] .brandbar .logo .w2{display:none!important}   /* le logo psy contient déjà MACHINE */
 html body.pro[data-skin="apo"] .brandbar .logo .wlogo{filter:hue-rotate(250deg) saturate(1.6) brightness(1.1) drop-shadow(0 0 5px #39ff14) drop-shadow(0 0 12px rgba(57,255,20,.5))!important}
 html body.pro[data-skin="apo"] .brandbar .logo .w2{font-family:"WK Elite","Courier New",monospace!important;color:#ff3a2a!important;text-shadow:0 0 6px #ff2a1a!important;font-size:12px!important}
+/* HORREUR SUR PC : textes nets et lisibles (police à gouttes réservée aux grands titres), boutons propres */
+html body.pro[data-skin="horror"] .stage :is(button,span,label,small,b,i,div,h3,em,strong):not([class*="lcd"]):not([class*="lcd"] *):not(.pv):not(.keyb):not(.keyb *):not(.smartbtn):not(.smartbtn *){font-family:"Barlow Condensed","Arial Narrow",sans-serif!important;text-shadow:0 1px 1px rgba(0,0,0,.85)!important}
+html body.pro[data-skin="horror"] .stage :is(.sechead,.sechead *,.klabel,.eq .lab,.cap,.cap2,.plab){font-weight:700!important;letter-spacing:.08em!important;text-transform:uppercase;color:#d8c6be!important;font-size:12px!important}
+html body.pro[data-skin="horror"] .stage :is(.fxb,.padlbl,.mini,.dbtn,.lp,.ctlrow button,.hot,.pmode,.fxcombo button,.fxmode button,.bsync,.browse,.qadd,.ico,.prng){font-weight:700!important;letter-spacing:.03em!important}
+html body.pro[data-skin="horror"] .stage :is(.fxb,.padlbl,.mini,.dbtn,.lp,.ctlrow button,.hot,.fxcombo button,.fxmode button,.browse,.qadd,.ico,.prng){background-image:linear-gradient(180deg,#2a2222,#161111)!important;background-size:100%!important;border:1px solid #3a2626!important;color:#e6d8d2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.6)!important}
+html body.pro[data-skin="horror"] .stage :is(.fxb,.lp,.ctlrow button,.hot,.fxcombo button,.fxmode button,.dbtn,.padlbl):hover{border-color:#c4001a!important;color:#fff!important}
+html body.pro[data-skin="horror"] .stage .fxb[aria-pressed="true"],html body.pro[data-skin="horror"] .stage .lp.on,html body.pro[data-skin="horror"] .stage .ctlrow button.on{background-image:linear-gradient(180deg,#7a0e16,#3a0508)!important;border-color:#e0203a!important;color:#fff!important;box-shadow:0 0 10px rgba(212,32,32,.55)!important}
+html body.pro[data-skin="horror"] .stage .fxbtns .fxb{font-size:13px!important}
+html body.pro[data-skin="horror"] .stage .fname,html body.pro[data-skin="horror"] .stage .fname *,html body.pro[data-skin="horror"] .stage .browse,html body.pro[data-skin="horror"] .stage .browse *{font-family:"Barlow Condensed","Arial Narrow",sans-serif!important;font-weight:700!important;letter-spacing:.08em!important}
+html body.pro[data-skin="horror"] .stage .fxmode button[aria-pressed="true"]{background-image:none!important;background:#3dffb0!important;color:#03190f!important;text-shadow:none!important;border-color:#3dffb0!important}
+html body.pro[data-skin="horror"] .stage .fxmode button[id$="-fxauto"][aria-pressed="true"]{background:#ffb13d!important;border-color:#ffb13d!important;color:#140c00!important}
+html body.pro[data-skin="horror"] .stage .fxcombo button[aria-pressed="true"]{background-image:none!important;background:#b46bff!important;color:#12041f!important;text-shadow:none!important;border-color:#b46bff!important}
+html body.pro[data-skin="horror"] .stage .hot.set,html body.pro[data-skin="horror"] .stage .hot.hit{background-image:none!important}
+html body.pro[data-skin="horror"] .stage .hot b{font-size:13px!important}
+/* giclées de sang : plus sur les petits boutons (illisible), discrètes sur les gros pads */
+html body.pro[data-skin="horror"] .stage :is(.fxb,.padlbl,.mini,.dbtn,.qadd,.browse,.cuebtn,.bsync)::after{display:none!important}
+html body.pro[data-skin="horror"] .stage :is(.pad,.smartbtn)::after{opacity:.45!important}
 /* JEUX DE LUMIÈRE DES LOGOS (PC) */
 @keyframes proNeonSoft{0%,17%,23%,61%,65%,100%{opacity:.92}20%{opacity:.6}21%{opacity:.85}63%{opacity:.72}}
 @keyframes proApoBroken{0%,100%{opacity:1}6%{opacity:1}6.5%{opacity:.15}7%{opacity:.9}7.6%{opacity:.25}8.2%{opacity:1}31%{opacity:1}31.4%{opacity:.5}31.8%{opacity:1}
@@ -1456,7 +1473,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 209</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 210</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>

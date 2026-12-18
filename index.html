@@ -110,6 +110,34 @@ button{cursor:pointer}
 
 /* ===== MODE PRO (ordi / tablette) ===== */
 .pro-only{display:none!important}
+#libpro .lpp{width:min(1240px,94vw);max-width:none;height:min(86vh,900px);display:flex;flex-direction:column}
+#libpro .dhead{gap:8px;flex-wrap:nowrap}
+#libpro #lp-q{flex:1;min-width:120px;height:32px;border-radius:7px;border:1px solid #2a3437;background:#0a0f11;color:#fff;padding:0 10px;font:500 14px/1 system-ui}
+#libpro select{height:32px;border-radius:7px;border:1px solid #2a3437;background:#0a0f11;color:#cfe;padding:0 6px}
+#libpro .lp-hint{font:500 11px/1.3 system-ui;color:#6f8a8e;padding:4px 2px 8px}
+#libpro .lp-wrap{flex:1;overflow:auto;border:1px solid #1d2629;border-radius:8px}
+#libpro table{width:100%;border-collapse:collapse;font:500 13px/1.2 system-ui;color:#d6e6e8}
+#libpro thead th{position:sticky;top:0;background:#0f1517;z-index:1;text-align:left;padding:8px;font:700 11px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:#7f9a9e;cursor:pointer;white-space:nowrap;border-bottom:1px solid #253033}
+#libpro thead th.on{color:#20e6e8}
+#libpro tbody tr{border-bottom:1px solid #141b1d;cursor:grab}
+#libpro tbody tr:hover{background:#121a1c}
+#libpro tbody tr.ondeck{background:rgba(32,230,232,.06)}
+#libpro td{padding:5px 8px;white-space:nowrap}
+#libpro td.nm{max-width:460px;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:#fff}
+#libpro td.n0{color:#55696c;font-size:11px}
+#libpro .mono{font-family:ui-monospace,monospace;font-size:12px}
+#libpro .od{display:inline-block;font-style:normal;font:800 10px/16px system-ui;width:16px;text-align:center;border-radius:3px;background:#20e6e8;color:#03191a;margin-right:6px}
+#libpro .kc{padding:2px 6px;border-radius:4px;background:#161e20}
+#libpro .kc.ok{background:#b46bff;color:#12041f;font-weight:800}
+#libpro .sc{padding:2px 8px;border-radius:10px;border:1px solid var(--sc);color:var(--sc);font-size:11px;font-weight:700}
+#libpro .lp-fav,#libpro .lp-pl{width:26px;height:24px;border-radius:5px;border:1px solid #273134;background:#11181a;color:#3a4a4d;cursor:pointer}
+#libpro .lp-fav.on{color:#ffd23d;border-color:#ffd23d}
+#libpro .lp-pl.on{color:#3dffb0;border-color:#3dffb0}
+#libpro td.ld{display:flex;gap:4px;justify-content:flex-end}
+#libpro td.ld .dbtn{min-width:34px;height:26px;padding:0 8px;margin:0}
+#libpro td.empty{text-align:center;color:#6f8a8e;padding:30px}
+#libpro.dragging{opacity:.12;pointer-events:none}
+.dropok{outline:3px dashed #20e6e8;outline-offset:-6px}
 body.pro .wavestrip{display:block!important}
 body.pro .pitchcol{display:grid!important}
 body.pro .prorow{display:grid!important}
@@ -165,6 +193,8 @@ body.pro .skinbtn{height:36px!important}
 .wavestrip{grid-column:1/-1;position:relative;background:#030708;border:1px solid #1f2a2c;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
 .wavestrip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wsctl{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:3px;z-index:2;opacity:.55;transition:opacity .15s}.wavestrip:hover .wsctl{opacity:1}
+.wsctl button.on{background:linear-gradient(90deg,#ff2a3c,#28ff6e,#3c78ff);color:#000;border-color:#000}
+#ws-rgb{width:34px!important;font-size:9px!important}
 .wsctl button{width:24px;height:14px;font-size:11px!important;border-radius:4px;border:1px solid #2b3a3d;background:#0d1618;color:#9fe;font:700 13px/1 system-ui;cursor:pointer;padding:0}
 body.pro .mainsec{grid-template-rows:26px minmax(0,1fr) auto 70px!important}
 body.pro .loadgrid,body.pro .stage.tall .loadgrid{grid-template-columns:minmax(0,1fr) 86px 100px 50px!important;gap:8px!important;grid-template-rows:minmax(70px,.9fr) minmax(150px,1.3fr) minmax(64px,.8fr)!important;grid-template-areas:"scr q q pf" "scr s p pf" "ov ov ov ov"!important;padding-bottom:8px}
@@ -1203,7 +1233,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
   </header>
   <section class="wavestrip pro-only" id="wavestrip" aria-label="Formes d'onde des deux platines">
     <canvas id="ws-cv"></canvas>
-    <div class="wsctl"><button id="ws-zm" title="Dézoomer">−</button><button id="ws-zp" title="Zoomer">+</button><button id="ws-help" title="Raccourcis clavier">⌨</button></div>
+    <div class="wsctl"><button id="ws-zm" title="Dézoomer">−</button><button id="ws-zp" title="Zoomer">+</button><button id="ws-rgb" title="Couleurs par fréquence (rouge = graves, vert = médiums, bleu = aigus) / couleurs du thème">RGB</button><button id="ws-help" title="Raccourcis clavier">⌨</button></div>
   </section>
   <section class="panel" id="deckA" style="--deck:var(--a)" aria-label="Platine A"></section>
 
@@ -1240,6 +1270,21 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
       </div>
       <div class="sbar" id="dl-sbar"></div>
       <ul class="dlist" id="dlist"></ul>
+    </div>
+  </div>
+
+  <div class="drawer" id="libpro" hidden>
+    <div class="dpanel lpp" role="dialog" aria-label="Bibliothèque">
+      <div class="dhead">
+        <h2>Bibliothèque</h2>
+        <input id="lp-q" type="search" placeholder="Chercher un son, un style, une tonalité (8A)…" autocomplete="off">
+        <select id="lp-sty" title="Filtrer par style"></select>
+        <label class="dbtn" for="lib-file">Importer</label>
+        <button class="dbtn" id="lp-simple" title="La liste simple (réordonner, classer)">Liste simple</button>
+        <button class="dbtn" data-close>Fermer</button>
+      </div>
+      <div class="lp-hint">Clique un en-tête pour trier · glisse un son sur une platine pour le charger · <b>A</b> / <b>B</b> pour charger directement · les tonalités compatibles avec la platine qui joue sont en violet</div>
+      <div class="lp-wrap"><table id="lp-t"><thead></thead><tbody></tbody></table></div>
     </div>
   </div>
 
@@ -1380,7 +1425,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 206</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 207</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3046,10 +3091,28 @@ function proUi(){
 }
 setInterval(proUi, 250);
 // ---------- grandes formes d'onde + phase ----------
+const WS_RGB = {on: (() => { try { return localStorage.getItem('wm-wsrgb') !== '0'; } catch(_){ return true; } })()};
 const WS = {span: 16};
 $('ws-zm').addEventListener('click', () => { WS.span = Math.min(40, WS.span * 1.4); });
+$('ws-rgb').addEventListener('click', e => { WS_RGB.on = !WS_RGB.on; e.currentTarget.classList.toggle('on', WS_RGB.on); try { localStorage.setItem('wm-wsrgb', WS_RGB.on ? '1' : '0'); } catch(_){} });
+$('ws-rgb').classList.toggle('on', WS_RGB.on);
 $('ws-zp').addEventListener('click', () => { WS.span = Math.max(3, WS.span / 1.4); });
 $('ws-cv').addEventListener('wheel', e => { e.preventDefault(); WS.span = clamp(WS.span * (e.deltaY > 0 ? 1.15 : 1 / 1.15), 3, 40); }, {passive: false});
+// SECTIONS : intro / drop / break / drop 2 / outro, déduites des repères et de l'énergie de chaque mesure
+const SEC_COL = {INTRO: '#3a6cff', DROP: '#ff2a55', BREAK: '#9a5cff', 'DROP 2': '#ff7a1a', OUTRO: '#5a7a80'};
+function sectionsOf(t){
+  if (!t || !t.bpm) return null; const st = t.struct || {}, key = `${t.bpm}|${t.firstBeat}|${st.drop}|${st.lastBass}|${st.outro}|${st.end}`; if (t._secs && t._secs.k === key) return t._secs.v;
+  let e = []; try { e = barEnergy(t); } catch(_){} const bar = 240 / t.bpm, fb = t.firstBeat || 0, mx = Math.max(1e-9, ...e), end = (t.buffer && t.buffer.duration) || (fb + e.length * bar);
+  const out = [], push = (a, b, n) => { if (b - a < bar * 0.9) return; const L = out[out.length - 1]; if (L && L.n === n && Math.abs(L.b - a) < 0.01) L.b = b; else out.push({a, b, n}); };
+  const d1 = st.drop, d2 = st.lastBass != null && d1 != null && st.lastBass > d1 + 4 * bar ? st.lastBass : null, oS = st.outro ?? st.end;
+  if (d1 == null){ t._secs = {k: key, v: null}; return null; }
+  push(0, d1, 'INTRO');
+  for (let i = 0; i < e.length; i++){ const a = fb + i * bar, b = a + bar; if (b <= d1 || (oS != null && a >= oS)) continue;
+    const low = e[i] / mx < 0.45; push(Math.max(a, d1), oS != null ? Math.min(b, oS) : b, low ? 'BREAK' : (d2 != null && a >= d2 - 0.01 ? 'DROP 2' : 'DROP')); }
+  // un « break » d'une ou deux mesures au milieu d'un drop n'en est pas un
+  for (let i = 1; i < out.length - 1; i++) if (out[i].n === 'BREAK' && out[i].b - out[i].a < bar * 4 && out[i - 1].n === out[i + 1].n){ out[i - 1].b = out[i + 1].b; out.splice(i, 2); i--; }
+  if (oS != null && oS < end) push(oS, end, 'OUTRO');
+  t._secs = {k: key, v: out}; return out; }
 function wsDraw(){
   requestAnimationFrame(wsDraw);
   if (!document.body.classList.contains('pro') || document.hidden) return;
@@ -3072,10 +3135,15 @@ function wsDraw(){
         return out; };
       const shape = (e, fill, a0, a1) => { g.beginPath(); g.moveTo(0, mid); for (let x = 0; x <= W; x++) g.lineTo(x, mid - e[x] * amp); for (let x = W; x >= 0; x--) g.lineTo(x, mid + e[x] * amp); g.closePath();
         const gr = g.createLinearGradient(0, 0, W, 0), c = cx / W; gr.addColorStop(0, a0); gr.addColorStop(Math.max(0, c - 0.001), a0); gr.addColorStop(Math.min(1, c + 0.001), a1); gr.addColorStop(1, a1); g.fillStyle = gr; g.globalAlpha = 1; g.fill(); };
-      const eh = env(pk.hi, 1), el = env(pk.lo, 1.55), er = pk.rms ? env(pk.rms, 0.9) : null;
+      if (WS_RGB.on && pk.b3){   // COULEURS PAR FRÉQUENCE : rouge = graves (kick, basse), vert = médiums, bleu = aigus ; les mélanges s'additionnent
+        const b3 = pk.b3, eL = env(b3.lo, 1.15), eM = env(b3.mi, 1.25), eH = env(b3.hi, 1.7);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        shape(eL, null, 'rgba(255,40,60,.5)', 'rgba(255,40,60,.95)'); shape(eM, null, 'rgba(40,255,110,.42)', 'rgba(40,255,110,.85)'); shape(eH, null, 'rgba(60,120,255,.5)', 'rgba(70,140,255,.95)');
+        g.restore(); }
+      else { const eh = env(pk.hi, 1), el = env(pk.lo, 1.55), er = pk.rms ? env(pk.rms, 0.9) : null;
       shape(eh, null, 'rgba(150,175,185,.22)', 'rgba(210,235,245,.55)');
       if (er){ g.save(); g.globalCompositeOperation = 'lighter'; shape(er, null, 'rgba(120,140,150,.18)', 'rgba(170,200,210,.35)'); g.restore(); }
-      g.save(); shape(el, null, col, col); g.restore();
+      g.save(); shape(el, null, col, col); g.restore(); }
       g.fillStyle = 'rgba(3,7,8,.45)'; g.fillRect(0, y0, cx, LH);   // le passé, en retrait
     }
     // grille : temps et mesures
@@ -3084,6 +3152,12 @@ function wsDraw(){
         const xr = Math.round(x) + 0.5; g.fillStyle = bar ? 'rgba(255,255,255,.38)' : 'rgba(255,255,255,.14)';
         if (bar) g.fillRect(xr - 0.5, y0, 1, LH); else { g.fillRect(xr - 0.5, y0, 1, LH * 0.12); g.fillRect(xr - 0.5, y0 + LH * 0.88, 1, LH * 0.12); }
         if (bar && pps * bl * 4 / r > 40 * k){ g.fillStyle = 'rgba(255,255,255,.38)'; g.font = `500 ${Math.round(9 * k)}px ui-monospace,monospace`; g.fillText(String(Math.floor(j / 4) + 1), xr + 3 * k, y0 + LH - 3 * k); } } }
+    // sections du morceau (bande fine en bas)
+    { const secs = sectionsOf(t); if (secs){ const sh = Math.max(3, Math.round(4 * k)), sy = y0 + LH - sh;
+        g.font = `800 ${Math.round(8 * k)}px system-ui`;
+        for (const z of secs){ const xa = cx + (z.a - pos) / r * pps, xb = cx + (z.b - pos) / r * pps; if (xb < 0 || xa > W) continue;
+          g.fillStyle = SEC_COL[z.n] || '#888'; g.globalAlpha = 0.9; g.fillRect(xa, sy, xb - xa - 1, sh); g.globalAlpha = 1;
+          const lx = Math.max(xa, 0) + 3 * k; if (xb - lx > 46 * k){ g.fillStyle = SEC_COL[z.n]; g.fillText(z.n, lx, sy - 3 * k); } } } }
     // repères S1 / B1 / B2 / C / F et hot cues
     const st = t.struct || {}, mk = [[t.start ?? d.firstBeat, '#20e6e8', 'S1'], [st.drop, '#3dffb0', 'B1'], [st.lastBass, '#e5ff3d', 'B2'], [st.cut, '#ffb13d', 'C'], [st.outro ?? st.end, '#ff3d6e', 'F']];
     (t.hot || []).forEach((v, i) => { if (v != null) mk.push([v, HOT_COLORS[i], 'ABCDEFGH'[i], 1]); });
@@ -3621,6 +3695,16 @@ function fft(re, im){ const n = re.length;
   for (let len = 2; len <= n; len <<= 1){ const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
     for (let i = 0; i < n; i += len){ let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++){ const ur = re[i + j], ui = im[i + j], vr = re[i + j + len / 2] * cr - im[i + j + len / 2] * ci, vi = re[i + j + len / 2] * ci + im[i + j + len / 2] * cr;
       re[i + j] = ur + vr; im[i + j] = ui + vi; re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } } }
+function bands(x, sr, res){   // forme d'onde 3 bandes : graves < 200 Hz, médiums, aigus > 2,5 kHz (filtres 2 pôles)
+  const n = Math.ceil(x.length / sr * res), lo = new Float32Array(n), mi = new Float32Array(n), hi = new Float32Array(n), per = sr / res;
+  const a1 = 1 - Math.exp(-2 * Math.PI * 200 / sr), a2 = 1 - Math.exp(-2 * Math.PI * 2500 / sr); let l1 = 0, l2 = 0, h1 = 0, h2 = 0;
+  for (let b = 0; b < n; b++){ const s0 = Math.floor(b * per), s1 = Math.min(x.length, Math.floor((b + 1) * per)); let ml = 0, mm = 0, mh = 0;
+    for (let i = s0; i < s1; i++){ const v = x[i]; l1 += a1 * (v - l1); l2 += a1 * (l1 - l2); h1 += a2 * (v - h1); h2 += a2 * (h1 - h2);
+      const L = l2, Hh = v - h2, M = v - L - Hh, aL = L < 0 ? -L : L, aM = M < 0 ? -M : M, aH = Hh < 0 ? -Hh : Hh; if (aL > ml) ml = aL; if (aM > mm) mm = aM; if (aH > mh) mh = aH; }
+    lo[b] = ml; mi[b] = mm; hi[b] = mh; }
+  const nz = a => { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; if (m > 0) for (let i = 0; i < a.length; i++) a[i] /= m; };
+  let M = 0; for (let i = 0; i < n; i++) M = Math.max(M, lo[i], mi[i], hi[i]); if (M > 0) for (let i = 0; i < n; i++){ lo[i] /= M; mi[i] /= M; hi[i] /= M; }
+  return {lo, mi, hi}; }
 function key(chs, sr){
   const f = Math.max(1, Math.round(sr / 11025)), x = dec(chs, f), fs = sr / f, N = 8192, frames = Math.floor(x.length / N), step = Math.max(1, Math.floor(frames / 220)), chroma = new Float64Array(12), w = new Float32Array(N);
   for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
@@ -3637,6 +3721,7 @@ function key(chs, sr){
   return best; }
 onmessage = e => { const d = e.data;
   if (d.type === 'key'){ postMessage({key: key(d.chans, d.sr)}); return; }
+  if (d.type === 'bands'){ postMessage(bands(d.x, d.sr, d.res)); return; }
   const out = stretch(d.chans, d.k); postMessage({out}, out.map(y => y.buffer)); };`;
 let KL_W = null;
 function klWorker(){ if (!KL_W) KL_W = new Worker(URL.createObjectURL(new Blob([KL_SRC], {type: 'text/javascript'}))); return KL_W; }
@@ -3650,12 +3735,16 @@ const camelot = (pc, minor) => (((minor ? (pc + 3) % 12 : pc) * 7) % 12 + 7) % 1
 async function detectKey(t){ const b = t && t.buffer; if (!b || t._keyBusy) return; t._keyBusy = true;
   try { const nc = Math.min(2, b.numberOfChannels), chans = []; for (let c = 0; c < nc; c++) chans.push(b.getChannelData(c).slice());
     const r = await klCall({type: 'key', chans, sr: b.sampleRate}, chans.map(x => x.buffer)); const k = r.key;
-    if (k && k.pc != null){ t.key = {pc: k.pc, minor: k.minor, n: KEY_N[k.pc] + (k.minor ? 'm' : ''), cam: camelot(k.pc, k.minor), r: +k.r.toFixed(2)}; saveTrack(t); } }
+    if (k && k.pc != null){ t.key = {pc: k.pc, minor: k.minor, n: KEY_N[k.pc] + (k.minor ? 'm' : ''), cam: camelot(k.pc, k.minor), r: +k.r.toFixed(2)}; if (t.id && t.file) saveTrack(t); } }
   catch(e){} finally { t._keyBusy = false; } }
 // tonalité entendue : si le pitch bouge sans Key Lock, la tonalité bouge aussi (1 demi-ton = 7 pas sur la roue Camelot)
 function keyNow(d){ const k = d.item && d.item.key; if (!k) return null; const st = d.keyLock ? 0 : Math.round(12 * Math.log2(d.rate || 1)); const pc = ((k.pc + st) % 12 + 12) % 12; return {cam: camelot(pc, k.minor), n: KEY_N[pc] + (k.minor ? 'm' : ''), st}; }
 setInterval(() => { try { Object.values(decks).forEach(d => { if (d.item && d.buffer && !d.item.key && !d.item._keyBusy && PREP_N === 0) detectKey(d.item); });
-    if (PREP_N === 0){ const t = lib.find(t => t.buffer && !t.key && !t._keyBusy); if (t) detectKey(t); } } catch(_){} }, 2500);
+    if (PREP_N === 0){ const t = lib.find(t => t.buffer && !t.key && !t._keyBusy); if (t) detectKey(t); }
+    if (document.body.classList.contains('pro')) Object.values(decks).forEach(d => { const pk = d.peaks; if (pk && d.buffer && !pk.b3 && !pk._b3busy) bandsOf(d.buffer, pk); }); } catch(_){} }, 2500);
+async function bandsOf(buf, pk){ pk._b3busy = true;
+  try { const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null, x = new Float32Array(a.length); for (let i = 0; i < a.length; i++) x[i] = b ? (a[i] + b[i]) * 0.5 : a[i];
+    pk.b3 = await klCall({type: 'bands', x, sr: buf.sampleRate, res: RES}, [x.buffer]); } catch(e){} finally { pk._b3busy = false; } }
 let HQ_W = null;
 function hqResample(buf, k){
   return new Promise((res, rej) => {
@@ -5589,7 +5678,53 @@ function applySkin(name){
   try { localStorage.setItem('wartek-skin', name); } catch(e){}
 }
 document.querySelectorAll('.skin').forEach(b => b.addEventListener('click', () => { applySkin(b.dataset.skin); $('themes').hidden = true; }));
-function openPanel(name){ if (name === 'drawer') renderLib(); $(name).hidden = false; }
+function openPanel(name){ if (name === 'drawer' && document.body.classList.contains('pro')){ lpRender(); $('libpro').hidden = false; setTimeout(() => $('lp-q').focus(), 50); return; }
+  if (name === 'drawer') renderLib(); $(name).hidden = false; }
+// ---------- BIBLIOTHÈQUE PRO (ordi / tablette) : tableau triable, recherche, glisser sur une platine ----------
+const LP = {sort: 'i', dir: 1, q: '', sty: ''};
+const LP_COLS = [['i', '#'], ['fav', '★'], ['name', 'Titre'], ['bpm', 'BPM'], ['key', 'Tonalité'], ['sty', 'Style'], ['dur', 'Durée'], ['plays', 'Lectures'], ['pl', 'Playlist'], ['', '']];
+function lpRender(){
+  const sel = $('lp-sty'), names = BACS.map(b => b.n); sel.innerHTML = `<option value="">Tous les styles</option>` + names.map(n => `<option ${LP.sty === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  $('lp-t').querySelector('thead').innerHTML = '<tr>' + LP_COLS.map(([k, l]) => `<th ${k ? `data-sort="${k}"` : ''} class="${LP.sort === k ? 'on' : ''}">${l}${LP.sort === k ? (LP.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  const live = Object.values(decks).find(d => d.playing && d.item), lk = live && keyNow(live), q = LP.q.toLowerCase().trim();
+  const val = (t, i) => ({i, fav: t.fav ? 0 : 1, name: (t.name || '').toLowerCase(), bpm: bpmOf(t) || 0, key: t.key ? parseInt(t.key.cam) * 2 + (t.key.cam.endsWith('B') ? 1 : 0) : 99, sty: ((styleOf(t) || {}).n || '').toLowerCase(),
+    dur: (t.ana && t.ana.dur) || (t.buffer && t.buffer.duration) || 0, plays: (t.plays || []).length, pl: t.pl || 9e15});
+  const rows = lib.map((t, i) => ({t, i, v: val(t, i)})).filter(({t}) => {
+    if (LP.sty && (styleOf(t) || {}).n !== LP.sty) return false; if (!q) return true;
+    return (t.name || '').toLowerCase().includes(q) || ((styleOf(t) || {}).n || '').toLowerCase().includes(q) || (t.key && (t.key.cam.toLowerCase() === q || t.key.n.toLowerCase() === q)); });
+  rows.sort((a, b) => { const x = a.v[LP.sort], y = b.v[LP.sort]; return (x < y ? -1 : x > y ? 1 : a.i - b.i) * LP.dir; });
+  const onDeck = t => Object.values(decks).find(d => d.item === t);
+  $('lp-t').querySelector('tbody').innerHTML = rows.map(({t, i, v}) => { const st = styleOf(t), od = onDeck(t), ok = lk && t.key && camOk(lk.cam, t.key.cam);
+    return `<tr draggable="true" data-li="${i}" class="${od ? 'ondeck' : ''}">
+      <td class="n0">${i + 1}</td><td><button class="lp-fav ${t.fav ? 'on' : ''}" data-fav="${i}" title="Favori">★</button></td>
+      <td class="nm" title="${esc(t.name)}">${od ? `<i class="od">${od.id}</i>` : ''}${esc(t.name)}</td>
+      <td class="mono">${v.bpm ? v.bpm.toFixed(1) : '—'}</td>
+      <td class="mono"><span class="kc ${ok ? 'ok' : ''}" title="${t.key ? t.key.n : 'pas encore détectée (charge le son une fois)'}">${t.key ? t.key.cam : '—'}</span></td>
+      <td>${st ? `<span class="sc" style="--sc:${st.c}">${esc(st.n)}</span>` : '—'}</td>
+      <td class="mono">${v.dur ? fmt(v.dur, 0) : '—'}</td><td class="mono">${v.plays || ''}</td>
+      <td><button class="lp-pl ${t.pl ? 'on' : ''}" data-pl="${i}" title="Mettre / enlever de la playlist prioritaire">▶</button></td>
+      <td class="ld"><button class="dbtn a" data-i="${i}" data-to="A">A</button><button class="dbtn b" data-i="${i}" data-to="B">B</button></td></tr>`; }).join('')
+    || `<tr><td colspan="10" class="empty">Aucun son ${q ? 'pour « ' + esc(LP.q) + ' »' : ''}</td></tr>`;
+}
+$('lp-q').addEventListener('input', e => { LP.q = e.target.value; lpRender(); });
+$('lp-q').addEventListener('keydown', e => e.stopPropagation());
+$('lp-sty').addEventListener('change', e => { LP.sty = e.target.value; lpRender(); });
+$('lp-simple').addEventListener('click', () => { $('libpro').hidden = true; renderLib(); $('drawer').hidden = false; });
+$('lp-t').addEventListener('click', e => {
+  const th = e.target.closest('th[data-sort]'); if (th){ const k = th.dataset.sort; if (LP.sort === k) LP.dir = -LP.dir; else { LP.sort = k; LP.dir = 1; } lpRender(); return; }
+  const f = e.target.closest('[data-fav]'); if (f){ const t = lib[+f.dataset.fav]; t.fav = !t.fav; saveTrack(t); lpRender(); return; }
+  const pl = e.target.closest('[data-pl]'); if (pl){ const t = lib[+pl.dataset.pl]; t.pl = t.pl ? null : Date.now(); saveTrack(t); lpRender(); return; }
+  const b = e.target.closest('button[data-i]'); if (b){ $('libpro').hidden = true; loadItem(+b.dataset.i, b.dataset.to); }
+});
+$('lp-t').addEventListener('dblclick', e => { const tr = e.target.closest('tr[data-li]'); if (!tr || e.target.closest('button')) return; const d = Object.values(decks).find(x => !x.playing) || decks.A; $('libpro').hidden = true; loadItem(+tr.dataset.li, d.id); });
+// glisser-déposer sur une platine
+$('lp-t').addEventListener('dragstart', e => { const tr = e.target.closest('tr[data-li]'); if (!tr) return; e.dataTransfer.setData('text/wm-lib', tr.dataset.li); e.dataTransfer.effectAllowed = 'copy';
+  setTimeout(() => $('libpro').classList.add('dragging'), 0); });
+$('lp-t').addEventListener('dragend', () => { $('libpro').classList.remove('dragging'); document.querySelectorAll('.dropok').forEach(x => x.classList.remove('dropok')); });
+['A', 'B'].forEach(id => { const el = $('deck' + id);
+  el.addEventListener('dragover', e => { if (![...e.dataTransfer.types].includes('text/wm-lib')) return; e.preventDefault(); el.classList.add('dropok'); });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) el.classList.remove('dropok'); });
+  el.addEventListener('drop', e => { const i = e.dataTransfer.getData('text/wm-lib'); el.classList.remove('dropok'); if (i === '') return; e.preventDefault(); $('libpro').hidden = true; $('libpro').classList.remove('dragging'); loadItem(+i, id); }); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openPanel(b.dataset.open); });
 $('route').addEventListener('click', () => openPanel('settings'));
 $('exp-corr').addEventListener('click', exportCorrections);

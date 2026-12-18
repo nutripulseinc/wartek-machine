@@ -172,8 +172,11 @@ body.pro .pv{color:#8fb}
 body.pro .loadgrid{border-bottom-color:#232c2f}
 body.pro .sec{border-color:#252e31}
 body.pro .fxmacro,body.pro .fxbeat,body.pro .fxmode{display:grid!important}
-body.pro .fxsec{grid-template-rows:24px 106px 16px 38px 26px minmax(0,1fr) 30px 92px!important;gap:5px!important}
-body.pro .fxsec .kwrap{transform:scale(.7);transform-origin:50% 0;height:106px!important}
+body.pro .fxsec{grid-template-rows:24px 112px 14px 36px 26px minmax(0,1fr) 30px 92px!important;gap:6px!important;align-items:center}
+body.pro .fxsec .kwrap{width:112px!important;height:112px!important;align-self:center;justify-self:center}
+body.pro .fxsec .kwrap .knob.metal{width:70px;height:70px}
+body.pro .fxsec .kwrap .knob.metal .cap{inset:11px}
+body.pro .fxsec .ticks span{font-size:10px}
 body.pro .fxsec .cap2{font-size:11px}
 body.pro .fxbtns .fxb{height:auto;min-height:26px;font-size:13px!important}
 body.pro .fxbtns{align-content:stretch;grid-auto-rows:1fr;height:100%}
@@ -1293,7 +1296,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 199</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 200</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2982,7 +2985,7 @@ function bindDeck(d){
   for (let v = 0; v <= 10; v++){
     const a = (-135 + 27 * v - 90) * Math.PI / 180, R = 66;
     const s = document.createElement('span'); s.textContent = v;
-    s.style.left = `${75 + Math.cos(a) * R}px`; s.style.top = `${75 + Math.sin(a) * R}px`; ticks.appendChild(s);
+    s.style.left = `${50 + Math.cos(a) * R / 1.5}%`; s.style.top = `${50 + Math.sin(a) * R / 1.5}%`; ticks.appendChild(s);
   }
   d.fxAmtCtl = new Ctl(kEl, {min: 0, max: 10, value: 0, color: id === 'A' ? '#20e6e8' : '#ff4fd8', label: `FX amount ${id}`, onChange: v => { d.fxAmt = d.fxOff ? 0 : v / 10; d.applyFx(); }});
   const FX = FX_LIST.map(x => x[0]);

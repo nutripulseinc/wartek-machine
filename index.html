@@ -29,6 +29,11 @@ img{max-width:100%}
     if (src){ if (String(src).startsWith(location.origin)) add('Fichier introuvable : ' + String(src).split('/').pop()); return; }   // polices / sites externes : ignorés
     add((e.message || 'Erreur') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')); }, true);
   window.addEventListener('unhandledrejection', e => add('Promesse : ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
+  // JOURNAL : les erreurs sont gardées (les 30 dernières) pour Réglages → Journal, même après un plantage.
+  const jl = m => { try { const j = JSON.parse(localStorage.getItem('wm-journal') || '[]'); j.push({at: Date.now(), m: String(m).slice(0, 300)}); localStorage.setItem('wm-journal', JSON.stringify(j.slice(-30))); } catch(e){} };
+  window.__wmJournal = jl;
+  window.addEventListener('error', e => { if (!(e.target && e.target !== window)) jl((e.message || 'Erreur') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', e => jl('Promesse : ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
   function show(){ let o = document.getElementById('wmBootErr'); if (!o){ o = document.createElement('div'); o.id = 'wmBootErr';
       o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d12;color:#fff;font:15px/1.4 system-ui,sans-serif;padding:24px;overflow:auto';
       document.body.appendChild(o); }
@@ -1090,14 +1095,14 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
           <div class="edgrp"><span class="edlbl">BPM</span><button data-bpm="-0.1">−0,1</button><button data-bpm="-0.01">−0,01</button><b id="ed-bpm">—</b><button data-bpm="0.01">+0,01</button><button data-bpm="0.1">+0,1</button><button data-bpmx="0.5">÷2</button><button data-bpmx="2">×2</button></div>
           <div class="edgrp"><span class="edlbl">Grille</span><button data-gs="-0.005">◀◀ 5 ms</button><button data-gs="-0.001">◀ 1</button><button data-gs="0.001">1 ▶</button><button data-gs="0.005">5 ms ▶▶</button></div>
           <div class="edgrp"><span class="edlbl">Zoom</span><button id="ed-zout">−</button><button id="ed-zin">+</button><button id="ed-play" class="edplay">▶ Écouter</button><button id="ed-click" class="edtog" aria-pressed="true">Clic grille</button></div>
-          <div class="edgrp"><span class="edlbl">BPM précis</span><button id="ed-tap" title="Tape en rythme sur les kicks pendant l'écoute : l'appli trouve ensuite le tempo exact au peigne">👆 TAP</button><button id="ed-lock" title="Cale la grille (BPM et départ) au ms près sur les vrais kicks du morceau entier">🔒 Caler sur les kicks</button><button id="ed-measure" title="Place le curseur sur un kick loin du K (fin du morceau) puis touche ici">Mesurer K → curseur</button></div>
+          <div class="edgrp"><span class="edlbl">BPM précis</span><button id="ed-tap" title="Tape en rythme sur les kicks pendant l'écoute : l'appli trouve ensuite le tempo exact au peigne">👆 TAP</button><button id="ed-lock" title="Cale la grille (BPM et départ) au ms près sur les vrais kicks du morceau entier">🔒 Caler sur les kicks</button><button id="ed-measure" title="Place le curseur sur un kick loin du S1 (fin du morceau) puis touche ici">Mesurer S1 → curseur</button></div>
         </div>
         <div class="edbar">
-          <div class="edgrp"><span class="edlbl">Poser au curseur</span><button data-em="kick" class="mk-k">K</button><button data-em="bass" class="mk-b1">B1</button><button data-em="bass2" class="mk-b2">B2</button><button data-em="out" class="mk-f">F</button><button data-em="cut" class="mk-c">C</button><button data-em="cutx" title="Enlever C">C ✕</button><button id="ed-free" class="edtog" aria-pressed="false" title="Libre : C exactement au curseur, B1/B2/F sur le temps le plus proche (au lieu de la mesure), K sans aimant">Mode libre</button></div>
+          <div class="edgrp"><span class="edlbl">Poser au curseur</span><button data-em="kick" class="mk-k">S1</button><button data-em="bass" class="mk-b1">B1</button><button data-em="bass2" class="mk-b2">B2</button><button data-em="out" class="mk-f">F</button><button data-em="cut" class="mk-c">C</button><button data-em="cutx" title="Enlever C">C ✕</button><button id="ed-free" class="edtog" aria-pressed="false" title="Libre : C exactement au curseur, B1/B2/F sur le temps le plus proche (au lieu de la mesure), S1 sans aimant">Mode libre</button></div>
           <span id="ed-info" class="edinfo"></span>
         </div>
         <div class="edbar">
-          <div class="edgrp"><span class="edlbl">Aller au repère</span><button data-go="kick" class="mk-k">K</button><button data-go="bass" class="mk-b1">B1</button><button data-go="bass2" class="mk-b2">B2</button><button data-go="cut" class="mk-c">C</button><button data-go="out" class="mk-f">F</button><button data-lp="1" class="edloop">⟲ 1 mes</button><button data-lp="2" class="edloop">⟲ 2</button><button data-lp="4" class="edloop">⟲ 4</button></div>
+          <div class="edgrp"><span class="edlbl">Aller au repère</span><button data-go="kick" class="mk-k">S1</button><button data-go="bass" class="mk-b1">B1</button><button data-go="bass2" class="mk-b2">B2</button><button data-go="cut" class="mk-c">C</button><button data-go="out" class="mk-f">F</button><button data-lp="1" class="edloop">⟲ 1 mes</button><button data-lp="2" class="edloop">⟲ 2</button><button data-lp="4" class="edloop">⟲ 4</button></div>
           <div class="edgrp"><span class="edlbl" id="ed-sel">Affiner —</span><button data-mb="-1">◀ 1 temps</button><button data-mn="-0.01">◀◀ 10 ms</button><button data-mn="-0.001">◀ 1 ms</button><button data-mn="0.001">1 ms ▶</button><button data-mn="0.01">10 ms ▶▶</button><button data-mb="1">1 temps ▶</button></div>
         </div>
       </div>
@@ -1159,13 +1164,19 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
       <div class="dhead"><h2>Réglages</h2><button class="dbtn" data-close>Fermer</button></div>
       <div class="sbody">
         <div class="sgroup">
+          <h3>Journal</h3>
+          <p style="margin:0 0 8px;opacity:.8;font-size:15px">Si la console plante ou se ferme d'un coup, c'est noté ici (heure, ce qui tournait, mémoire). Fais une capture et envoie-la à Claude.</p>
+          <div id="journal" style="font:13px/1.5 ui-monospace,monospace;max-height:160px;overflow:auto;background:rgba(0,0,0,.3);border-radius:8px;padding:8px"></div>
+          <button class="dbtn" id="journal-clr" style="margin-top:8px">Effacer le journal</button>
+        </div>
+        <div class="sgroup">
           <h3>Mes sets</h3>
           <p style="margin:0 0 10px;opacity:.8;font-size:15px">Chaque son joué plus de 45 s est noté avec son heure et sa platine. Une pause de plus de 90 min = un nouveau set. Revois tes sets, copie ou partage la tracklist, ou remets un set dans « À suivre ».</p>
           <button class="dbtn" id="sets-open" style="width:100%">📜 Mes sets</button>
         </div>
         <div class="sgroup">
           <h3>Améliorer l'analyse auto</h3>
-          <p style="margin:0 0 10px;opacity:.8;font-size:15px">Crée un petit fichier avec, pour chaque son vérifié ✓ dans l'éditeur : l'empreinte du son (énergie des basses, médiums, aigus toutes les 10 ms), ce que l'analyse auto trouve, et TON réglage (K, B1, B2, C, F, BPM). Pas l'audio : léger. Envoie-le à Claude pour régler les règles sur tous les sons d'un coup.</p>
+          <p style="margin:0 0 10px;opacity:.8;font-size:15px">Crée un petit fichier avec, pour chaque son vérifié ✓ dans l'éditeur : l'empreinte du son (énergie des basses, médiums, aigus toutes les 10 ms), ce que l'analyse auto trouve, et TON réglage (S1, B1, B2, C, F, BPM). Pas l'audio : léger. Envoie-le à Claude pour régler les règles sur tous les sons d'un coup.</p>
           <button class="dbtn" id="exp-corr" style="width:100%">📤 Exporter mes corrections</button>
         </div>
         <div class="sgroup">
@@ -1179,7 +1190,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 192</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 193</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1208,7 +1219,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Bibliothèque des sons</h3>
-          <p class="snote">« Recalculer » efface tous les réglages gardés (BPM, grille, K, B1, B2, C, F) : chaque son est réanalysé à zéro, les sons restent. « Vider » retire tous les sons gardés dans l'appli (tes fichiers sur le téléphone ne sont pas touchés), tu pourras les remettre. Appuie deux fois pour confirmer.</p>
+          <p class="snote">« Recalculer » efface tous les réglages gardés (BPM, grille, S1, B1, B2, C, F) : chaque son est réanalysé à zéro, les sons restent. « Vider » retire tous les sons gardés dans l'appli (tes fichiers sur le téléphone ne sont pas touchés), tu pourras les remettre. Appuie deux fois pour confirmer.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" id="lib-recalc">Recalculer tous les sons</button><button class="dbtn" id="lib-wipe">Vider la bibliothèque</button></div>
         </div>
         <div class="sgroup" id="diag-sec" hidden>
@@ -1507,11 +1518,11 @@ function setMarker(d, kind){
   if (kind === 'reset'){
     if (t.fitInfo){ t.firstBeat = t.start = d.firstBeat = t.fitInfo.fb; }
     if (t.autoBpm){ t.bpm = d.bpm = t.autoBpm; t.firstBeat = t.start = d.firstBeat = t.autoFb; } t.manualGrid = false;
-    t.markers = {}; msg = 'Marqueurs effacés : K, B1, B2 et F recalculés automatiquement';
+    t.markers = {}; msg = 'Marqueurs effacés : S1, B1, B2 et F recalculés automatiquement';
   } else if (kind === 'kick'){
     const k = Math.round((pos - t.firstBeat) / bl), fb = t.firstBeat + k * bl;
     if (t.struct && t.struct.drop != null && fb > t.struct.drop - bl && !(t.markers && t.markers.bass != null && fb < t.markers.bass - bl)){
-      toast(`K pas posé : il doit être AVANT le B1 (${fmt(t.struct.drop)}). Le K = le tout premier kick du son.`, 4500); return; }
+      toast(`S1 pas posé : il doit être AVANT le B1 (${fmt(t.struct.drop)}). Le S1 = le tout premier kick du son.`, 4500); return; }
     t.firstBeat = t.start = d.firstBeat = d.cue = fb; t.markers.kick = fb;
     msg = `KICK posé à ${fmt(fb)} : les mesures et les phrases de 32 temps partent d'ici`;
   } else {
@@ -2220,12 +2231,12 @@ class Deck {
   hqFor(rate){ const h = this.hq; return h && h.buf && h.src === this.buffer && Math.abs(h.k - rate) < 0.0004 && Math.abs(rate - 1) > 0.0004 ? h : null; }
   hqTick(){
     if (!HQ_ON || !this.buffer || this.nudging) return;
-    const now = ctx.currentTime, r = this.rate, live = this.playing && this.src;
-    if (Math.abs(r - 1) <= 0.0004){ if (live && this.src._k !== 1 && !(this._rateAt > now)) this.hqSwap(null); return; }   // vitesse normale : le son d'origine, sans calcul
+    const now = ctx.currentTime, r = this.rate, live = this.playing && this.src, h0 = this.hq;
+    if (Math.abs(r - 1) <= 0.0004){ if (live && this.src._k !== 1 && !(this._rateAt > now)) this.hqSwap(null); else if (h0 && !h0.busy && !(live && this.src._k !== 1)) this.hq = null; return; }   // plus besoin : mémoire libérée   // vitesse normale : le son d'origine, sans calcul
     const h = this.hq;
     if (h && h.src === this.buffer && Math.abs(h.k - r) < 0.0004){ if (live && h.buf && this.src._k !== h.k && !(this._rateAt > now)) this.hqSwap(h); return; }   // (à l'arrêt : prêt pour le prochain départ)
     if (this._hqR !== r){ this._hqR = r; this._hqSince = now; return; }   // on attend que la vitesse soit stable (1,2 s)
-    if (now - this._hqSince < 1.2 || (h && h.busy)) return;
+    if (now - this._hqSince < 1.2 || (h && h.busy) || PREP_N > 0 || this.buffer.duration > 600) return;   // pas pendant une analyse (pic de mémoire), pas pour un son > 10 min
     const job = {k: r, src: this.buffer, buf: null, busy: true}; this.hq = job;
     hqResample(this.buffer, r).then(buf => { job.busy = false; if (this.hq === job) job.buf = buf; }).catch(() => { job.busy = false; if (this.hq === job) this.hq = null; });
   }
@@ -2461,7 +2472,7 @@ function panelMarkup(id){
             <input type="file" id="${id}-file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" multiple hidden>
           </div>
           <div class="lcd small">
-            <div class="fname"><span id="${id}-fname">Aucun morceau</span><span class="mk"><button data-mk="kick" data-d="${id}" aria-label="Poser le marqueur KICK ici">K</button><button data-mk="bass" data-d="${id}" aria-label="Poser le marqueur B1 (1re ligne de basse) ici">B1</button><button data-mk="bass2" data-d="${id}" aria-label="Poser le marqueur B2 (dernière ligne de basse) ici">B2</button><button data-mk="out" data-d="${id}" aria-label="Poser le marqueur FIN de basse ici">F</button><button data-ed="${id}" class="edopen" aria-label="Ouvrir l'éditeur de grille et de marqueurs">✎ ÉDITER</button><button data-mk="reset" data-d="${id}" aria-label="Effacer mes marqueurs : tout recalculer automatiquement">↺</button></span><button id="${id}-eject" aria-label="Éjecter le morceau">×</button></div>
+            <div class="fname"><span id="${id}-fname">Aucun morceau</span><span class="mk"><button data-mk="kick" data-d="${id}" aria-label="Poser le marqueur S1 (départ) ici">S1</button><button data-mk="bass" data-d="${id}" aria-label="Poser le marqueur B1 (1re ligne de basse) ici">B1</button><button data-mk="bass2" data-d="${id}" aria-label="Poser le marqueur B2 (dernière ligne de basse) ici">B2</button><button data-mk="out" data-d="${id}" aria-label="Poser le marqueur FIN de basse ici">F</button><button data-ed="${id}" class="edopen" aria-label="Ouvrir l'éditeur de grille et de marqueurs">✎ ÉDITER</button><button data-mk="reset" data-d="${id}" aria-label="Effacer mes marqueurs : tout recalculer automatiquement">↺</button></span><button id="${id}-eject" aria-label="Éjecter le morceau">×</button></div>
             <canvas id="${id}-over" aria-label="Morceau entier : touche pour te déplacer"></canvas>
           </div>
         </div>
@@ -2882,7 +2893,9 @@ xfCtl.set(50, 'force');
    4. A reste mélangé quelques mesures puis s'efface temps par temps.
       Si B coupe ses basses pour un break / une montée, A est coupé au même moment. */
 // ---------- Rééchantillonnage haute qualité (tâche de fond) ----------
-let HQ_ON = (() => { try { return localStorage.getItem('wm-hq') !== '0'; } catch(e){ return true; } })();
+let PREP_N = 0;   // analyses en cours
+// Par défaut seulement si le téléphone a au moins 4 Go de mémoire (sinon l'appli risque d'être fermée par Android).
+let HQ_ON = (() => { try { const v = localStorage.getItem('wm-hq'); return v ? v === '1' : !(navigator.deviceMemory && navigator.deviceMemory < 4); } catch(e){ return true; } })();
 const HQ_SRC = `
 const TAPS = 48, H = TAPS / 2, PH = 1024;
 function table(cut){ const t = new Float32Array((PH + 1) * TAPS);
@@ -2904,11 +2917,13 @@ let HQ_W = null;
 function hqResample(buf, k){
   return new Promise((res, rej) => {
     try { if (!HQ_W) HQ_W = new Worker(URL.createObjectURL(new Blob([HQ_SRC], {type: 'text/javascript'}))); } catch(e){ rej(e); return; }
-    const chans = []; for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) chans.push(buf.getChannelData(c).slice());
-    const w = HQ_W, done = e => { w.removeEventListener('message', done); w.removeEventListener('error', fail); try { const o = e.data.out, b = ctx.createBuffer(o.length, o[0].length, buf.sampleRate); o.forEach((y, c) => b.copyToChannel(y, c)); res(b); } catch(err){ rej(err); } },
-      fail = err => { w.removeEventListener('message', done); w.removeEventListener('error', fail); rej(err); };
-    // une seule tâche à la fois : on enchaîne
-    hqResample.q = (hqResample.q || Promise.resolve()).then(() => new Promise(go => { w.addEventListener('message', e => { done(e); go(); }, {once: true}); w.addEventListener('error', e => { fail(e); go(); }, {once: true}); w.postMessage({chans, k}, chans.map(x => x.buffer)); }));
+    // Une voie (gauche, puis droite) à la fois : le pic de mémoire reste petit (avant : les deux voies copiées d'un coup).
+    const w = HQ_W, nc = Math.min(2, buf.numberOfChannels), m = Math.floor((buf.length - 1) / k);
+    const one = c => new Promise((ok, ko) => { const x = buf.getChannelData(c).slice();
+      w.addEventListener('message', e => ok(e.data.out[0]), {once: true}); w.addEventListener('error', ko, {once: true}); w.postMessage({chans: [x], k}, [x.buffer]); });
+    hqResample.q = (hqResample.q || Promise.resolve()).then(async () => { try { let b = null;
+        for (let c = 0; c < nc; c++){ const y = await one(c); if (!b) b = ctx.createBuffer(nc, y.length, buf.sampleRate); b.copyToChannel(y, c); }
+        res(b); } catch(err){ rej(err); } });
   });
 }
 setInterval(() => { try { Object.values(decks).forEach(d => d.hqTick && d.hqTick()); } catch(e){} }, 400);
@@ -3222,8 +3237,8 @@ function makePlan(o, n){
     // Chargé tard : K2 déjà passé. On lance B plus loin dans son intro (pas sur K1), d'un nombre de temps multiple de 8
     // (32, 24, 16 ou 8 temps avant B1) : K1 et K2 se décalent ensemble, B1 tombe quand même pile sur B2.
     const room = Math.floor((so.lastBass - pos - lead) / ob), Ilate = Math.min(Math.floor(room / 8) * 8, Math.floor(Ifull / 8) * 8);
-    if (Ilate >= 8 && so.lastBass <= E - 4 * ob){ aStart = so.lastBass - Ilate * ob; I = Ilate; useB2 = true; why = `chargé tard : B lancé ${Ilate} temps avant B1 (pas sur K1), B1 toujours sur B2`; }
-    else why = 'K2 déjà passé'; }
+    if (Ilate >= 8 && so.lastBass <= E - 4 * ob){ aStart = so.lastBass - Ilate * ob; I = Ilate; useB2 = true; why = `chargé tard : B lancé ${Ilate} temps avant B1 (pas sur S1), B1 toujours sur B2`; }
+    else why = 'S2 déjà passé'; }
   else if (so.lastBass > E - 4 * ob) why = `B2 trop près de la fin de ${o.id}`;
   else { aStart = so.lastBass - Ifull * ob; I = Ifull; useB2 = true; }
   if (!useB2){
@@ -3253,7 +3268,7 @@ function makePlan(o, n){
     // A s'éteint en 4 temps. Enchaînement propre au lieu d'un faux calage.
     let cA = cutMarkOf(o.item); if (cA == null || cA > limit) cA = limit;
     if (cA < pos + lead) cA = grid(pos + lead, 4 * ob, true);
-    aStart = cA; I = 0; why = 'Tempos trop éloignés : B part sur son K1 quand A coupe';
+    aStart = cA; I = 0; why = 'Tempos trop éloignés : B part sur son S1 quand A coupe';
   }
   // Changement de style : rewind (pull up) du vinyle de A sur un temps 1, puis B part 8 ou 4 temps avant son B1 → paf, B1
   let rewind = null;
@@ -3382,7 +3397,7 @@ function makePlan(o, n){
       eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
             aMid: r1(clamp(0.8 - (A.mid - B.mid) * 0.4, -4, 1.5)), aHi: r1(clamp(0.8 - (A.hi - B.hi) * 0.4, -4, 1.5))};   // sortant pendant B1/B2 : présent, un poil poussé (avant -2 à -8 dB : trop léger)
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
-  if (kBad != null) why = (why ? why + ' · ' : '') + `K de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
+  if (kBad != null) why = (why ? why + ' · ' : '') + `S1 de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, weakLo, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
           totalBeats: I + stopBars * 4 + 8, trick, style: STYLES[mixCount % STYLES.length], scheduled: false};
 }
@@ -3407,10 +3422,10 @@ function paramAt(d, key, v, t, tc = 0.03){
     if (Math.abs(v) <= 2){ if (f.type === 'highpass') f.frequency.setTargetAtTime(20, t, tc); else f.frequency.setTargetAtTime(FNEUT, t, tc); }
     else if (v < 0){
       if (f.type !== 'lowpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(FNEUT, ctx.currentTime); f.type = 'lowpass'; }
-      f.Q.value = 1.2; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v / 100), t, tc);
+      f.Q.value = 0.8; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v / 100), t, tc);   // v193 : Q 0,8 (avant 1,2 : bosse de résonance qui « creusait » le son)
     }
     else {
-      if (f.type !== 'highpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(20, ctx.currentTime); f.type = 'highpass'; f.Q.value = 1.2; }
+      if (f.type !== 'highpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(20, ctx.currentTime); f.type = 'highpass'; } f.Q.value = 0.8;
       f.frequency.setTargetAtTime(20 * Math.pow(150, v / 100), t, tc);
     }
   }
@@ -3725,9 +3740,9 @@ function startTransition(dt){
   mixCount++;
   const c0 = Math.max(now + 0.05, tSwap - span * beat), cn = Math.round((tSwap - c0) / beat);
   // 32 premiers temps de B1 sur B2 : CFX tout léger (on entend vraiment les deux sons ensemble), puis CFX normal jusqu'à C
-  const cfxLight = Math.round(cfx * (cfx > 0 ? 20 : 18)), cfxFull = Math.round(cfx * (cfx > 0 ? 31 : 27));   // v186 : 2e palier moins fort (avant 45 / 40 : trop brusque, creusait médiums/aigus)
+  const cfxLight = Math.round(cfx * (cfx > 0 ? 12 : 10)), cfxFull = Math.round(cfx * (cfx > 0 ? 20 : 16));   // v193 : beaucoup plus doux (avant 20/18 puis 31/27) — passe-haut 37→54 Hz, passe-bas 12,6→9,5 kHz
   for (let i = 1; i <= cn; i++) schedule(o, 'filt', Math.round(cfxLight * Math.pow(i / cn, 1.4)), c0 + i * beat, longMix ? 0.08 : 0.04);
-  if (plan.synced && !plan.swapBeats && plan.cutBars * 4 > 33 && !(plan.trick || []).some(tk => tk.end === 32)) for (let i = 1; i <= 8; i++) schedule(o, 'filt', Math.round(cfxLight + (cfxFull - cfxLight) * i / 8), tDrop + (31 + i) * beat, 0.15);   // glisse sur 8 temps
+  if (plan.synced && !plan.swapBeats && plan.cutBars * 4 > 33 && !(plan.trick || []).some(tk => tk.end === 32)) for (let i = 1; i <= 16; i++) schedule(o, 'filt', Math.round(cfxLight + (cfxFull - cfxLight) * i / 16), tDrop + (31 + i) * beat, beat * 0.8);   // v193 : glisse en continu sur 16 temps
   // Du swap (B2) jusqu'à C : A reste comme il est (basses coupées, CFX léger du swap), pas de changement.
   if (st === 'flanger'){
     for (let i = 0; i <= n8; i += 2) schedule(o, 'fx', {name: 'flanger', amt: 0.1 + 0.55 * i / Math.max(1, n8)}, pre8 + i * beat, 0.25);
@@ -3747,13 +3762,13 @@ function startTransition(dt){
   if (plan.synced){ const head = 0.89;
     schedule(o, 'gate', head, tDrop - beat, beat * 0.5); schedule(n, 'gate', head, tDrop - beat, beat * 0.5);
     schedule(n, 'gate', 1, tStop, 2 * beat); }
-  { const steps = Math.max(1, Math.ceil(tailB / 8)), fStart = cfx > 0 ? 33 : -29, fEnd = cfx > 0 ? 50 : -45;   // v186 : CFX moins fort, paliers de 8 temps (avant 16 : sautait trop d'un coup)
+  { const steps = Math.max(1, Math.ceil(tailB / 4)), fStart = cfx > 0 ? 20 : -16, fEnd = cfx > 0 ? 38 : -30;   // v193 : part pile du CFX en cours (pas de saut), finit à 115 Hz / 5,1 kHz (avant 245 Hz / 2,5 kHz), un petit pas tous les 4 temps
     for (let s = 1; s <= steps; s++){
-      const t = tCut + (s - 1) * 8 * beat, f = Math.pow(s / steps, 1.4); if (t >= tStop - 0.01) break;   // démarre doucement, accentue vers la fin
-      const tc = Math.min(2.4, beat * 3);   // chaque palier glisse sur ~3 temps : progressif, pas brusque
+      const t = tCut + (s - 1) * 4 * beat, f = Math.pow(s / steps, 1.6); if (t >= tStop - 0.01) break;   // démarre très doucement, accentue vers la fin
+      const tc = beat * 1.6;   // chaque pas glisse jusqu'au suivant : une seule descente continue
       schedule(o, 'filt', t < tSwap - 0.01 ? Math.round(cfx * 14) : Math.round(fStart + (fEnd - fStart) * f), t, tc);   // avant le relais des basses : CFX léger, A garde sa basse
       { const aM = Math.min(0, (plan.eq && plan.eq.aMid) || 0), aH = Math.min(0, (plan.eq && plan.eq.aHi) || 0);   // part de l'égaliseur adapté, jamais remonté
-        schedule(o, 'mid', Math.round(Math.min(aM, aM + (-6 - aM) * f)), t, tc); schedule(o, 'hi', Math.round(Math.min(aH, aH + (-7 - aH) * f)), t, tc); }   // v186 : -6 / -7 dB au bout (avant -9 / -10)
+        schedule(o, 'mid', Math.round(Math.min(aM, aM + (-4 - aM) * f) * 2) / 2, t, tc); schedule(o, 'hi', Math.round(Math.min(aH, aH + (-5 - aH) * f) * 2) / 2, t, tc); }   // v193 : -4 / -5 dB au bout, par demi-dB (avant -6 / -7 par dB entiers)
     }
     if (tBreak != null){
       // B coupe : A s'arrête sur le temps, son dernier coup part en écho calé qui s'éteint en fondu (coupe propre, pas sèche)
@@ -3786,7 +3801,7 @@ function startTransition(dt){
       // tempos pas mixables : la coupure est habillée (écho sur la fin de A + un sample du kit de B avec son écho)
       if (!plan.synced){ schedule(o, 'fx', {name: 'echo', amt: 0.6, rate: 0.75, fb: 0.5}, tF - 0.5 * beat, 0.05); plan.habille = habillage(n, tF, beat, 0.8); }
       plan.tFade = tCut; plan.tEnd = tF + fb * beat + 0.3;
-      plan.sortie = !plan.synced ? `Tempos trop éloignés : ${n.id} lancé sur son K1 à la coupure de ${o.id}, ${o.id} éteint en 4 temps avec écho${plan.habille ? ' + sample « ' + plan.habille + ' »' : ''}` : tailB === 0 ? `C = F : ${o.id} éteint en douceur sur 4 temps` : `C→F : ${tailB} temps, ${steps} palier(s) de 16 temps (CFX ${fStart}→${fEnd}, médiums 0→-9 dB, aigus -4→-10 dB), extinction douce à F`;
+      plan.sortie = !plan.synced ? `Tempos trop éloignés : ${n.id} lancé sur son S1 à la coupure de ${o.id}, ${o.id} éteint en 4 temps avec écho${plan.habille ? ' + sample « ' + plan.habille + ' »' : ''}` : tailB === 0 ? `C = F : ${o.id} éteint en douceur sur 4 temps` : `C→F : ${tailB} temps, ${steps} palier(s) de 16 temps (CFX ${fStart}→${fEnd}, médiums 0→-9 dB, aigus -4→-10 dB), extinction douce à F`;
     }
   }
   // Trick DJ sur la petite coupure de fin des 32 premiers temps :
@@ -3798,7 +3813,7 @@ function startTransition(dt){
   const FXT = [{name: 'phaser', amt: 0.55}, {name: 'flanger', amt: 0.5}, {name: 'echo', amt: 0.5, rate: 0.5, fb: 0.45}, {name: 'filter', amt: 0.6, rate: 1.5}];
   for (const tk of plan.trick || []){ tk.fx = pick(FXT); }
   for (const tk of plan.trick || []){
-    const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = tk.end >= 32 && plan.cutBars * 4 > 33 ? Math.round(cfx * (cfx > 0 ? 45 : 40)) : Math.round(cfx * (cfx > 0 ? 20 : 18));
+    const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = tk.end >= 32 && plan.cutBars * 4 > 33 ? cfxFull : cfxLight;   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)
     schedule(n, 'vol', 0, tq, 0.012); schedule(n, 'vol', 100, t32, 0.006);
     schedule(o, 'lo', 0, tq, 0.012); schedule(o, 'filt', 0, tq, 0.02); schedule(o, 'fx', tk.fx, tq, 0.04);
     schedule(o, 'lo', -26, t32, 0.004); schedule(o, 'filt', fHold, t32, 0.02); schedule(o, 'fx', {name: 'none'}, t32, 0.03);
@@ -3998,7 +4013,7 @@ function earCheck(plan, now){
    sur la mesure. Enregistré avec le morceau : la prochaine fois il est chargé avec ces réglages. */
 const ED = {d: null, t: null, bpm: 0, fb: 0, m: {}, cur: 0, view: 0, span: 0, src: null, srcT0: 0, srcOff: 0, raf: 0};
 const ED_COL = {kick: '#20e6e8', bass: '#3dffb0', bass2: '#e5ff3d', out: '#ff3d6e', cut: '#ff9a3d'};
-const ED_LBL = {kick: 'K', bass: 'B1', bass2: 'B2', out: 'F', cut: 'C'};
+const ED_LBL = {kick: 'S1', bass: 'B1', bass2: 'B2', out: 'F', cut: 'C'};
 function openEditor(d){
   const t = d.item; if (!t || !t.bpm || !t.buffer){ toast('Charge d\'abord un morceau sur cette platine.'); return; }
   ED.list = null; openEditorItem(t, d, d.pos() > 0.5 ? d.pos() : null);
@@ -4080,7 +4095,7 @@ function edDraw(){ edStyleBtn();
       ED.valTxt = ` · VALIDATION : peigne ${v.comb != null ? v.comb.toFixed(3) : '?'} ${v.okC ? '✓' : '✗ (BPM réglé ' + ED.bpm.toFixed(3) + ')'}`
         + (v.beats != null ? ` · B1 → B2 = ${v.beats} temps ${v.ok12 ? '✓' : `✗ (${v.resid > 0 ? '+' : ''}${v.resid} ms en trop : BPM d'après tes basses ${v.bpm12.toFixed(3)})`} · kick réel : B1 ${ms(v.d1)} ms, B2 ${ms(v.d2)} ms de tes marqueurs (le mix cale sur le kick réel)` : '')
         + (v.ok ? ' → ✅ BPM SÛR' : ' → ⚠ à vérifier'); } catch(e){ ED.valTxt = ''; } }); } }
-  $('ed-info').textContent = `Curseur ${ED.cur.toFixed(3)} s (mesure ${edBarNo(ED.cur)}) · K ${ED.m.kick.toFixed(3)} s · B1 mesure ${edBarNo(ED.m.bass)} · B2 mesure ${edBarNo(ED.m.bass2)} · F mesure ${edBarNo(ED.m.out)} · C ${ED.m.cut == null ? (cAuto != null ? 'auto mesure ' + edBarNo(cAuto) + ' (64 temps après B2, 32 si trop près de la fin)' : 'auto') : 'mesure ' + edBarNo(ED.m.cut) + ' (' + ED.m.cut.toFixed(2) + ' s)'}${auto}${ED.valTxt || ''}${ED.driftTxt || ''}${ED.spTxt || ''}. Courbe en bas de la vue d'ensemble : points verts au milieu = clic pile sur les kicks. K2 se calcule seul au mix : B2 moins l'intro (K → B1) du son qui entre.`;
+  $('ed-info').textContent = `Curseur ${ED.cur.toFixed(3)} s (mesure ${edBarNo(ED.cur)}) · S1 ${ED.m.kick.toFixed(3)} s · B1 mesure ${edBarNo(ED.m.bass)} · B2 mesure ${edBarNo(ED.m.bass2)} · F mesure ${edBarNo(ED.m.out)} · C ${ED.m.cut == null ? (cAuto != null ? 'auto mesure ' + edBarNo(cAuto) + ' (64 temps après B2, 32 si trop près de la fin)' : 'auto') : 'mesure ' + edBarNo(ED.m.cut) + ' (' + ED.m.cut.toFixed(2) + ' s)'}${auto}${ED.valTxt || ''}${ED.driftTxt || ''}${ED.spTxt || ''}. Courbe en bas de la vue d'ensemble : points verts au milieu = clic pile sur les kicks. S2 se calcule seul au mix : B2 moins l'intro (S1 → B1) du son qui entre.`;
 }
 // Vérifier un son AVANT de le mixer : il est analysé (sans platine) puis ouvert dans l'éditeur
 async function checkItem(t, rest){
@@ -4147,7 +4162,7 @@ async function exportCorrections(){
 }
 // un son vérifié et enregistré dans l'éditeur n'affiche plus d'alerte (ni repères, ni BPM) : c'est toi qui as validé
 function isDoubt(t){ return !isChecked(t) && !!(t && (t.bpmWarn || (t.doubt && t.doubt.length))); }
-const doubtTxt = t => !isDoubt(t) ? '' : t.bpmWarn && isChecked(t) ? ` <span class="qwarn" title="${t.bpmWarn}">⚠ BPM</span>` : ` <span class="qwarn" title="À vérifier : ${(t.doubt || []).join(', ')} incertain">⚠ ${[...(t.doubt || []), ...(t.bpmWarn ? ['BPM'] : [])].filter((v, i, a) => a.indexOf(v) === i).join(' ')}</span>`;
+const doubtTxt = t => !isDoubt(t) ? '' : t.bpmWarn && isChecked(t) ? ` <span class="qwarn" title="${t.bpmWarn}">⚠ BPM</span>` : ` <span class="qwarn" title="À vérifier : ${(t.doubt || []).map(v => v === 'K' ? 'S1' : v).join(', ')} incertain">⚠ ${[...(t.doubt || []), ...(t.bpmWarn ? ['BPM'] : [])].filter((v, i, a) => a.indexOf(v) === i).map(v => v === 'K' ? 'S1' : v).join(' ')}</span>`;
 function edStop(){ if (ED.src){ try { ED.src.stop(); } catch(e){} ED.src = null; } ED.loopAB = null; document.querySelectorAll('[data-lp]').forEach(b => b.classList.remove('on')); cancelAnimationFrame(ED.raf); $('ed-play').classList.remove('on'); $('ed-play').textContent = '▶ Écouter'; edDraw(); }
 function edPosNow(){ const L = ED.loopAB; if (L){ const len = L.b - L.a; return L.a + (((ctx.currentTime - L.t0) % len) + len) % len; } return ED.srcOff + (ctx.currentTime - ED.srcT0); }
 // Boucle A→B autour du repère choisi (ou du curseur) : on fabrique la boucle avec le clic de la grille
@@ -4223,13 +4238,13 @@ document.addEventListener('click', e => {
     const free = $('ed-free').getAttribute('aria-pressed') === 'true', T = edT(), snapBeat = x => ED.fb + Math.round((x - ED.fb) / T) * T;
     // Mode libre : le repère va EXACTEMENT au curseur, sans aimant. Pour le K, la grille (et le clic) part de là aussi.
     if (free && k !== 'cutx'){ ED.m[k] = ED.cur; (ED.exact = ED.exact || new Set()).add(k); if (k === 'kick'){ ED.fb = ED.cur; ED.touched.add('grid'); } }
-    else if (k === 'kick'){ const a = snapAttack(ED.t.buffer, ED.cur, 0.03); const x = a ?? ED.cur; ED.fb = x; ED.m.kick = x; ED.cur = x; ED.exact && ED.exact.delete('kick'); if (a != null) toast('K collé sur l\'attaque du kick (aimant).', 1800); }   // K sur l'attaque exacte : la grille part d'ici
+    else if (k === 'kick'){ const a = snapAttack(ED.t.buffer, ED.cur, 0.03); const x = a ?? ED.cur; ED.fb = x; ED.m.kick = x; ED.cur = x; ED.exact && ED.exact.delete('kick'); if (a != null) toast('S1 collé sur l\'attaque du kick (aimant).', 1800); }   // K sur l'attaque exacte : la grille part d'ici
     else if (k === 'cutx') ED.m.cut = null;
     else { ED.m[k] = edSnapBar(ED.cur); ED.exact && ED.exact.delete(k); } }
   edDraw();
 });
 // Aller à un repère (et le sélectionner), puis l'affiner au ms près ou d'un temps
-const ED_NAME = {kick: 'K', bass: 'B1', bass2: 'B2', cut: 'C', out: 'F'};
+const ED_NAME = {kick: 'S1', bass: 'B1', bass2: 'B2', cut: 'C', out: 'F'};
 function edSelect(k){
   ED.sel = k; document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('sel', b.dataset.go === k));
   $('ed-sel').textContent = k ? `Affiner ${ED_NAME[k]}` : 'Affiner —';
@@ -4272,7 +4287,7 @@ $('ed-play').addEventListener('click', edPlay);
 }
 $('ed-lock').addEventListener('click', () => {
   const L = gridLock(ED.t, ED.bpm, ED.fb);
-  if (!L || L.errAfter > 15){ toast('Pas assez de kicks nets pour caler la grille sur ce son (ou BPM trop loin : règle-le d\'abord à peu près). Utilise « Mesurer K → curseur ».', 4000); return; }
+  if (!L || L.errAfter > 15){ toast('Pas assez de kicks nets pour caler la grille sur ce son (ou BPM trop loin : règle-le d\'abord à peu près). Utilise « Mesurer S1 → curseur ».', 4000); return; }
   const Tn = 60 / L.bpm, nfb = L.fb + Math.round((ED.fb - L.fb) / Tn) * Tn, dk = ED.m.kick != null && Math.abs(ED.m.kick - ED.fb) < 1e-6;
   ED.bpm = Math.round(L.bpm * 1000) / 1000; ED.fb = nfb; if (dk) ED.m.kick = nfb; ED.touched.add('grid'); ED.lockTxt = `grille calée sur ${L.n} kicks : écart ${L.errBefore.toFixed(1)} → ${L.errAfter.toFixed(1)} ms`; if (L.other) ED.lockTxt += ` · ${L.other} passage(s) avec un autre kick ignoré(s)`;
   toast(`🔒 Grille calée sur ${L.n} kicks — écart moyen ${L.errBefore.toFixed(1)} ms → ${L.errAfter.toFixed(1)} ms · ${ED.bpm.toFixed(3)} BPM`, 4000); edDraw();
@@ -4284,7 +4299,7 @@ $('ed-click').addEventListener('click', e => { const b = e.currentTarget; b.setA
 $('ed-measure').addEventListener('click', () => {
   const T0 = edT(), g = ED.fb + Math.round((ED.cur - ED.fb) / T0) * T0;   // le kick de la grille le plus proche du curseur
   const a = snapAttack(ED.t.buffer, g, Math.min(0.04, 0.2 * T0)), x = a ?? g, d = x - ED.fb, T = T0;
-  if (d < 20 * T){ toast('Place le curseur sur un kick bien plus loin que le K (idéalement vers la fin du morceau), puis recommence.'); return; }
+  if (d < 20 * T){ toast('Place le curseur sur un kick bien plus loin que le S1 (idéalement vers la fin du morceau), puis recommence.'); return; }
   const nb = Math.round(d / T), bpm = 60 * nb / d;
   { const L = gridLock(ED.t, ED.bpm, ED.fb);   // kick sous le curseur ≠ kick principal (attaque plus tardive) → il fausserait le BPM
     if (L && L.errAfter <= 6 && L.other > 0 && Math.abs(bpm - L.bpm) > 0.015){ const off = Math.round((x - (L.fb + Math.round((x - L.fb) / (60 / L.bpm)) * (60 / L.bpm))) * 1000);
@@ -4829,6 +4844,19 @@ function openQPick(id){
   renderQPick(); $('qpick').hidden = false;
 }
 // HISTORIQUE : quand un son a tourné 45 s sur une platine, on note l'heure (gardée d'une fois à l'autre, 10 dernières fois)
+// ---------- Fermeture brutale (le téléphone tue l'appli, souvent par manque de mémoire) ----------
+// Toutes les 5 s l'appli note « je tourne » + ce qu'elle fait. Si au lancement suivant la note n'a pas été fermée
+// proprement (pagehide), c'était une fermeture brutale : on l'écrit dans le journal avec l'état d'alors.
+{ const K = 'wm-alive';
+  try { const prev = JSON.parse(localStorage.getItem(K) || 'null');
+    if (prev && !prev.clean) window.__wmJournal && window.__wmJournal(`FERMETURE BRUTALE vers ${new Date(prev.at).toLocaleTimeString('fr-CH')} (v${prev.v}) — ${prev.st}`); } catch(e){}
+  const beat = clean => { try { const mem = performance.memory ? ` · mémoire JS ${Math.round(performance.memory.usedJSHeapSize / 1e6)} Mo` : '';
+      const st = Object.values(decks).map(d => `${d.id}:${d.playing ? '▶' : '■'}${d.item ? '' : '∅'}${d.hq && d.hq.buf ? ' HQ' : d.hq && d.hq.busy ? ' HQ…' : ''}`).join(' ') + ` · analyses ${PREP_N}` + mem + ` · appareil ${navigator.deviceMemory || '?'} Go`;
+      localStorage.setItem(K, JSON.stringify({at: Date.now(), clean, v: ($('appver').textContent.match(/\d+/) || [''])[0], st})); } catch(e){} };
+  beat(false); setInterval(() => beat(document.hidden && !Object.values(decks).some(d => d.playing)), 5000);
+  addEventListener('pagehide', () => beat(true)); document.addEventListener('visibilitychange', () => beat(document.hidden && !Object.values(decks).some(d => d.playing))); }   // caché SANS musique : Android peut fermer l'appli, c'est normal
+function journalHtml(){ let j = []; try { j = JSON.parse(localStorage.getItem('wm-journal') || '[]'); } catch(e){}
+  return j.length ? j.slice().reverse().map(e => `<div><span style="opacity:.6">${new Date(e.at).toLocaleString('fr-CH')}</span> ${esc(e.m)}</div>`).join('') : '<div style="opacity:.6">Rien à signaler ✓</div>'; }
 // ---------- Historique des sets ----------
 const SETS_KEY = 'wm-sets', SET_GAP = 90 * 60000;
 function setsLoad(){ try { return JSON.parse(localStorage.getItem(SETS_KEY) || '[]'); } catch(e){ return []; } }
@@ -4854,6 +4882,8 @@ function renderSets(){
       <ol>${st.items.map(e => `<li class="${lib.some(t => (e.id && t.id === e.id) || t.name === e.n) ? '' : 'miss'}"><span class="tm">${hhmm(e.at)}</span><span class="dk ${e.d}">${e.d}</span>${esc(e.n)}${e.bpm ? ` <span style="opacity:.6">${e.bpm}</span>` : ''}</li>`).join('')}</ol>
       <div class="acts"><button class="dbtn" data-sa="copy">Copier la tracklist</button>${navigator.share ? '<button class="dbtn" data-sa="share">Partager</button>' : ''}<button class="dbtn" data-sa="qA">Rejouer → À suivre A</button><button class="dbtn" data-sa="qB">Rejouer → À suivre B</button><button class="dbtn" data-sa="del">Supprimer</button></div></details>`; }).join('');
 }
+$('route').addEventListener('click', () => { $('journal').innerHTML = journalHtml(); });
+$('journal-clr').addEventListener('click', () => { try { localStorage.removeItem('wm-journal'); } catch(e){} $('journal').innerHTML = journalHtml(); });
 $('sets-open').addEventListener('click', () => { renderSets(); $('settings').hidden = true; $('setsdlg').hidden = false; });
 $('sets-body').addEventListener('click', async e => { const b = e.target.closest('[data-sa]'); if (!b) return; const card = b.closest('[data-set]'), id = +card.dataset.set, all = setsLoad(), st = all.find(x => x.id === id); if (!st) return;
   const act = b.dataset.sa;
@@ -4985,7 +5015,7 @@ function freeBuffers(){
   for (const t of lib){ if (t.buffer && t.file && t.bpm && !t._busy && !keep.has(t)){ t.buffer = null; t.peaks = null; if (t.ana && t.ana.comb) t._comb = null; } }
 }
 setInterval(freeBuffers, 3000);
-async function prepItem(t){ freeBuffers(); t._busy = (t._busy || 0) + 1; try { return await prepItem0(t); } finally { t._busy--; } }
+async function prepItem(t){ freeBuffers(); t._busy = (t._busy || 0) + 1; PREP_N++; try { return await prepItem0(t); } finally { t._busy--; PREP_N--; } }
 async function prepItem0(t){
     if (!t.buffer) t.buffer = await decode(await t.file.arrayBuffer());
     if (t.gainTrim == null){ const lv = levelTrim(t.buffer); t.gainTrim = lv.trim; t.lvlInfo = lv; }
@@ -5029,7 +5059,7 @@ async function prepItem0(t){
         const s0 = t.dbInfo && t.dbInfo.t0 != null ? t.dbInfo.t0 : t.autoFb, g = t.markers.bpm ? (t.markers.grid ?? t.markers.kick) : t.markers.kick;
         if (g != null && (g < -0.01 || (g - s0 > 0.04 && Math.abs(g - t.autoFb) > 0.03))){
           delete t.markers.bpm; delete t.markers.grid; delete t.markers.kick;
-          toast(`« ${t.name} » : ancien K mémorisé (${g.toFixed(3)} s) pas au début du son → K et grille remis sur l'analyse (${t.autoFb.toFixed(3)} s).`, 4500);
+          toast(`« ${t.name} » : ancien S1 mémorisé (${g.toFixed(3)} s) pas au début du son → S1 et grille remis sur l'analyse (${t.autoFb.toFixed(3)} s).`, 4500);
           if (t.id) saveTrack(t);
         }
       }
@@ -5058,7 +5088,7 @@ async function prepItem0(t){
         const lineDrift = L ? Math.abs(L.bpm - t.bpm) / t.bpm * t.buffer.duration * 1000 : 0;   // glissement réel (droite sur tout le morceau), pas une tranche isolée
         if (L && drng > 30 && lineDrift > 25 && !(L.errBefore > 8 && L.errAfter < L.errBefore / 2)){
           t.bpmWarn = `la grille glisse de ${Math.round(drng)} ms sur le morceau (${dv.join(' / ')} ms) : BPM ${t.bpm.toFixed(3)} sûrement un peu faux`;
-          toast(`⚠ « ${t.name} » : le BPM ${t.bpm.toFixed(3)} glisse de ~${Math.round(drng)} ms entre le début et la fin. Dans l'éditeur : K sur un kick du début, curseur sur un kick de la fin, « Mesurer K → curseur ».`, 7000);
+          toast(`⚠ « ${t.name} » : le BPM ${t.bpm.toFixed(3)} glisse de ~${Math.round(drng)} ms entre le début et la fin. Dans l'éditeur : S1 sur un kick du début, curseur sur un kick de la fin, « Mesurer S1 → curseur ».`, 7000);
         }
         if (L && L.errBefore > 8 && L.errAfter < L.errBefore / 2){
           const Tn = 60 / L.bpm, nfb = L.fb + Math.round((t.firstBeat - L.fb) / Tn) * Tn;
@@ -5115,7 +5145,7 @@ function drawZoom(d){
   const st = d.item && d.item.struct;
   const k2 = plan && plan.o === d ? plan.oldStart : null;
   const used = [];
-  if (st) [[d.item.start ?? d.firstBeat, '#20e6e8', 'KICK'], [st.drop, C.go, 'B1'], [st.lastBass, '#e5ff3d', 'B2'], [st.outro, C.alert, 'FIN'], [plan && plan.o === d ? plan.cut : cutMarkOf(d.item), '#ffb13d', 'COUPE'], [k2, '#ff4fd8', 'K2']].filter(x => x[0] != null && isFinite(x[0])).forEach(([tm, col, lb]) => {
+  if (st) [[d.item.start ?? d.firstBeat, '#20e6e8', 'S1'], [st.drop, C.go, 'B1'], [st.lastBass, '#e5ff3d', 'B2'], [st.outro, C.alert, 'FIN'], [plan && plan.o === d ? plan.cut : cutMarkOf(d.item), '#ffb13d', 'COUPE'], [k2, '#ff4fd8', 'S2']].filter(x => x[0] != null && isFinite(x[0])).forEach(([tm, col, lb]) => {
     const x = (tm - t0) * pps; if (x < 0 || x > W) return;
     g.fillStyle = col; g.fillRect(x - u, top, 2 * u, h);
     g.font = `${Math.round(11 * u)}px ${LCD_FONT}`; g.textBaseline = 'bottom'; const w = g.measureText(lb).width + 6 * u;
@@ -5159,10 +5189,10 @@ function drawOver(d){
     const ph32 = 32 * d.beatLen, p0 = st.phrase0 ?? d.firstBeat;
     for (let t = p0 - Math.floor((p0 - d.firstBeat) / ph32) * ph32; t < d.duration; t += ph32) o.fillRect(Math.round(t / d.duration * W), 0, Math.max(1, u), H * 0.18);
     o.font = `${Math.round(H * 0.16)}px ${LCD_FONT}`; o.textBaseline = 'top';
-    [[d.item.start ?? d.firstBeat, '#20e6e8', 'K'], [st.drop, C.go, 'B1'], [st.lastBass, '#e5ff3d', 'B2'], [st.outro, C.alert, 'F'], [cutMarkOf(d.item), '#ffb13d', 'C']].filter(x => x[0] != null).forEach(([t, col, lb], _, arr) => {
+    [[d.item.start ?? d.firstBeat, '#20e6e8', 'S1'], [st.drop, C.go, 'B1'], [st.lastBass, '#e5ff3d', 'B2'], [st.outro, C.alert, 'F'], [cutMarkOf(d.item), '#ffb13d', 'C']].filter(x => x[0] != null).forEach(([t, col, lb], _, arr) => {
       // étiquettes qui se touchent (ex. K et B1 au même endroit) : on les décale vers le bas pour toutes les voir
       const x = Math.round(t / d.duration * W), w = H * 0.08 * (lb.length + 1);
-      d._lbl = d._lbl || []; if (lb === 'K') d._lbl = [];
+      d._lbl = d._lbl || []; if (lb === 'S1') d._lbl = [];
       let row = 0; while (d._lbl.some(q => q.row === row && x < q.x + q.w + 2 && q.x < x + w + 2)) row++;
       d._lbl.push({x, w, row}); const y = H * (0.2 + row * 0.2);
       o.fillStyle = col; o.fillRect(x, 0, 2 * u, H);
@@ -5182,7 +5212,7 @@ function drawOver(d){
     if (isFinite(xc)){ g.fillStyle = '#ffb13d'; g.fillRect(Math.round(xc - u), 0, 2 * u, H);
       const cx = Math.min(xc, W - H * 0.16); g.fillRect(cx, H * 0.6, H * 0.16, H * 0.18); g.fillStyle = '#031216'; g.fillText('C', cx + H * 0.03, H * 0.61); }
     if (isFinite(xk)){ g.fillStyle = '#ff4fd8'; g.fillRect(Math.round(xk - u), 0, 2 * u, H);
-      const kx = Math.min(xk, W - bw); g.fillRect(kx, H * 0.8, bw, H * 0.18); g.fillStyle = '#031216'; g.fillText('K2', kx + H * 0.02, H * 0.81); }
+      const kx = Math.min(xk, W - bw); g.fillRect(kx, H * 0.8, bw, H * 0.18); g.fillStyle = '#031216'; g.fillText('S2', kx + H * 0.02, H * 0.81); }
   }
   const px = d.duration ? d.pos() / d.duration * W : 0;
   g.fillStyle = 'rgba(5,10,16,.45)'; g.fillRect(0, 0, px, H);
@@ -5237,7 +5267,7 @@ function updateLcd(){
   const cur = Object.values(decks).find(d => d.playing && d.t0 <= ctx.currentTime);
   if (plan){
     const now = ctx.currentTime, id = `${plan.o.id}→${plan.n.id}`, beat = plan.o.beatLen / plan.o.rate;
-    if (!plan.scheduled || now < plan.T0){ a = `MIX ${id} : ${plan.n.id} DÉMARRE DANS ${fmt(planStartReal(plan) - now)}`; b = plan.useB2 ? (plan.why ? `Chargé tard : ${plan.n.id} part ${plan.Lp} temps avant B1 → B1 sur B2` : `K de ${plan.n.id} sur K2 de ${plan.o.id} (${plan.Lp} temps) → B1 sur B2`) : plan.why ? `${plan.why} : départ sur un bloc de 32` : `Départ sur le temps 1 d'un bloc de 32 · swap ${plan.Lp ? 'après ' + plan.Lp + ' temps' : 'direct'}`; if (plan.prof && plan.prof !== 'hard') b = `${PROFILS[plan.prof].n.toUpperCase()} · ${plan.cutMix || plan.prof === 'dub' ? plan.why : b}`; }
+    if (!plan.scheduled || now < plan.T0){ a = `MIX ${id} : ${plan.n.id} DÉMARRE DANS ${fmt(planStartReal(plan) - now)}`; b = plan.useB2 ? (plan.why ? `Chargé tard : ${plan.n.id} part ${plan.Lp} temps avant B1 → B1 sur B2` : `S1 de ${plan.n.id} sur S2 de ${plan.o.id} (${plan.Lp} temps) → B1 sur B2`) : plan.why ? `${plan.why} : départ sur un bloc de 32` : `Départ sur le temps 1 d'un bloc de 32 · swap ${plan.Lp ? 'après ' + plan.Lp + ' temps' : 'direct'}`; if (plan.prof && plan.prof !== 'hard') b = `${PROFILS[plan.prof].n.toUpperCase()} · ${plan.cutMix || plan.prof === 'dub' ? plan.why : b}`; }
     else if (plan.rewind){ a = now < plan.T0 + 1.6 ? `⟲ REWIND ${plan.o.id}` : `${plan.n.id} DROP · B1 DANS ${Math.max(0, Math.ceil((plan.tDrop - now) / (plan.n.beatLen / plan.n.rate)))} T`; b = plan.why; }
     else if (now < plan.tDrop){ a = `${plan.n.id} ENTRE · SWAP DANS ${Math.ceil((plan.tDrop - now) / beat)} T`; b = `${plan.cfx || 'CFX'} · basses ${plan.n.id} coupées`; }
     else if (now < plan.tDrop + 4 * beat){ a = `BASS SWAP → ${plan.n.id}`; b = `Basses ${plan.o.id} coupées net`; }

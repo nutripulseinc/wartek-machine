@@ -143,6 +143,24 @@ html body.pro[data-skin="psy"] .brandbar .logo .wlogo{content:url("assets/632aae
 html body.pro[data-skin="psy"] .brandbar .logo .w2{display:none!important}   /* le logo psy contient déjà MACHINE */
 html body.pro[data-skin="apo"] .brandbar .logo .wlogo{filter:hue-rotate(250deg) saturate(1.6) brightness(1.1) drop-shadow(0 0 5px #39ff14) drop-shadow(0 0 12px rgba(57,255,20,.5))!important}
 html body.pro[data-skin="apo"] .brandbar .logo .w2{font-family:"WK Elite","Courier New",monospace!important;color:#ff3a2a!important;text-shadow:0 0 6px #ff2a1a!important;font-size:12px!important}
+/* JEUX DE LUMIÈRE DES LOGOS (PC) */
+@keyframes proNeonSoft{0%,17%,23%,61%,65%,100%{opacity:.92}20%{opacity:.6}21%{opacity:.85}63%{opacity:.72}}
+@keyframes proApoBroken{0%,100%{opacity:1}6%{opacity:1}6.5%{opacity:.15}7%{opacity:.9}7.6%{opacity:.25}8.2%{opacity:1}31%{opacity:1}31.4%{opacity:.5}31.8%{opacity:1}
+ 52%{opacity:1}52.3%{opacity:.08}55%{opacity:.08}55.4%{opacity:.7}55.8%{opacity:.2}56.4%{opacity:1}78%{opacity:1}78.3%{opacity:.6}78.6%{opacity:1}}
+@keyframes proApoMachine{0%,100%{opacity:1}12%{opacity:1}12.4%{opacity:.1}13%{opacity:.85}13.4%{opacity:.1}24%{opacity:.1}24.5%{opacity:.6}25%{opacity:.15}25.6%{opacity:1}
+ 66%{opacity:1}66.3%{opacity:.35}66.7%{opacity:1}88%{opacity:1}88.3%{opacity:.2}88.9%{opacity:1}}
+@keyframes proY90{0%,100%{opacity:.82;transform:scale(1)}48%{opacity:1;transform:scale(1.015)}49%{opacity:.7}50%{opacity:1}}
+@keyframes proPsy{0%,100%{opacity:.85;transform:scale(1) rotate(0)}25%{transform:scale(1.025) rotate(-.6deg)}50%{opacity:1;transform:scale(1.01) rotate(0)}75%{transform:scale(1.025) rotate(.6deg)}}
+html body.pro .brandbar .logo .wlogo{filter:drop-shadow(0 0 3px rgba(32,230,232,.35))!important;animation:proNeonSoft 7s infinite steps(1,end)!important}
+html body.pro .brandbar .logo .w2{text-shadow:0 0 4px rgba(255,79,216,.55)!important;color:#e6dcf2!important}
+html body.pro[data-skin="apo"] .brandbar .logo .wlogo{animation:proApoBroken 6.5s infinite steps(1,end)!important}
+html body.pro[data-skin="apo"] .brandbar .logo .w2{animation:proApoMachine 8.3s infinite steps(1,end)!important;color:#ff3a2a!important;text-shadow:0 0 6px #ff2a1a!important}
+html body.pro[data-skin="y90"] .brandbar .logo .wlogo{animation:proY90 3.6s ease-in-out infinite!important}
+html body.pro[data-skin="y90"] .brandbar .logo .w2{animation:proY90 3.6s ease-in-out infinite!important;text-shadow:0 0 6px #ff4fd8,0 0 10px #3ad7ff!important}
+html body.pro[data-skin="horror"] .brandbar .logo .wlogo{animation:horBulb 20s infinite!important}
+html body.pro[data-skin="horror"] .brandbar .logo .w2{animation:proApoMachine 9.7s infinite steps(1,end)!important;color:#c9b8b0!important;text-shadow:0 0 6px #d42020!important}
+html body.pro[data-skin="psy"] .brandbar .logo .wlogo{animation:proPsy 6s ease-in-out infinite!important}
+@media (prefers-reduced-motion:reduce){html body.pro .brandbar .logo .wlogo,html body.pro .brandbar .logo .w2{animation:none!important}}
 body.pro .skinbtn{height:36px!important}
 .wavestrip{grid-column:1/-1;position:relative;background:#030708;border:1px solid #1f2a2c;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
 .wavestrip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -192,7 +210,7 @@ body.pro .pv{color:#8fb}
 body.pro .loadgrid{border-bottom-color:#232c2f}
 body.pro .sec{border-color:#252e31}
 body.pro .fxmacro,body.pro .fxbeat,body.pro .fxmode{display:grid!important}
-body.pro .fxsec{grid-template-rows:24px 112px 14px 36px 26px minmax(0,1fr) 30px 92px!important;gap:6px!important;align-items:center}
+body.pro .fxsec{grid-template-rows:24px 112px 14px 36px 26px minmax(0,1fr) 30px 108px!important;gap:6px!important;align-items:center}
 /* la colonne effets ne peut JAMAIS s'élargir (police plus large sur certains PC → tout débordait sous la table de mixage) */
 body.pro .fxsec{grid-template-columns:minmax(0,1fr)!important;overflow:hidden;min-width:0}
 body.pro .fxsec > *{min-width:0;max-width:100%}
@@ -203,6 +221,8 @@ body.pro .fxbeat{grid-auto-columns:minmax(0,1fr)!important}
 body.pro .fxmacro{grid-template-columns:42px minmax(0,1fr)!important}
 body.pro .fxmode{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important}
 body.pro .fxsec .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+body.pro .fxsec .two{margin-top:0;padding-bottom:6px}
+body.pro .fxsec .two .kwrap{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end!important;gap:4px!important;height:100%}
 body.pro .fxsec .sechead{white-space:nowrap;overflow:hidden;font-size:12px!important;letter-spacing:.12em}
 /* même garde-fou pour la partie platine */
 body.pro .mainsec > *,body.pro .loadgrid > *,body.pro .prorow > *{min-width:0}
@@ -1329,7 +1349,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 203</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 204</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>

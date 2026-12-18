@@ -1192,7 +1192,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 194</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 195</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2210,9 +2210,12 @@ class Deck {
   unload(){ this.pause(); this.hq = null; this.item = null; this.buffer = null; this.peaks = null; this.bpm = 0; this.offset = 0; this.rate = 1; }
   playAt(when, off){
     if (!this.buffer) return;
-    when = Math.max(when, ctx.currentTime + LEAD());   // jamais « dans le passé » : sinon le son part en retard sans qu'on le sache
+    // Jamais « dans le passé ». v195 : si on doit partir plus tard que demandé (téléphone occupé, horloge audio par gros
+    // blocs), on part d'autant PLUS LOIN dans le son → la platine reste calée sur l'autre (avant : elle partait en retard
+    // de 8 à 30 ms et la console croyait qu'elle était à l'heure → petit décalage sur tout le mix).
+    const w0 = when; when = Math.max(when, ctx.currentTime + LEAD());
     this.pause();
-    this.offset = clamp(off, 0, this.duration - 0.05);
+    this.offset = clamp(off + (when - w0) * this.rate, 0, this.duration - 0.05);
     const hq = this.hqFor(this.rate), k = hq ? hq.k : 1, g = ctx.createGain();
     const s = ctx.createBufferSource(); s.buffer = hq ? hq.buf : this.buffer; s._k = k; s._g = g; s.playbackRate.value = this.rate / k; s.connect(g); g.connect(this.input);
     s.onended = () => { if (this.src === s){ this.offset = this.duration; this.playing = false; this.src = null; onTrackEnd(this); } };
@@ -3592,7 +3595,7 @@ function startRapFx(dt){
   // B monte en fondu (volume + filtre qui s'ouvre) au lieu d'arriver d'un coup
   n.input.gain.cancelScheduledValues(0); n.input.gain.setValueAtTime(0, tB - 0.006); n.input.gain.linearRampToValueAtTime(1, tB + fadeIn);
   if (fadeIn > 0.1){ schedule(n, 'filt', -30, tB - 0.01, 0.01); for (let i = 1; i <= 4; i++) schedule(n, 'filt', Math.round(-30 * (1 - i / 4)), tB + fadeIn * i / 4, 0.1); }
-  n.playAt(tB - 0.006, Math.max(0, R.bStart - 0.006)); n.t0 = tB - 0.006;
+  n.playAt(tB - 0.006, Math.max(0, R.bStart - 0.006));
   if (fx !== 'passe') schedule(null, 'xf', 50, tB - 0.05, 0.03);
   plan.tDrop = tB; plan.tFade = T0; plan.tEnd = Math.max(tB + fadeIn, T0 + ({passe: 9, filter: 8, scratch: 9}[fx] || 4) * beat) + 2 * beat;   // + 2 temps : l'écho finit de s'éteindre
   plan.sortie = `Rap · ${RAPFX[fx]}${extra ? ' (' + extra + ')' : ''} : ${o.id} ${loop ? (R.voc && R.voc.free ? 'bouclé sur sa dernière mesure sans paroles' : 'bouclé sur sa dernière mesure') : 'sur la fin de sa phrase'}, ${n.id} sur son 1er temps · volume ${n.id} ${(20 * Math.log10(R.match)).toFixed(1)} dB`;
@@ -3621,7 +3624,7 @@ function startRewind(dt, forced){
   [['lo', 0], ['mid', 0], ['hi', 0], ['filt', 0], ['vol', 100]].forEach(([k, v]) => { paramAt(n, k, v, now, 0.01); n.ctl[k].set(v, false); });
   n.item.mixTrim = R.match; n.trimG.gain.setTargetAtTime((n.item.gainTrim ?? 1) * R.match, now, 0.02);
   n.input.gain.cancelScheduledValues(0); n.input.gain.setValueAtTime(0, tB - 0.006); n.input.gain.linearRampToValueAtTime(1, tB);
-  n.playAt(tB - 0.006, Math.max(0, R.bStart - 0.006)); n.t0 = tB - 0.006;
+  n.playAt(tB - 0.006, Math.max(0, R.bStart - 0.006));
   schedule(null, 'xf', n.id === 'A' ? 0 : 100, tB, 0.02);
   // Habillage DJ : la fin du rewind part en écho, sirène pendant la relance, B monte au filtre sur ses temps d'avant B1 → paf, B1 à fond
   schedule(o, 'fx', {name: 'echo', amt: 0.6, rate: 0.5, fb: 0.45}, T0 + RW * 0.6, 0.05);
@@ -3676,7 +3679,6 @@ function startTransition(dt){
   n.input.gain.cancelScheduledValues(0); n.input.gain.setValueAtTime(0, T0 - preroll / plan.rate);
   n.input.gain.linearRampToValueAtTime(1, T0 - preroll / plan.rate + 0.006);
   n.playAt(T0 - preroll / plan.rate, plan.bStart + late0 - preroll);
-  n.t0 = T0 - preroll / plan.rate;
   schedule(null, 'xf', 50, T0, 0.05);
   // Montée douce, temps par temps, qui SUIT LA DYNAMIQUE de A : si A est doux (break, montée), B entre plus bas
   // et monte en même temps que A ; quand A est plein, B monte normalement. B est toujours à fond au swap.
@@ -3840,7 +3842,7 @@ function settleTempo(d){
   const tick = () => { if (!d.playing || (plan && plan.scheduled)){ return; } if (d.nudging){ setTimeout(tick, 300); return; } k++; d.setRate(r0 + (1 - r0) * k / steps); if (k < steps) setTimeout(tick, d.beatLen / d.rate * 1000); };
   setTimeout(tick, 1000);
 }
-const DIAG = [];
+const DIAG = (() => { try { return JSON.parse(localStorage.getItem('wm-diag') || '[]'); } catch(e){ return []; } })();   // gardés même après fermeture
 function diagTrack(d){ const t = d.item; if (!t) return null; const st = t.struct || {};
   let e = []; try { e = barEnergy(t); } catch(_){}
   const mx = Math.max(1e-9, ...e), around = b => b == null ? null : e.slice(Math.max(0, b - 4), b + 4).map(v => Math.round(100 * v / mx)).join(' ');
@@ -3849,7 +3851,10 @@ function diagTrack(d){ const t = d.item; if (!t) return null; const st = t.struc
 function diagPlan(p){
   DIAG.push({quand: new Date().toLocaleTimeString(), sort: diagTrack(p.o), entre: diagTrack(p.n), vitesse: +p.rate.toFixed(5), K_B1_temps: p.Lp, K2_s: +p.oldStart.toFixed(3), B1_sur_B2: p.useB2, raison: p.why || '',
     profil: p.profTxt || null, grille_locale: p.local || null, calage_basses_ms: p.snap || null, coupures: p.cuts || null, tonalite: [p.o && p.o.toneFix, p.n && p.n.toneFix], calage_fin_touches: p.fineLog || [], oreille_ms: p.earLog || [], oreille_temps: p.earBeat || [], corrections: p.earFix || 0, tempo_oreille_pct: p.rateFix ? +(p.rateFix * 100).toFixed(3) : 0, entree: p.entree || '', basse_faible: p.weakTxt || null, volume_adapte: p.matchTxt || null, egaliseur: p.eq ? p.eq.txt : null, basse_A_gardee_temps: p.keepLo ? p.keepLo * 4 : 0, depart: p.why || null, trick: p.trickTxt || 'aucun', coupe_C_temps_apres_swap: Math.round(p.cutBars * 4 * 100) / 100, sortie: p.sortie || '', latence: {base: ctx.baseLatency, sortie: ctx.outputLatency, lead: LEAD(), sr: ctx.sampleRate}});
-  if (DIAG.length > 6) DIAG.shift();
+  while (DIAG.length > 20) DIAG.shift();
+  try { localStorage.setItem('wm-diag', JSON.stringify(DIAG)); } catch(e){ try { DIAG.splice(0, DIAG.length - 8); localStorage.setItem('wm-diag', JSON.stringify(DIAG)); } catch(_){} }
+  try { const ear = (p.earLog || []).filter(v => typeof v === 'number'), last = ear.slice(-4);
+    window.__wmJournal && window.__wmJournal(`MIX ${p.o.id}→${p.n.id} « ${(p.o.item || {}).name || '?'} » → « ${(p.n.item || {}).name || '?'} » · vitesse ${p.rate.toFixed(4)} · calage basses ${p.snap && p.snap.B1_entre_ms != null ? 'au kick' : 'grille'} · oreille ${last.length ? last.join('/') + ' ms' : '—'} · corrections ${p.earFix || 0}${p.rateFix ? ' · tempo ' + (p.rateFix * 100).toFixed(2) + ' %' : ''}`); } catch(e){}
 }
 function finishTransition(){
   if (plan) diagPlan(plan);

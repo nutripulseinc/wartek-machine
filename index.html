@@ -194,7 +194,22 @@ body.pro .skinbtn{height:36px!important}
 .wavestrip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wsctl{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:3px;z-index:2;opacity:.55;transition:opacity .15s}.wavestrip:hover .wsctl{opacity:1}
 .wsctl button.on{background:linear-gradient(90deg,#ff2a3c,#28ff6e,#3c78ff);color:#000;border-color:#000}
-#ws-rgb{width:34px!important;font-size:9px!important}
+#ws-rgb,#ws-midi{width:34px!important;font-size:9px!important}
+#ws-midi.on{background:#ffb13d;color:#140c00}
+#midi .dpanel{width:min(620px,94vw)}
+#midi .mst{font:500 13px/1.4 system-ui;color:#cfe;padding:6px 2px 10px}
+#midi .mst b{color:#3dffb0}
+#midi ul{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;border:1px solid #1d2629;border-radius:8px}
+#midi li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid #141b1d;font:500 13px/1.2 system-ui;color:#dfe}
+#midi li code{font:600 11px/1 ui-monospace,monospace;color:#ffb13d;min-width:92px}
+#midi li span{flex:1}
+#midi li button{width:26px;height:24px;border-radius:5px;border:1px solid #273134;background:#141a1c;color:#f66;cursor:pointer}
+#midi .mrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#midibar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9998;background:#1a1206;border:2px solid #ffb13d;border-radius:10px;padding:8px 14px;font:600 13px/1.3 system-ui;color:#ffe2b0;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#midibar button{border:0;border-radius:6px;padding:6px 10px;background:#ffb13d;color:#140c00;font-weight:800;cursor:pointer}
+body.midilearn .stage [role="slider"],body.midilearn .stage button{outline:1px dashed rgba(255,177,61,.55);outline-offset:1px}
+body.midilearn .mlsel{outline:3px solid #ffb13d!important;outline-offset:2px;box-shadow:0 0 16px #ffb13d!important}
+.mlmapped{position:relative}
 .wsctl button{width:24px;height:14px;font-size:11px!important;border-radius:4px;border:1px solid #2b3a3d;background:#0d1618;color:#9fe;font:700 13px/1 system-ui;cursor:pointer;padding:0}
 body.pro .mainsec{grid-template-rows:26px minmax(0,1fr) auto 70px!important}
 body.pro .loadgrid,body.pro .stage.tall .loadgrid{grid-template-columns:minmax(0,1fr) 86px 100px 50px!important;gap:8px!important;grid-template-rows:minmax(70px,.9fr) minmax(150px,1.3fr) minmax(64px,.8fr)!important;grid-template-areas:"scr q q pf" "scr s p pf" "ov ov ov ov"!important;padding-bottom:8px}
@@ -1233,7 +1248,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
   </header>
   <section class="wavestrip pro-only" id="wavestrip" aria-label="Formes d'onde des deux platines">
     <canvas id="ws-cv"></canvas>
-    <div class="wsctl"><button id="ws-zm" title="Dézoomer">−</button><button id="ws-zp" title="Zoomer">+</button><button id="ws-rgb" title="Couleurs par fréquence (rouge = graves, vert = médiums, bleu = aigus) / couleurs du thème">RGB</button><button id="ws-help" title="Raccourcis clavier">⌨</button></div>
+    <div class="wsctl"><button id="ws-zm" title="Dézoomer">−</button><button id="ws-zp" title="Zoomer">+</button><button id="ws-rgb" title="Couleurs par fréquence (rouge = graves, vert = médiums, bleu = aigus) / couleurs du thème">RGB</button><button id="ws-midi" title="Contrôleur MIDI : brancher et assigner les boutons (MIDI learn)">MIDI</button><button id="ws-help" title="Raccourcis clavier">⌨</button></div>
   </section>
   <section class="panel" id="deckA" style="--deck:var(--a)" aria-label="Platine A"></section>
 
@@ -1285,6 +1300,15 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
       </div>
       <div class="lp-hint">Clique un en-tête pour trier · glisse un son sur une platine pour le charger · <b>A</b> / <b>B</b> pour charger directement · les tonalités compatibles avec la platine qui joue sont en violet</div>
       <div class="lp-wrap"><table id="lp-t"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="drawer" id="midi" hidden>
+    <div class="dpanel" role="dialog" aria-label="Contrôleur MIDI">
+      <div class="dhead"><h2>Contrôleur MIDI</h2><button class="dbtn" data-close>Fermer</button></div>
+      <div class="mst" id="midi-st">Branche ton contrôleur en USB, puis touche « Connecter ».</div>
+      <ul id="midi-list"></ul>
+      <div class="mrow"><button class="dbtn" id="midi-con">Connecter</button><button class="dbtn" id="midi-learn">Apprendre (MIDI learn)</button><button class="dbtn" id="midi-clear">Tout effacer</button></div>
     </div>
   </div>
 
@@ -1425,7 +1449,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 207</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 208</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3217,6 +3241,79 @@ addEventListener('keydown', e => {
   if (act){ e.preventDefault(); act(); proUi(); }
 });
 const KEYPAD = {};
+// ===================== CONTRÔLEUR MIDI (MIDI learn) =====================
+// Clique un bouton / potard / fader de la console, puis bouge la commande du contrôleur : c'est assigné.
+const MIDI = {acc: null, map: (() => { try { return JSON.parse(localStorage.getItem('wm-midi')) || {}; } catch(_){ return {}; } })(), learn: false, sel: null, last: null};
+const midiSave = () => { try { localStorage.setItem('wm-midi', JSON.stringify(MIDI.map)); } catch(_){} };
+const PTR_SEL = '[data-hot],[data-pm],[data-loop],[data-pmode]';
+function midiTargetOf(el){
+  const ctl = (Ctl.all || []).find(c => c.el === el || c.el.contains(el)); if (ctl){ const i = Ctl.all.indexOf(ctl); return {kind: 'ctl', key: ctl.label ? 'l:' + ctl.label : 'i:' + i, name: ctl.label || 'Potard ' + i}; }
+  const b = el.closest('button'); if (!b || !b.closest('.stage')) return null;
+  const row = b.closest('[data-d]'), dk = row ? row.dataset.d : (b.id && /^[AB]-/.test(b.id) ? b.id[0] : '');
+  if (row && (b.dataset.hot != null || b.dataset.pm != null)) return {kind: 'pad', key: `${dk}:${b.dataset.hot ?? b.dataset.pm}`, name: `Pad ${+(b.dataset.hot ?? b.dataset.pm) + 1} platine ${dk} (mode en cours)`};
+  const txt = (b.getAttribute('aria-label') || b.title || b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  let sel = b.id ? '#' + CSS.escape(b.id) : null;
+  if (!sel && row){ for (const a of ['loop', 'pro', 'pmode']) if (b.dataset[a] != null){ sel = `.prorow[data-d="${dk}"] [data-${a}${a === 'pmode' ? '' : `="${b.dataset[a]}"`}]`; break; } }
+  if (!sel){ const path = []; let e = b; while (e && e !== document.body && !e.id){ path.unshift(`${e.tagName.toLowerCase()}:nth-child(${[...e.parentNode.children].indexOf(e) + 1})`); e = e.parentNode; } if (e && e.id) path.unshift('#' + CSS.escape(e.id)); sel = path.join(' > '); }
+  return {kind: 'btn', key: sel, name: `${txt || 'Bouton'}${dk ? ' (' + dk + ')' : ''}`};
+}
+function midiEl(tg){
+  if (tg.kind === 'ctl'){ const c = tg.key.startsWith('l:') ? Ctl.all.find(x => x.label === tg.key.slice(2)) : Ctl.all[+tg.key.slice(2)]; return c; }
+  if (tg.kind === 'pad'){ const [dk, i] = tg.key.split(':'); return document.querySelector(`.prorow[data-d="${dk}"] [data-hot="${i}"],.prorow[data-d="${dk}"] [data-pm="${i}"]`); }
+  return document.querySelector(tg.key);
+}
+function midiPress(el, down){
+  if (!el) return;
+  if (el.matches(PTR_SEL)){ if (down){ const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 0, clientX: r.x + 2, clientY: r.y + 2})); } else dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); return; }
+  if (down) el.click();
+}
+function midiMsg(ev){
+  const [st, d1, d2 = 0] = ev.data, ty = st & 0xf0, ch = (st & 0x0f) + 1; if (ty !== 0x90 && ty !== 0x80 && ty !== 0xb0) return;
+  const id = `${ty === 0xb0 ? 'CC' : 'NOTE'} ${ch}·${d1}`, on = ty === 0x90 ? d2 > 0 : ty === 0xb0 ? d2 >= 64 : false;
+  MIDI.last = id; const ms = $('midi-st'); if (ms && !$('midi').hidden) midiStatus();
+  if (MIDI.learn){ if (!MIDI.sel) { midiBar(`Reçu ${id} — clique d'abord l'élément de la console à assigner.`); return; }
+    if (ty === 0x80 || (ty === 0x90 && d2 === 0)) return;
+    MIDI.map[id] = {...MIDI.sel, cc: ty === 0xb0}; midiSave(); document.querySelectorAll('.mlsel').forEach(x => x.classList.remove('mlsel'));
+    midiBar(`✓ ${id} → ${MIDI.sel.name}. Clique l'élément suivant, ou Terminer.`); MIDI.sel = null; return; }
+  const m = MIDI.map[id]; if (!m) return;
+  const el = midiEl(m);
+  if (m.kind === 'ctl'){ const c = el; if (!c) return;
+    if (ty === 0xb0){ if (m.rel){ const step = (d2 > 64 ? d2 - 128 : d2) * (c.max - c.min) / 200; c.set(c.value + step); } else c.set(c.min + d2 / 127 * (c.max - c.min)); if (c.onGrab) c.onGrab(); }
+    else if (on) c.set(c.value > (c.min + c.max) / 2 ? c.min : c.max);
+    return; }
+  if (ty === 0xb0){ if (on !== !!MIDI['_s' + id]){ MIDI['_s' + id] = on; midiPress(el, on); } return; }
+  midiPress(el, on);
+}
+function midiHook(){ if (!MIDI.acc) return; for (const inp of MIDI.acc.inputs.values()) inp.onmidimessage = midiMsg; }
+async function midiConnect(quiet){
+  if (!navigator.requestMIDIAccess){ if (!quiet) toast('Ce navigateur ne gère pas le MIDI : utilise Chrome ou Edge sur l\'ordi.', 3500); return false; }
+  try { MIDI.acc = await navigator.requestMIDIAccess(); MIDI.acc.onstatechange = () => { midiHook(); midiStatus(); }; midiHook(); midiStatus(); return true; }
+  catch(e){ if (!quiet) toast('Accès MIDI refusé : autorise-le dans Chrome (icône à gauche de l\'adresse).', 4000); return false; }
+}
+function midiStatus(){
+  const ins = MIDI.acc ? [...MIDI.acc.inputs.values()].filter(i => i.state === 'connected') : [];
+  $('midi-st').innerHTML = !MIDI.acc ? 'Branche ton contrôleur en USB, puis touche « Connecter ».' : ins.length ? `Connecté : <b>${ins.map(i => esc(i.name || 'contrôleur')).join(', ')}</b>${MIDI.last ? ` · dernier signal : ${MIDI.last}` : ''}` : 'Aucun contrôleur détecté : branche-le (USB), il apparaît tout seul.';
+  $('ws-midi').classList.toggle('on', ins.length > 0);
+  const ks = Object.keys(MIDI.map);
+  $('midi-list').innerHTML = ks.length ? ks.map(k => `<li><code>${esc(k)}</code><span>${esc(MIDI.map[k].name)}</span>${MIDI.map[k].kind === 'ctl' && MIDI.map[k].cc ? `<label title="Encodeur sans fin (valeurs relatives)" style="font-size:11px;color:#9ab"><input type="checkbox" data-rel="${esc(k)}" ${MIDI.map[k].rel ? 'checked' : ''}> sans fin</label>` : ''}<button data-mdel="${esc(k)}" title="Supprimer">✕</button></li>`).join('')
+    : '<li><span>Aucune commande assignée. Touche « Apprendre », clique un élément de la console, puis bouge la commande du contrôleur.</span></li>';
+}
+function midiBar(msg){ let b = $('midibar'); if (!b){ b = document.createElement('div'); b.id = 'midibar'; document.body.appendChild(b); }
+  b.innerHTML = `<span>🎛 MIDI LEARN — ${esc(msg)}</span><button>Terminer</button>`; b.querySelector('button').onclick = midiLearnOff; }
+function midiLearnOff(){ MIDI.learn = false; MIDI.sel = null; document.body.classList.remove('midilearn'); document.querySelectorAll('.mlsel').forEach(x => x.classList.remove('mlsel')); const b = $('midibar'); if (b) b.remove(); $('midi').hidden = false; midiStatus(); }
+$('ws-midi').addEventListener('click', () => { $('midi').hidden = false; midiStatus(); if (!MIDI.acc) midiConnect(true); });
+$('midi-con').addEventListener('click', () => midiConnect(false));
+$('midi-clear').addEventListener('click', () => { MIDI.map = {}; midiSave(); midiStatus(); });
+$('midi-learn').addEventListener('click', async () => { if (!MIDI.acc && !(await midiConnect(false))) return;
+  MIDI.learn = true; MIDI.sel = null; $('midi').hidden = true; document.body.classList.add('midilearn'); midiBar('clique un bouton, un potard ou un fader de la console, puis bouge la commande du contrôleur.'); });
+$('midi-list').addEventListener('click', e => { const d = e.target.closest('[data-mdel]'); if (d){ delete MIDI.map[d.dataset.mdel]; midiSave(); midiStatus(); } });
+$('midi-list').addEventListener('change', e => { const r = e.target.closest('[data-rel]'); if (r){ MIDI.map[r.dataset.rel].rel = r.checked; midiSave(); } });
+addEventListener('pointerdown', e => { if (!MIDI.learn || e.target.closest('#midibar')) return; const tg = midiTargetOf(e.target); if (!tg) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); document.querySelectorAll('.mlsel').forEach(x => x.classList.remove('mlsel'));
+  (e.target.closest('[role="slider"]') || e.target.closest('button')).classList.add('mlsel'); MIDI.sel = tg; midiBar(`« ${tg.name} » choisi : bouge maintenant la commande du contrôleur.`); }, true);
+addEventListener('click', e => { if (MIDI.learn && !e.target.closest('#midibar') && midiTargetOf(e.target)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } }, true);
+// commandes déjà assignées : on se reconnecte tout seul au premier geste
+if (Object.keys(MIDI.map).length) addEventListener('pointerdown', () => { if (!MIDI.acc) midiConnect(true); }, {once: true});
 document.addEventListener('click', e => { const b = e.target.closest('.keyb'); if (!b) return; const d = decks[b.id[0]]; if (!d) return;
   d.keyLock = !d.keyLock; try { localStorage.setItem('wm-kl-' + d.id, d.keyLock ? '1' : '0'); } catch(_){} d._hqR = null;
   if (!d.keyLock && d.playing && d.src && d.src._kl && !d.loop && !d.perfBusy){ d.hq = null; d.hqSwap(null); } proUi();

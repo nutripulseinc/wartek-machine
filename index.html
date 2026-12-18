@@ -1180,6 +1180,9 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
           <h3>Améliorer l'analyse auto</h3>
           <p style="margin:0 0 10px;opacity:.8;font-size:15px">Crée un petit fichier avec, pour chaque son vérifié ✓ dans l'éditeur : l'empreinte du son (énergie des basses, médiums, aigus toutes les 10 ms), ce que l'analyse auto trouve, et TON réglage (S1, B1, B2, C, F, BPM). Pas l'audio : léger. Envoie-le à Claude pour régler les règles sur tous les sons d'un coup.</p>
           <button class="dbtn" id="exp-corr" style="width:100%">📤 Exporter mes corrections</button>
+          <p style="margin:12px 0 8px;opacity:.8;font-size:15px">Un ami a les mêmes sons ? Il importe ton fichier d'export : chaque son reconnu par son nom reçoit ton style, tes repères (S1, B1, B2, C, F, BPM, grille) et passe en ✓.</p>
+          <button class="dbtn" id="imp-corr" style="width:100%">📥 Importer des réglages</button>
+          <input type="file" id="imp-file" accept=".gz,.json,application/json,application/gzip" hidden>
         </div>
         <div class="sgroup">
           <h3>Sortie casque</h3>
@@ -1192,7 +1195,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 195</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 196</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1509,7 +1512,7 @@ let storeWarned = false; const saveErr = {n: 0, last: null};
 // Demande au téléphone de ne jamais effacer la bibliothèque tout seul (sinon Chrome peut la vider s'il manque de place)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e){}
 async function saveTrack(t){
-  try { await idb('tracks', 'readwrite', st => st.put({id: t.id, name: t.name, blob: t.file, markers: t.markers || null, style: t.style || null, styleSrc: t.styleSrc || null, fav: !!t.fav, pl: t.pl || null, genreTried: !!t.genreTried, ana: t.ana || null, plays: t.plays || null})); }
+  try { await idb('tracks', 'readwrite', st => st.put({id: t.id, name: t.name, blob: t.file, markers: t.markers || null, style: t.style || null, styleSrc: t.styleSrc || null, genreHint: t.genreHint || null, fav: !!t.fav, pl: t.pl || null, genreTried: !!t.genreTried, ana: t.ana || null, plays: t.plays || null})); }
   catch(e){ saveErr.n++; saveErr.last = (e && (e.name || e.message)) || '?'; if (!storeWarned){ storeWarned = true; toast(`Enregistrement impossible (${saveErr.last}) : les réglages de ce son risquent de ne pas être gardés.`, 6000); } }
 }
 // Marqueurs posés à la main, à l'endroit où joue la platine (calés sur le temps ou la mesure)
@@ -4725,7 +4728,12 @@ function bpmOf(t){ return (t && (t.bpm || (t.markers && t.markers.bpm) || (t.ana
 const bpmTxt = t => { const b = bpmOf(t); return b ? b.toFixed(1) + ' BPM' : '— BPM'; };
 function guessStyle(t){ const b = bpmOf(t); if (!b) return null;
   return b >= 215 ? 'Speedcore' : b >= 186 ? 'Uptempo' : b >= 166 ? 'Hardcore' : b >= 145 && b <= 165 ? 'Hardstyle' : b >= 118 && b <= 132 ? 'House' : b >= 70 && b <= 105 ? 'Rap' : null; }
-function styleOf(t){ if (t.style) return {n: t.style, sure: true}; const g = guessStyle(t); return g ? {n: g, sure: false} : null; }
+// Tag « Hard Dance / Hardcore » (Beatport met ÇA sur tout le hardstyle !) ou tag qui cite plusieurs styles hard :
+// le tag dit seulement « musique hard », c'est le BPM qui tranche : < 166 Hardstyle, 166-199 Hardcore, 200-214 Uptempo, 215+ Speedcore.
+const hardByBpm = b => b >= 215 ? 'Speedcore' : b >= 200 ? 'Uptempo' : b >= 166 ? 'Hardcore' : b >= 135 ? 'Hardstyle' : null;
+function styleOf(t){ if (t.style) return {n: t.style, sure: true};
+  if (t.genreHint === 'hard'){ const b = bpmOf(t), n = b && hardByBpm(b); if (n) return {n, sure: true}; }
+  const g = guessStyle(t); return g ? {n: g, sure: false} : null; }
 const inFilter = t => { if (!STY.filter) return true; if (STY.filter === '★') return !!t.fav; if (STY.filter === '▶') return !!t.pl; const s = styleOf(t); return !!s && s.n === STY.filter; };
 const styDot = t => { const s = styleOf(t); return s && s.sure ? `<span class="sdot" style="--sc:${styCol(s.n)}" title="${esc(s.n)}"></span>` : ''; };
 const styBadge = (t, i) => { const s = styleOf(t);
@@ -4740,6 +4748,7 @@ function renderSbar(id){
     + (id === 'dl-sbar' ? `<button class="chip" data-chipadd="1" style="--sc:#888">＋ Bac</button>` : ''); }
 function setStyle(list, n){ list.forEach(t => { t.style = n || null; t.styleSrc = 'main'; saveTrack(t); }); Object.values(decks).forEach(d => list.includes(d.item) && applyKit(d)); }   // choisi à la main : jamais touché par les scans
 // Style lu dans le fichier (tag « genre » des MP3 / M4A / FLAC), une seule fois par son
+const genreHard = g => { const h = [/hardstyle/i, /hardcore|gabber|frenchcore|terror/i, /uptempo/i, /rawstyle/i, /speedcore/i].filter(re => re.test(g)).length; return /hard ?dance/i.test(g) || h >= 2; };
 const GENRE_MAP = [[/speedcore|extratone|splittercore/i, 'Speedcore'], [/uptempo/i, 'Uptempo'], [/hardcore|gabber|frenchcore|terror/i, 'Hardcore'], [/rawstyle|raw ?hard/i, 'Rawstyle'],
   [/hardstyle|hard ?dance|euphoric/i, 'Hardstyle'], [/tribe|tekno|free ?party|hardtek/i, 'Tribe'], [/dubstep|riddim|bass music/i, 'Dubstep'], [/drum|dnb|jungle|neuro/i, 'Drum & Bass'],
   [/house/i, 'House'], [/\belectro(?!nic)|techno|trance|big ?room/i, 'Électro'], [/rap|hip.?hop|trap|drill/i, 'Rap']];
@@ -4760,10 +4769,18 @@ async function genreFix(){
   try { localStorage.setItem('wm-genre2', '1'); } catch(e){}
   if (changed){ toast(`${changed} son${changed > 1 ? 's' : ''} sorti${changed > 1 ? 's' : ''} d'Électro (tag « Electronic » trop vague) : rangés d'après le BPM.`, 4000); if (!$('qpick').hidden) renderQPick(); if (!$('drawer').hidden) renderLib(); }
 }
-async function genreScan(){ genreFix();
+async function genreFix3(){   // v196 : sons rangés « Hardcore » à cause du tag Beatport « Hard Dance / Hardcore » → rangés au BPM
+  try { if (localStorage.getItem('wm-genre3')) return; } catch(e){ return; }
+  let n = 0;
+  for (const t of lib){ if (!t.style || t.styleSrc === 'main' || !t.file || !t.id) continue;
+    const g = await readGenre(t.file); if (g && genreHard(g)){ const was = t.style; t.style = null; t.genreHint = 'hard'; saveTrack(t); if ((styleOf(t) || {}).n !== was) n++; } }
+  try { localStorage.setItem('wm-genre3', '1'); } catch(e){}
+  if (n){ toast(`${n} son${n > 1 ? 's' : ''} reclassé${n > 1 ? 's' : ''} : le tag « Hard Dance / Hardcore » ne dit pas le style, c'est le BPM qui tranche (hardstyle / hardcore / uptempo).`, 5000); if (!$('qpick').hidden) renderQPick(); if (!$('drawer').hidden) renderLib(); }
+}
+async function genreScan(){ genreFix(); genreFix3();
   if (genreScan.busy) return; genreScan.busy = true; let changed = false;
   for (const t of lib){ if (t.style || t.genreTried || !t.file || !t.id) continue; t.genreTried = true;
-    const g = await readGenre(t.file); const hit = g && GENRE_MAP.find(([re]) => re.test(g)); if (hit){ t.style = hit[1]; changed = true; } saveTrack(t); }
+    const g = await readGenre(t.file); if (g && genreHard(g)){ t.genreHint = 'hard'; changed = true; } else { const hit = g && GENRE_MAP.find(([re]) => re.test(g)); if (hit){ t.style = hit[1]; changed = true; } } saveTrack(t); }
   genreScan.busy = false; if (changed){ if (!$('drawer').hidden) renderLib(); if (!$('qpick').hidden) renderQPick(); }
 }
 document.addEventListener('click', e => {
@@ -4836,6 +4853,27 @@ function openPanel(name){ if (name === 'drawer') renderLib(); $(name).hidden = f
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openPanel(b.dataset.open); });
 $('route').addEventListener('click', () => openPanel('settings'));
 $('exp-corr').addEventListener('click', exportCorrections);
+$('imp-corr').addEventListener('click', () => $('imp-file').click());
+$('imp-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    let txt; const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+    if (head[0] === 0x1f && head[1] === 0x8b){ if (!window.DecompressionStream) throw new Error('fichier compressé non lisible ici'); txt = await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    else txt = await f.text();
+    const j = JSON.parse(txt), sons = (j && j.sons) || [];
+    const key = n => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\.(mp3|m4a|flac|wav|ogg|aac)$/i, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const byName = new Map(lib.filter(t => t.id).map(t => [key(t.name), t]));
+    let ok = 0, miss = 0;
+    for (const s0 of sons){ if (!s0 || !s0.moi) continue; const t = byName.get(key(s0.name)); if (!t){ miss++; continue; }
+      const m = {...s0.moi}; delete m.bpmFinal; delete m.gridFinal; delete m.startFinal;
+      if (m.bpm == null && s0.moi.bpmFinal) m.bpm = s0.moi.bpmFinal;
+      if (m.grid == null && s0.moi.gridFinal != null) m.grid = s0.moi.gridFinal;
+      m.ok = true; t.markers = m;
+      if (s0.style){ t.style = s0.style; t.styleSrc = 'main'; }
+      t.struct = null; t.barE = null; t.barR = null; saveTrack(t); ok++; }
+    if (!$('qpick').hidden) renderQPick(); if (!$('drawer').hidden) renderLib();
+    toast(`📥 ${ok} son${ok > 1 ? 's' : ''} réglé${ok > 1 ? 's' : ''} d'après le fichier${miss ? ` · ${miss} pas dans ta bibliothèque` : ''}. Les sons déjà chargés sur une platine prennent les réglages au prochain chargement.`, 6000);
+  } catch(err){ toast('Import impossible : ' + (err && err.message || err), 5000); }
+});
 { const sp = () => { const n = lib.filter(isChecked).length; $('exp-corr').textContent = `📤 Exporter mes corrections (${n} son${n > 1 ? 's' : ''} ✓)`; }; $('route').addEventListener('click', sp); }
 document.querySelectorAll('.drawer').forEach(dr => {
   dr.addEventListener('pointerdown', e => { if (e.target === dr) dr.hidden = true; });
@@ -5846,7 +5884,7 @@ applySkin(savedSkin);
     }
     for (const a in alias){ let b = alias[a]; while (alias[b]) b = alias[b]; alias[a] = b; }
     const kept = new Set([...keep.values()].map(r => r.id));
-    saved = recs.filter(r => kept.has(r.id)).map(r => ({id: r.id, name: r.name, file: r.blob, buffer: null, bpm: 0, markers: r.markers || null, style: r.style || null, styleSrc: r.styleSrc || null, fav: !!r.fav, pl: r.pl || null, genreTried: !!r.genreTried, ana: r.ana || null, plays: r.plays || null}));
+    saved = recs.filter(r => kept.has(r.id)).map(r => ({id: r.id, name: r.name, file: r.blob, buffer: null, bpm: 0, markers: r.markers || null, style: r.style || null, styleSrc: r.styleSrc || null, genreHint: r.genreHint || null, fav: !!r.fav, pl: r.pl || null, genreTried: !!r.genreTried, ana: r.ana || null, plays: r.plays || null}));
     saved.alias = alias;
   } catch(e){}
   const specs = [

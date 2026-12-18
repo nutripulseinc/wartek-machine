@@ -2,7 +2,7 @@
 // pour que chaque mise à jour publiée arrive tout de suite.
 // Images / polices des thèmes : fichiers à part (nommés par leur contenu), gardés dans un cache durable
 // qui ne se vide pas à chaque version → téléchargés une seule fois, la page reste légère.
-const CACHE = 'wartek-v196';
+const CACHE = 'wartek-v197';
 const ASSETS_CACHE = 'wartek-assets';
 const SHELL = ['logo-orb.webp', 'y90-bg.jpg', './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const ASSETS = [

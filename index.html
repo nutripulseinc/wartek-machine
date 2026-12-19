@@ -1473,7 +1473,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 210</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 211</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4767,13 +4767,13 @@ function startTransition(dt){
   // l'autre dans les graves (passe-bas)
   // CFX léger pour habiller : long (16 temps) sur un mix long, court (4 temps) sur un mix court
   const cfx = mixCount % 2 === 0 ? 1 : -1, longMix = L >= 32, span = longMix ? 16 : 4;
-  plan.cfx = `CFX ${longMix ? 'long' : 'court'} · ${cfx > 0 ? 'aigus' : 'graves'}`;
+  plan.cfx = `CFX en sortie seulement · ${cfx > 0 ? 'aigus' : 'graves'}`;
   mixCount++;
   const c0 = Math.max(now + 0.05, tSwap - span * beat), cn = Math.round((tSwap - c0) / beat);
   // 32 premiers temps de B1 sur B2 : CFX tout léger (on entend vraiment les deux sons ensemble), puis CFX normal jusqu'à C
   const cfxLight = Math.round(cfx * (cfx > 0 ? 12 : 10)), cfxFull = Math.round(cfx * (cfx > 0 ? 20 : 16));   // v193 : beaucoup plus doux (avant 20/18 puis 31/27) — passe-haut 37→54 Hz, passe-bas 12,6→9,5 kHz
-  for (let i = 1; i <= cn; i++) schedule(o, 'filt', Math.round(cfxLight * Math.pow(i / cn, 1.4)), c0 + i * beat, longMix ? 0.08 : 0.04);
-  if (plan.synced && !plan.swapBeats && plan.cutBars * 4 > 33 && !(plan.trick || []).some(tk => tk.end === 32)) for (let i = 1; i <= 16; i++) schedule(o, 'filt', Math.round(cfxLight + (cfxFull - cfxLight) * i / 16), tDrop + (31 + i) * beat, beat * 0.8);   // v193 : glisse en continu sur 16 temps
+  // v211 : PAS de CFX pendant le mix (il coupait trop le son qui sort) — il ne s'active, léger, qu'à la toute fin (voir plus bas)
+  void c0; void cn; void cfxFull;
   // Du swap (B2) jusqu'à C : A reste comme il est (basses coupées, CFX léger du swap), pas de changement.
   if (st === 'flanger'){
     for (let i = 0; i <= n8; i += 2) schedule(o, 'fx', {name: 'flanger', amt: 0.1 + 0.55 * i / Math.max(1, n8)}, pre8 + i * beat, 0.25);
@@ -4797,10 +4797,13 @@ function startTransition(dt){
     for (let s = 1; s <= steps; s++){
       const t = tCut + (s - 1) * 4 * beat, f = Math.pow(s / steps, 1.6); if (t >= tStop - 0.01) break;   // démarre très doucement, accentue vers la fin
       const tc = beat * 1.6;   // chaque pas glisse jusqu'au suivant : une seule descente continue
-      schedule(o, 'filt', t < tSwap - 0.01 ? Math.round(cfx * 14) : Math.round(fStart + (fEnd - fStart) * f), t, tc);   // avant le relais des basses : CFX léger, A garde sa basse
       { const aM = Math.min(0, (plan.eq && plan.eq.aMid) || 0), aH = Math.min(0, (plan.eq && plan.eq.aHi) || 0);   // part de l'égaliseur adapté, jamais remonté
         schedule(o, 'mid', Math.round(Math.min(aM, aM + (-4 - aM) * f) * 2) / 2, t, tc); schedule(o, 'hi', Math.round(Math.min(aH, aH + (-5 - aH) * f) * 2) / 2, t, tc); }   // v193 : -4 / -5 dB au bout, par demi-dB (avant -6 / -7 par dB entiers)
     }
+    // CFX de SORTIE : seulement à la toute fin, léger — 0 jusqu'aux 8 derniers temps avant F, puis monte doucement pendant l'extinction
+    if (tBreak == null && !plan.cutMix){ const tA = Math.max(tCut, tF - 8 * beat, now + 0.05), tB = tF + 4 * beat, tgt = cfx > 0 ? 14 : -12, ns = 6;
+      for (let i = 1; i <= ns; i++) schedule(o, 'filt', Math.round(tgt * Math.pow(i / ns, 1.3)), tA + (tB - tA) * i / ns, beat * 0.8); }
+    void fStart; void fEnd;
     if (tBreak != null){
       // B coupe : A s'arrête sur le temps, son dernier coup part en écho calé qui s'éteint en fondu (coupe propre, pas sèche)
       // (écho COURT : la queue s'éteint en 2 temps — avant, 4 temps d'écho donnaient l'impression que A continuait sans basse sur la montée)
@@ -4832,7 +4835,7 @@ function startTransition(dt){
       // tempos pas mixables : la coupure est habillée (écho sur la fin de A + un sample du kit de B avec son écho)
       if (!plan.synced){ schedule(o, 'fx', {name: 'echo', amt: 0.6, rate: 0.75, fb: 0.5}, tF - 0.5 * beat, 0.05); plan.habille = habillage(n, tF, beat, 0.8); }
       plan.tFade = tCut; plan.tEnd = tF + fb * beat + 0.3;
-      plan.sortie = !plan.synced ? `Tempos trop éloignés : ${n.id} lancé sur son S1 à la coupure de ${o.id}, ${o.id} éteint en 4 temps avec écho${plan.habille ? ' + sample « ' + plan.habille + ' »' : ''}` : tailB === 0 ? `C = F : ${o.id} éteint en douceur sur 4 temps` : `C→F : ${tailB} temps, ${steps} palier(s) de 16 temps (CFX ${fStart}→${fEnd}, médiums 0→-9 dB, aigus -4→-10 dB), extinction douce à F`;
+      plan.sortie = !plan.synced ? `Tempos trop éloignés : ${n.id} lancé sur son S1 à la coupure de ${o.id}, ${o.id} éteint en 4 temps avec écho${plan.habille ? ' + sample « ' + plan.habille + ' »' : ''}` : tailB === 0 ? `C = F : ${o.id} éteint en douceur sur 4 temps` : `C→F : ${tailB} temps, ${steps} palier(s) de 16 temps (CFX léger seulement sur les 8 derniers temps, médiums 0→-9 dB, aigus -4→-10 dB), extinction douce à F`;
     }
   }
   // Trick DJ sur la petite coupure de fin des 32 premiers temps :
@@ -4844,7 +4847,7 @@ function startTransition(dt){
   const FXT = [{name: 'phaser', amt: 0.55}, {name: 'flanger', amt: 0.5}, {name: 'echo', amt: 0.5, rate: 0.5, fb: 0.45}, {name: 'filter', amt: 0.6, rate: 1.5}];
   for (const tk of plan.trick || []){ tk.fx = pick(FXT); }
   for (const tk of plan.trick || []){
-    const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = tk.end >= 32 && plan.cutBars * 4 > 33 ? cfxFull : cfxLight;   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)
+    const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = 0;   // v211 : pas de CFX pendant le mix   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)
     schedule(n, 'vol', 0, tq, 0.012); schedule(n, 'vol', 100, t32, 0.006);
     schedule(o, 'lo', 0, tq, 0.012); schedule(o, 'filt', 0, tq, 0.02); schedule(o, 'fx', tk.fx, tq, 0.04);
     schedule(o, 'lo', -26, t32, 0.004); schedule(o, 'filt', fHold, t32, 0.02); schedule(o, 'fx', {name: 'none'}, t32, 0.03);

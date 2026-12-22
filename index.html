@@ -1473,7 +1473,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 214</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 215</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4693,6 +4693,7 @@ function startRewind(dt, forced){
   plan.sortie = `Rewind de ${o.id} + écho, sirène et montée au filtre sur ${R.L} temps (${RW.toFixed(2)} s), ${n.id} lancé ${R.L} temps avant B1 à son tempo · volume ${n.id} ${(20 * Math.log10(R.match)).toFixed(1)} dB`;
   plan.trickTxt = ''; plan.entree = plan.why;
 }
+const A_LO = -8, A_LOF = 220;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
 function startTransition(dt){
   if (plan.rewind) return startRewind(dt);
   { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast(`⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`, 5000); }
@@ -4768,10 +4769,11 @@ function startTransition(dt){
     schedule(o, 'lo', -3, tDrop - (pre / 2) * beat, beat * 0.5); }
   // RELAIS DE BASSE : au drop, A garde 1/4 de sa basse (-12 dB, « coupée aux 3/4 ») sous celle de B qui prend le relais
   // à la même puissance ; A finit coupée (vite si B coupe ses basses, sinon au plus tard à la 1re coupure de B)
-  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', plan.synced && !plan.swapBeats ? -12 : -26, tSwap, 0.002);
+  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', plan.synced && !plan.cutMix ? A_LO : -26, tSwap, 0.002);
   // v212 : si B tape ses basses sans coupure sur ses 32 premiers temps, A GARDE sa basse à -12 dB jusqu'à la toute fin
   // (plus de 2e descente 32 temps après le swap) — elle ne finit de descendre qu'à la sortie, en même temps que le CFX
-  plan.loHold = plan.synced && !plan.swapBeats && plan.keepLo >= 8;
+  // v215 : le son qui sort garde TOUJOURS du corps (jamais coupé à fond pendant le mix, même si B creuse ses basses) : -8 dB au lieu de -12 / -26
+  plan.loHold = plan.synced && !plan.cutMix;
   if (plan.synced && !plan.swapBeats && !plan.loHold){ const kb = keepLo ? plan.keepLo * 4 : 4;
     if (kb > 16) schedule(o, 'lo', -20, tSwap + 16 * beat, 0.3);
     schedule(o, 'lo', -26, tSwap + kb * beat - 0.01, keepLo ? 0.002 : beat * 0.4); }
@@ -4779,7 +4781,7 @@ function startTransition(dt){
   if (plan.match && plan.match !== 1){ n.item.mixTrim = plan.match; n.trimG.gain.setTargetAtTime((n.item.gainTrim ?? 1) * plan.match, now + 0.05, 0.5); }
   // Les deux kicks hardstyle se superposent : leurs harmoniques (300-600 Hz) au même niveau « battent » entre elles → le son vacille.
   // Pendant B1 sur B2, la coupure des basses de A monte de 220 à 320 Hz : son kick s'efface vraiment, ses aigus / mélodie restent.
-  o.lo.frequency.setValueAtTime(320, Math.max(ctx.currentTime, tSwap - 0.01));
+  o.lo.frequency.setValueAtTime(A_LOF, Math.max(ctx.currentTime, tSwap - 0.01));
   { const q = plan.eq || {bLo: 0, bMid: 0, bHi: 0, aMid: 0, aHi: 0};
     schedule(n, 'vol', 100, tDrop, 0.02); schedule(n, 'mid', q.bMid, tDrop, 0.02); schedule(n, 'hi', q.bHi, tDrop, 0.02);
     // Auto level : petite « impulsion » de basse sur le son qui arrive (+2,5 dB au swap), qui redescend en douceur
@@ -4833,7 +4835,7 @@ function startTransition(dt){
     // CFX de SORTIE : seulement à la toute fin, léger — 0 jusqu'aux 8 derniers temps avant F, puis monte doucement pendant l'extinction
     if (tBreak == null && !plan.cutMix){ const tA = Math.max(tCut, tF - 8 * beat, now + 0.05), tB = tF + 4 * beat, tgt = cfx > 0 ? 14 : -12, ns = 6;
       for (let i = 1; i <= ns; i++) schedule(o, 'filt', Math.round(tgt * Math.pow(i / ns, 1.3)), tA + (tB - tA) * i / ns, beat * 0.8);
-      if (plan.loHold) for (let i = 1; i <= ns; i++) schedule(o, 'lo', Math.round(-12 - 14 * Math.pow(i / ns, 1.2)), tA + (tB - tA) * i / ns, beat * 0.8); }   // basse de A : -12 → -26 dB seulement à la fin
+      if (plan.loHold) for (let i = 1; i <= ns; i++) schedule(o, 'lo', Math.round(A_LO - (26 + A_LO) * Math.pow(i / ns, 1.2)), tA + (tB - tA) * i / ns, beat * 0.8); }   // basse de A : -12 → -26 dB seulement à la fin
     else if (plan.loHold && tBreak != null) schedule(o, 'lo', -26, tBreak, 0.004);
     void fStart; void fEnd;
     if (tBreak != null){
@@ -4882,7 +4884,7 @@ function startTransition(dt){
     const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = 0;   // v211 : pas de CFX pendant le mix   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)
     schedule(n, 'vol', 0, tq, 0.012); schedule(n, 'vol', 100, t32, 0.006);
     schedule(o, 'lo', 0, tq, 0.012); schedule(o, 'filt', 0, tq, 0.02); schedule(o, 'fx', tk.fx, tq, 0.04);
-    schedule(o, 'lo', plan.loHold ? -12 : -26, t32, 0.004); schedule(o, 'filt', fHold, t32, 0.02); schedule(o, 'fx', {name: 'none'}, t32, 0.03);
+    schedule(o, 'lo', plan.loHold ? A_LO : -26, t32, 0.004); schedule(o, 'filt', fHold, t32, 0.02); schedule(o, 'fx', {name: 'none'}, t32, 0.03);
     txt.push(`fin des ${tk.end} : ${o.id} seul ${tk.end - tk.q} temps + ${tk.fx.name} (coupure vue sur ${tk.from})`);
   }
   // Roll avant le drop : sur le dernier temps avant le swap, le son qui sort répète sa dernière croche (6 mix sur 10)

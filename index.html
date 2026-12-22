@@ -1473,7 +1473,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 215</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 216</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1679,7 +1679,7 @@ const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -12; glue.kn
 const glueOut = unMakeup(glue, -12, 1.5);
 alPush.connect(glue); glueOut.connect(limiter);
 let autoLevel = true, wlim = null, LIMGR = 0, LVLGR = 0;
-const LVL_TARGET = Math.pow(10, -16 / 20);   // v189 : mesure sans les basses (≈ 4 dB de moins que la mesure complète) → même volume moyen qu'avant
+const LVL_TARGET = Math.pow(10, -17.2 / 20);   // v216 : -1,2 dB, le limiteur ne travaille presque plus → son plus propre (avant -16)   // v189 : mesure sans les basses (≈ 4 dB de moins que la mesure complète) → même volume moyen qu'avant
 //   // v184 : -12 au lieu de -8,5 dBFS — les sons masterisés moins fort (crête +2 dB, RMS -9) faisaient travailler le limiteur jusqu'à 3,7 dB sur 5 % du drop = grain/saturation ; maintenant ≤ ~1 dB sur de rares pointes
 //   // niveau moyen visé ≈ -8,5 dBFS (mesuré : le limiteur ne retouche plus que ~1 dB de pointes, même à 2 sons) (fort, mais les pointes gardent de la place)
 const limIn = () => wlim || limiter;
@@ -1695,14 +1695,21 @@ class WLim extends AudioWorkletProcessor {
   // 1 s après le drop). Il est aussi plus lent (baisse ~2,5 s, remonte ~6 s) et ne remonte plus les breaks au-dessus de +1 dB :
   // le drop garde tout son impact par rapport au break.
   // Résultat : le limiteur ne retouche plus que les pointes (1 à 3 dB) → plus de saturation, son propre.
-  constructor(){ super(); this.N = Math.round(sampleRate * 0.008); this.ms = 0; this.lg = 0.6;
+  constructor(){ super(); const h2 = Math.round(sampleRate * 0.006); this.N = 2 * h2; this.h2 = h2; this.ms = 0; this.lg = 0.6;
     { const w = 2 * Math.PI * 120 / sampleRate, al = Math.sin(w) / (2 * 0.7071), c = Math.cos(w), a0 = 1 + al;   // passe-haut 120 Hz (mesure seulement)
-      this.hb = [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; this.hx1 = this.hx2 = this.hy1 = this.hy2 = 0; } this.lgr = 0; this.buf = [new Float32Array(this.N + 1), new Float32Array(this.N + 1)]; this.w = 0;
-    this.req = new Float32Array(this.N + 1); this.qv = new Float32Array(this.N + 2); this.qi = new Int32Array(this.N + 2); this.qh = 0; this.qt = 0; this.n = 0; this.g = 1; this.gr = 0;
+      this.hb = [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; this.hx1 = this.hx2 = this.hy1 = this.hy2 = 0; } this.lgr = 0; this.w = 0;
+    this.DL = this.N + 7; this.buf = [new Float32Array(this.DL), new Float32Array(this.DL)];
+    this.qv = new Float32Array(this.N + 5); this.qi = new Int32Array(this.N + 5); this.qh = 0; this.qt = 0; this.n = 0; this.g = 1; this.gr = 0;
+    // v216 : VRAIES CRÊTES — entre deux échantillons l'onde peut dépasser de 1 à 2,5 dB (mesuré : +1,5 dB au-dessus de 0) et saturer dans la carte son.
+    // On reconstruit l'onde à 4× (3 points entre chaque échantillon, sinc fenêtré 12 points) pour mesurer la crête réelle.
+    this.tf = [0.25, 0.5, 0.75].map(fr => { const t = new Float32Array(12); let q = 0; for (let j = 0; j < 12; j++){ const x = j - 5 - fr, w = 0.5 + 0.5 * Math.cos(Math.PI * x / 6.5); t[j] = Math.sin(Math.PI * x) / (Math.PI * x) * w; q += t[j]; } for (let j = 0; j < 12; j++) t[j] /= q; return t; });
+    this.hL = new Float32Array(24); this.hR = new Float32Array(24); this.hp = 0;
+    // courbe de gain lissée par deux moyennes glissantes de 6 ms : descend en douceur AVANT la crête, sans jamais rogner l'onde
+    this.b1 = new Float64Array(h2).fill(1); this.b2 = new Float64Array(h2).fill(1); this.s1 = h2; this.s2 = h2; this.bi = 0;
     this.port.onmessage = () => this.port.postMessage([this.gr, this.lgr]); }
   process(ins, outs, P){
     const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const L = I && I[0], R = I && (I[1] || I[0]), oL = O[0], oR = O[1] || O[0];
-    const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.25)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
+    const ceil = P.ceil[0], N = this.N, h2 = this.h2, QL = N + 5, DL = this.DL, tf = this.tf, hL = this.hL, hR = this.hR, rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
     const cap = P.cap[0], lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 1.5)), dC = 1 - Math.exp(-1 / (sampleRate * 2.5)), uC = 1 - Math.exp(-1 / (sampleRate * 6)), hb = this.hb;
     let minG = 1;
     for (let i = 0; i < oL.length; i++){
@@ -1713,17 +1720,21 @@ class WLim extends AudioWorkletProcessor {
           this.lg += (want - this.lg) * (want < this.lg ? dC : uC); }
         if (this.lg > cap) this.lg = cap;   // v213 : gain déjà prêt pour le drop qui arrive (posé par le mix, en douceur)
         xl *= this.lg; xr *= this.lg; } else this.lg = 1;
-      const pk = Math.max(Math.abs(xl), Math.abs(xr)), need = pk > ceil ? ceil / pk : 1;
+      // historique double (12 points contigus) + crête réelle de l'intervalle
+      const hp = this.hp; hL[hp] = hL[hp + 12] = xl; hR[hp] = hR[hp + 12] = xr; this.hp = (hp + 1) % 12; const o0 = this.hp;   // o0 = plus ancien
+      let pk = Math.max(Math.abs(hL[o0 + 5]), Math.abs(hR[o0 + 5]), Math.abs(hL[o0 + 6]), Math.abs(hR[o0 + 6]));
+      if (pk > ceil * 0.6) for (let f = 0; f < 3; f++){ const t = tf[f]; let al = 0, ar = 0; for (let j = 0; j < 12; j++){ al += t[j] * hL[o0 + j]; ar += t[j] * hR[o0 + j]; } if (al < 0) al = -al; if (ar < 0) ar = -ar; if (al > pk) pk = al; if (ar > pk) pk = ar; }
+      const need = pk > ceil ? ceil / pk : 1;
       // minimum glissant des gains nécessaires sur la fenêtre d'anticipation (file monotone)
       const n = this.n++;
-      while (this.qt > this.qh && this.qv[(this.qt - 1) % (N + 2)] >= need) this.qt--;
-      this.qv[this.qt % (N + 2)] = need; this.qi[this.qt % (N + 2)] = n; this.qt++;
-      while (this.qi[this.qh % (N + 2)] <= n - N - 2) this.qh++;
-      const target = this.qv[this.qh % (N + 2)];
-      this.g += (target - this.g) * (target < this.g ? aC : rC);
-      if (this.g > target && target < this.g - 0.0) {}   // (l'anticipation laisse le temps de descendre)
-      const w = this.w, dl = this.buf[0][w], dr = this.buf[1][w]; this.buf[0][w] = xl; this.buf[1][w] = xr; this.w = (w + 1) % (N + 1);
-      let g = this.g; const yp = Math.max(Math.abs(dl), Math.abs(dr)) * g; if (yp > ceil) g = ceil / Math.max(Math.abs(dl), Math.abs(dr));   // filet : jamais au-dessus du plafond
+      while (this.qt > this.qh && this.qv[(this.qt - 1) % QL] >= need) this.qt--;
+      this.qv[this.qt % QL] = need; this.qi[this.qt % QL] = n; this.qt++;
+      while (this.qi[this.qh % QL] <= n - N - 3) this.qh++;
+      const target = this.qv[this.qh % QL];
+      this.g = target < this.g ? target : this.g + (target - this.g) * rC;
+      const bi = this.bi; this.s1 += this.g - this.b1[bi]; this.b1[bi] = this.g; const m1 = this.s1 / h2; this.s2 += m1 - this.b2[bi]; this.b2[bi] = m1; this.bi = (bi + 1) % h2;
+      let g = Math.min(1, this.s2 / h2);
+      const w = this.w; this.buf[0][w] = xl; this.buf[1][w] = xr; const r = (w + 1) % DL; this.w = r; const dl = this.buf[0][r], dr = this.buf[1][r];
       oL[i] = dl * g; if (oR !== oL) oR[i] = dr * g; if (g < minG) minG = g;
     }
     this.gr = Math.max(this.gr * 0.9, -20 * Math.log10(minG)); this.lgr = -20 * Math.log10(this.lg);
@@ -2405,6 +2416,9 @@ class Deck {
     this.mid = c.createBiquadFilter(); this.mid.type = 'peaking'; this.mid.frequency.value = 1000; this.mid.Q.value = 0.7;
     this.hi = c.createBiquadFilter(); this.hi.type = 'highshelf'; this.hi.frequency.value = 3500;
     this.filt = c.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = FNEUT; this.filt.Q.value = 0.7;
+    // v216 : le CFX a DEUX filtres fixes en série (coupe-aigus en série, coupe-graves en fondu avec le son direct). Avant, un seul filtre changeait de type
+    // en pleine lecture : par moments ça envoyait une pointe énorme (×4 mesuré) et le limiteur baissait tout le son de 20 dB pendant 1 s.
+    this.filtH = c.createBiquadFilter(); this.filtH.type = 'highpass'; this.filtH.frequency.value = 20; this.filtH.Q.value = 0.7; this.hWet = gain(0); this.hDry = gain(1);
     this.post = gain(1); this.dry = gain(1); this.out = gain(1);
     this.fader = gain(1); this.xf = gain(1); this.cue = gain(0);
     this.an = c.createAnalyser(); this.an.fftSize = 512; this.anBuf = new Float32Array(512);
@@ -2412,7 +2426,7 @@ class Deck {
     // TONALITÉ AUTO (mastering léger) : chaque son est ramené vers l'équilibre graves / aigus moyen de son style
     this.tLo = c.createBiquadFilter(); this.tLo.type = 'lowshelf'; this.tLo.frequency.value = 110; this.tLo.gain.value = 0;
     this.tHi = c.createBiquadFilter(); this.tHi.type = 'highshelf'; this.tHi.frequency.value = 5500; this.tHi.gain.value = 0;
-    this.trimG.connect(this.tLo); this.tLo.connect(this.tHi); this.tHi.connect(this.lo); this.lo.connect(this.mid); this.mid.connect(this.hi); this.hi.connect(this.filt); this.filt.connect(this.post);
+    this.trimG.connect(this.tLo); this.tLo.connect(this.tHi); this.tHi.connect(this.lo); this.lo.connect(this.mid); this.mid.connect(this.hi); this.hi.connect(this.hDry); this.hDry.connect(this.filt); this.hi.connect(this.filtH); this.filtH.connect(this.hWet); this.hWet.connect(this.filt); this.filt.connect(this.post);
     this.post.connect(this.dry); this.dry.connect(this.out);
     this.gate = gain(1); this.out.connect(this.gate); this.gate.connect(this.fader); this.fader.connect(this.xf); this.xf.connect(masterBus); this.fader.connect(this.an);
     this.out.connect(this.cue); this.cue.connect(cueBus);
@@ -2528,6 +2542,8 @@ class Deck {
   // La platine joue ensuite ce son recalculé à vitesse 1 exacte : plus aucune interpolation. Bascule invisible (fondu 6 ms).
   hqFor(rate){ const h = this.hq; return h && h.buf && h.src === this.buffer && !!h.kl === !!this.keyLock && Math.abs(h.k - rate) < 0.0004 && Math.abs(rate - 1) > 0.0004 ? h : null; }
   hqTick(){
+    if (this.playing && this.src && this.src._seg && this.pos() > this.src._seg - 4 && !this.nudging && !this.loop && !this.perfBusy) this.hqSwap(null);
+    if (this.src && this.src._seg && this.settling > ctx.currentTime) return;   // retour au tempo en cours sur l'extrait suréchantillonné
     if ((!HQ_ON && !this.keyLock) || !this.buffer || this.nudging || this.loop || this.perfBusy) return;
     const now = ctx.currentTime, r = this.rate, live = this.playing && this.src, h0 = this.hq, kl = !!this.keyLock;
     if (Math.abs(r - 1) <= 0.0004){ if (live && this.src._k !== 1 && !(this._rateAt > now)) this.hqSwap(null); else if (h0 && !h0.busy && !(live && this.src._k !== 1)) this.hq = null; return; }   // plus besoin : mémoire libérée   // vitesse normale : le son d'origine, sans calcul
@@ -2542,12 +2558,13 @@ class Deck {
   hqSwap(h){
     const old = this.src, now = ctx.currentTime, tS = now + 0.06, k = h ? h.k : 1;
     const pos = this.offset + (tS - this.t0) * this.rate; if (pos >= this.duration - 0.3) return;
-    const g = ctx.createGain(), s = ctx.createBufferSource(); s.buffer = h ? h.buf : this.buffer; s._k = k; s._kl = !!(h && h.kl); s._g = g; s.playbackRate.value = this.rate / k;
+    const g = ctx.createGain(), s = ctx.createBufferSource(); s.buffer = h ? h.buf : this.buffer; s._k = k; s._kl = !!(h && h.kl); s._g = g; s._seg = h && h.seg ? h.seg[1] : 0; s.playbackRate.value = this.rate / k;
     s.connect(g); g.connect(this.input); g.gain.setValueAtTime(0, tS); g.gain.linearRampToValueAtTime(1, tS + 0.006);
     if (old._g){ old._g.gain.setValueAtTime(1, tS); old._g.gain.linearRampToValueAtTime(0, tS + 0.006); }
     old.onended = null; try { old.stop(tS + 0.01); } catch(e){}
     s.onended = () => { if (this.src === s){ this.offset = this.duration; this.playing = false; this.src = null; onTrackEnd(this); } };
-    s.start(tS, pos / k); this.offset = pos; this.t0 = tS; this.src = s;
+    if (s._seg) s.onended = () => { if (this.src === s){ this.src = null; this.playing = false; this.offset = h.seg[1]; this.play(); } };   // (filet : l'extrait est toujours quitté avant sa fin)
+    s.start(tS, (pos - (h && h.seg ? h.seg[0] : 0)) / k); this.offset = pos; this.t0 = tS; this.src = s;
   }
   seek(t){ t = clamp(t, 0, this.duration); const was = this.playing; if (was) this.pause(); this.offset = t; if (was) this.play(); }
   // Changement de vitesse planifié sur l'horloge audio, avec la position comptée exactement depuis ce moment-là
@@ -2650,10 +2667,9 @@ class Deck {
     else this.dry.gain.setTargetAtTime(dryCut, now, T);
   }
   setFilter(v){
-    const f = this.filt, now = ctx.currentTime;
-    if (Math.abs(v) < 0.03){ f.type = 'lowpass'; f.frequency.setTargetAtTime(FNEUT, now, 0.02); f.Q.value = 0.7; }
-    else if (v < 0){ f.type = 'lowpass'; f.Q.value = 1.4; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v), now, 0.02); }
-    else { f.type = 'highpass'; f.Q.value = 1.4; f.frequency.setTargetAtTime(20 * Math.pow(150, v), now, 0.02); }
+    const l = this.filt, h = this.filtH, now = ctx.currentTime, lo = v < 0 && Math.abs(v) >= 0.03, hi = v > 0 && Math.abs(v) >= 0.03;
+    l.Q.setTargetAtTime(lo ? 1.4 : 0.7, now, 0.03); l.frequency.setTargetAtTime(lo ? 20000 * Math.pow(0.01, -v) : FNEUT, now, 0.02);
+    h.Q.setTargetAtTime(hi ? 1.4 : 0.7, now, 0.03); h.frequency.setTargetAtTime(hi ? 20 * Math.pow(150, v) : 20, now, 0.03); this.hWet.gain.setTargetAtTime(hi ? 1 : 0, now, 0.02); this.hDry.gain.setTargetAtTime(hi ? 0 : 1, now, 0.02);
   }
   // Sample : s'il a un BPM, il est joué au tempo de la platine et part pile au début du bloc suivant (32 / 16 / mesure),
   // compté depuis B1 du morceau. Retoucher le pad pendant qu'il attend = annuler.
@@ -4163,7 +4179,7 @@ function hpLevel(t, t0, t1){
 function armDrop(plan, beat){
   try { if (!wlim || !autoLevel) return; const {o, n} = plan, bd = plan.bStart + plan.Lp * n.beatLen, a = hpLevel(o.item, plan.P, plan.P + 16 * o.beatLen), b = hpLevel(n.item, bd, bd + 16 * n.beatLen); if (!a || !b) return;
     const q = plan.eq || {}, db = v => Math.pow(10, (v || 0) / 20), sum = Math.hypot(a * db(((q.aMid || 0) + (q.aHi || 0)) / 2 - 1), b * (plan.match || 1) * db(((q.bMid || 0) + (q.bHi || 0)) / 2)) * 0.89 * alPush.gain.value;
-    const cap = clamp(LVL_TARGET / sum * 1.1, 0.25, 1.12); plan.lvlCap = +(20 * Math.log10(cap)).toFixed(1); if (cap > 1.05) return;
+    const cap = clamp(LVL_TARGET / sum * 1.05, 0.25, 1.12); plan.lvlCap = +(20 * Math.log10(cap)).toFixed(1); if (cap > 1.05) return;
     const pc = wlim.parameters.get('cap'), now = ctx.currentTime, t0 = Math.max(now + 0.02, plan.tDrop - 16 * beat), t1 = Math.max(t0 + 0.5, plan.tDrop - 0.25 * beat);
     pc.cancelScheduledValues(0); pc.setValueAtTime(4, now); pc.setValueAtTime(1.12, t0); pc.exponentialRampToValueAtTime(cap, t1); pc.setValueAtTime(cap, plan.tDrop + 16 * beat); pc.linearRampToValueAtTime(1.12, plan.tDrop + 32 * beat); pc.setValueAtTime(4, plan.tDrop + 32 * beat + 0.01);
   } catch(e){} }
@@ -4477,16 +4493,9 @@ function paramAt(d, key, v, t, tc = 0.03){
   if (key === 'xf') applyXf(v, t, tc);
   else if (key === 'vol') d.fader.gain.setTargetAtTime(Math.pow(v / 100, 1.6), t, tc);
   else if (key === 'filt'){
-    const f = d.filt;
-    if (Math.abs(v) <= 2){ if (f.type === 'highpass') f.frequency.setTargetAtTime(20, t, tc); else f.frequency.setTargetAtTime(FNEUT, t, tc); }
-    else if (v < 0){
-      if (f.type !== 'lowpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(FNEUT, ctx.currentTime); f.type = 'lowpass'; }
-      f.Q.value = 0.8; f.frequency.setTargetAtTime(20000 * Math.pow(0.01, -v / 100), t, tc);   // v193 : Q 0,8 (avant 1,2 : bosse de résonance qui « creusait » le son)
-    }
-    else {
-      if (f.type !== 'highpass'){ f.frequency.cancelScheduledValues(0); f.frequency.setValueAtTime(20, ctx.currentTime); f.type = 'highpass'; } f.Q.value = 0.8;
-      f.frequency.setTargetAtTime(20 * Math.pow(150, v / 100), t, tc);
-    }
+    const l = d.filt, h = d.filtH, lo = v < -2, hi = v > 2;   // v216 : deux filtres fixes, jamais de changement de type
+    l.Q.setTargetAtTime(lo ? 0.8 : 0.7, t, 0.03); l.frequency.setTargetAtTime(lo ? 20000 * Math.pow(0.01, -v / 100) : FNEUT, t, tc);
+    h.Q.setTargetAtTime(hi ? 0.8 : 0.7, t, 0.03); h.frequency.setTargetAtTime(hi ? 20 * Math.pow(150, v / 100) : 20, t, Math.max(tc, 0.02)); d.hWet.gain.setTargetAtTime(hi ? 1 : 0, t, 0.02); d.hDry.gain.setTargetAtTime(hi ? 0 : 1, t, 0.02);
   }
   else if (key === 'gate') d.gate.gain.setTargetAtTime(v, t, tc);
   else if (key === 'input') d.input.gain.setTargetAtTime(v, t, tc);
@@ -4725,7 +4734,6 @@ function startTransition(dt){
   const tDrop = now + (plan.P - o.pos()) / o.rate;
   plan.events = []; plan.T0 = T0; plan.tDrop = tDrop;
   n.setRate(plan.rate);
-  if (n.filt.type !== 'lowpass'){ n.filt.type = 'lowpass'; n.filt.Q.value = 0.7; }
   // B prêt avant d'entrer : basses coupées, médiums -9 dB, aigus -5 dB, volume bas
   const pre = [['lo', -26], ['mid', -9], ['hi', -5], ['filt', 0], ['vol', 42]];
   pre.forEach(([k, v]) => { paramAt(n, k, v, now, 0.01); n.ctl[k].set(v, false); });
@@ -4904,8 +4912,17 @@ function startTransition(dt){
 function settleTempo(d){
   const r0 = d.rate; if (Math.abs(r0 - 1) < 0.0005 || Math.abs(r0 - 1) > 0.03) return;
   const steps = 32; let k = 0;
-  const tick = () => { if (!d.playing || (plan && plan.scheduled)){ return; } if (d.nudging){ setTimeout(tick, 300); return; } k++; d.setRate(r0 + (1 - r0) * k / steps); if (k < steps) setTimeout(tick, d.beatLen / d.rate * 1000); };
-  setTimeout(tick, 1000);
+  const tick = () => { if (!d.playing || (plan && plan.scheduled)){ d.settling = 0; return; } if (d.nudging){ setTimeout(tick, 300); return; } k++; d.setRate(r0 + (1 - r0) * k / steps); if (k < steps) setTimeout(tick, d.beatLen / d.rate * 1000); else d.settling = 0; };
+  // v216 : pendant ce retour au tempo d'origine la vitesse change à chaque temps → pas de son recalculé possible, Chrome interpolait
+  // (−3 dB à 15 kHz, grain) juste après chaque mix. On joue un extrait suréchantillonné 4× : l'interpolation devient inaudible.
+  const go = () => setTimeout(tick, 200), b = d.buffer, need = 34 * d.beatLen + 1;
+  if (!HQ_ON || d.keyLock || !b || !d.playing){ setTimeout(tick, 1000); return; }
+  const a0 = d.pos() + 0.5, b0 = Math.min(b.duration, a0 + need + 18), i0 = Math.floor(a0 * b.sampleRate), n = Math.floor((b0 - a0) * b.sampleRate); if (n < 5 * b.sampleRate){ setTimeout(tick, 1000); return; }
+  let done = false; const once = () => { if (!done){ done = true; go(); } }; setTimeout(once, 15000);
+  try { const sub = ctx.createBuffer(Math.min(2, b.numberOfChannels), n, b.sampleRate); for (let c = 0; c < sub.numberOfChannels; c++) sub.copyToChannel(b.getChannelData(c).subarray(i0, i0 + n), c);
+    hqResample(sub, 0.25).then(async buf => { if (done) return; while (d.playing && d.pos() < a0 + 0.05) await new Promise(r => setTimeout(r, 100));
+      const p = d.pos(), o = i0 / b.sampleRate; if (!done && d.playing && d.buffer === b && d.src && !d.loop && !d.nudging && !d.perfBusy && !(plan && plan.scheduled) && p > a0 && p + need < b0) d.hqSwap({k: 0.25, buf, seg: [o, o + n / b.sampleRate]}); d.settling = ctx.currentTime + need / 0.9 + 2; once(); }).catch(once);
+  } catch(e){ once(); }
 }
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('wm-diag') || '[]'); } catch(e){ return []; } })();   // gardés même après fermeture
 function diagTrack(d){ const t = d.item; if (!t) return null; const st = t.struct || {};

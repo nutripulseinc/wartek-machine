@@ -1473,7 +1473,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 212</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 213</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1688,7 +1688,7 @@ function setAutoLevel(on){ autoLevel = on; try { Object.values(decks).forEach(ap
 const WLIM_SRC = `// Limiteur « brickwall » à anticipation (look-ahead) : le gain descend AVANT le pic, en douceur, et remonte lentement.
 // Pas de déformation des basses (le compresseur du navigateur réagit en 2 ms, en plein milieu d'une onde de kick → saturation).
 class WLim extends AudioWorkletProcessor {
-  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.35}, {name: 'lvl', defaultValue: 0}]; }
+  static get parameterDescriptors(){ return [{name: 'ceil', defaultValue: 0.89}, {name: 'rel', defaultValue: 0.35}, {name: 'lvl', defaultValue: 0}, {name: 'cap', defaultValue: 4}]; }
   // NIVELEUR (lvl > 0) : avant le limiteur, un « fader automatique » LENT ramène le niveau moyen vers la cible.
   // v189 : il mesure le niveau SANS les grosses basses (filtre passe-haut 120 Hz, comme les mesures de loudness pro) :
   // l'arrivée d'une basse ne le fait plus baisser (avant : la basse du drop gonflait la mesure → le son « reculait »
@@ -1703,7 +1703,7 @@ class WLim extends AudioWorkletProcessor {
   process(ins, outs, P){
     const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const L = I && I[0], R = I && (I[1] || I[0]), oL = O[0], oR = O[1] || O[0];
     const ceil = P.ceil[0], N = this.N, aC = 1 - Math.exp(-1 / (N * 0.25)), rC = 1 - Math.exp(-1 / (sampleRate * P.rel[0]));
-    const lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 1.5)), dC = 1 - Math.exp(-1 / (sampleRate * 2.5)), uC = 1 - Math.exp(-1 / (sampleRate * 6)), hb = this.hb;
+    const cap = P.cap[0], lvl = P.lvl[0], mC = 1 - Math.exp(-1 / (sampleRate * 1.5)), dC = 1 - Math.exp(-1 / (sampleRate * 2.5)), uC = 1 - Math.exp(-1 / (sampleRate * 6)), hb = this.hb;
     let minG = 1;
     for (let i = 0; i < oL.length; i++){
       let xl = L ? L[i] : 0, xr = R ? R[i] : 0;
@@ -1711,6 +1711,7 @@ class WLim extends AudioWorkletProcessor {
         this.hx2 = this.hx1; this.hx1 = xm; this.hy2 = this.hy1; this.hy1 = hy; this.ms += (hy * hy - this.ms) * mC;
         if (this.ms > 1e-6){ const want = Math.min(1.12, Math.max(0.25, lvl / Math.sqrt(this.ms)));   // de -12 dB à +1 dB
           this.lg += (want - this.lg) * (want < this.lg ? dC : uC); }
+        if (this.lg > cap) this.lg = cap;   // v213 : gain déjà prêt pour le drop qui arrive (posé par le mix, en douceur)
         xl *= this.lg; xr *= this.lg; } else this.lg = 1;
       const pk = Math.max(Math.abs(xl), Math.abs(xr)), need = pk > ceil ? ceil / pk : 1;
       // minimum glissant des gains nécessaires sur la fenêtre d'anticipation (file monotone)
@@ -2186,7 +2187,11 @@ function structureOf(t){
           t.b1Doubt = (e - b <= 9) || prev.some(([b0, e0]) => e0 - b0 >= 4 && b - b0 <= 26 && md(b0, e0) >= 0.7 * Lh3); } else t.b1Doubt = true; }
       if (m.bass2 == null && nb > 16){ const S2 = secs(0.5, 2, 4).filter(([b]) => b > bi + 4);
         if (!S2.length){ if (bi >= nb * 0.45 || b2 == null){ b2 = bi; t.b2Rule = 'un seul drop : B2 = B1'; } else t.b2Doubt = true; }   // B1 tôt dans le son et aucun drop après : ne pas faire sortir le son dès son 1er drop
-        else { const [ls, le] = S2[S2.length - 1], cand = le - 16; let nb2;
+        else { let [ls, le] = S2[S2.length - 1]; const cand = le - 16; let nb2;
+          // v213 : un trou de 3 mesures au plus ne coupe pas le dernier drop (c'est un fill, pas un break) : B2 = le VRAI début du drop
+          for (let i = S2.length - 2; i >= 0 && ls - S2[i][1] <= 3; i--) ls = S2[i][0];
+          // coup de basse isolé juste avant l'entrée (1-2 mesures puis un creux) : l'entrée est après le creux
+          if (le - ls > 10) for (let k = 1; k <= 2; k++) if (LbE[ls + k] < 0.35 * Lh3){ let q = ls + k + 1; while (q < le && LbE[q] < 0.65 * Lh3) q++; if (q - ls <= 5) ls = q; break; }
           if (le - ls <= 24) nb2 = ls;   // dernier drop ≤ 24 mesures : son début (ex. RuleFreakStyler 195)
           else { const ent = []; for (let b = ls + 1; b < le; b++) if (LbE[b] >= 0.6 * Lh3 && LbE[b - 1] < 0.7 * LbE[b] && Math.abs(b - cand) <= 3) ent.push(b);
             if (ent.length) nb2 = ent.sort((x, y) => Math.abs(x - cand) - Math.abs(y - cand))[0]; else { nb2 = ls + 8 * Math.round((cand - ls) / 8); t.b2Doubt = true; } }
@@ -3423,7 +3428,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.keyb'); i
   toast(d.keyLock ? `KEY LOCK ${d.id} : la hauteur reste celle du morceau quand le tempo change (prêt en 1-2 s).` : `KEY LOCK ${d.id} coupé.`, 2400); });
 Object.values(decks).forEach(d => { try { d.keyLock = localStorage.getItem('wm-kl-' + d.id) === '1'; } catch(_){} });
 addEventListener('keyup', e => { const k = KEYPAD[e.code]; if (!k) return; delete KEYPAD[e.code]; padUp(k[0], k[1]); proUi(); });
-function takeOver(){ if (plan && plan.scheduled && !plan.manual){ plan.manual = true; restoreDeck(plan.o); toast('Tu reprends la main : le Smart Mix te laisse finir ce passage.'); } }
+function takeOver(){ if (plan && plan.scheduled && !plan.manual){ plan.manual = true; disarmDrop(); restoreDeck(plan.o); toast('Tu reprends la main : le Smart Mix te laisse finir ce passage.'); } }
 
 // Table de mixage : HI / MID / LOW / CFX de chaque voie, et les potards du centre
 const eq = $('eq');
@@ -4144,6 +4149,25 @@ function fullLevel(t, t0, t1){
     for (let i = i0; i < i1; i += 3){ const v = (L[i] + R[i]) * 0.5; acc += v * v; c++; }
     return Math.sqrt(acc / c) * (t.gainTrim ?? 1) * (t.mixTrim ?? 1); } catch(e){ return null; }
 }
+// Même mesure que le niveleur (sans les basses < 120 Hz), gain du morceau compris
+function hpLevel(t, t0, t1){
+  try { const b = t.buffer, sr = b.sampleRate, i0 = Math.max(0, Math.floor(t0 * sr)), i1 = Math.min(b.length, Math.floor(t1 * sr));
+    if (i1 - i0 < sr) return null; const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+    const w = 2 * Math.PI * 120 / sr, al = Math.sin(w) / (2 * 0.7071), c = Math.cos(w), a0 = 1 + al, b0 = (1 + c) / 2 / a0, b1 = -(1 + c) / a0, a1 = -2 * c / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0, acc = 0;
+    for (let i = i0; i < i1; i++){ const x = (L[i] + R[i]) * 0.5, y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; acc += y * y; }
+    return Math.sqrt(acc / (i1 - i0)) * (t.gainTrim ?? 1); } catch(e){ return null; }
+}
+// v213 — LE DROP NE TAPE PLUS DANS LE LIMITEUR : pendant une montée calme, le niveleur remonte le son ; quand B1 arrivait, il lui
+// fallait 2-3 s pour redescendre et le limiteur écrasait les kicks (mesuré : jusqu'à 7,5 dB, 3,8 dB en moyenne sur 8 temps).
+// Maintenant la console connaît le niveau du drop À L'AVANCE et glisse vers le bon gain sur les 16 temps d'avant.
+function armDrop(plan, beat){
+  try { if (!wlim || !autoLevel) return; const {o, n} = plan, bd = plan.bStart + plan.Lp * n.beatLen, a = hpLevel(o.item, plan.P, plan.P + 16 * o.beatLen), b = hpLevel(n.item, bd, bd + 16 * n.beatLen); if (!a || !b) return;
+    const q = plan.eq || {}, db = v => Math.pow(10, (v || 0) / 20), sum = Math.hypot(a * db(((q.aMid || 0) + (q.aHi || 0)) / 2 - 1), b * (plan.match || 1) * db(((q.bMid || 0) + (q.bHi || 0)) / 2)) * 0.89 * alPush.gain.value;
+    const cap = clamp(LVL_TARGET / sum * 1.1, 0.25, 1.12); plan.lvlCap = +(20 * Math.log10(cap)).toFixed(1); if (cap > 1.05) return;
+    const pc = wlim.parameters.get('cap'), now = ctx.currentTime, t0 = Math.max(now + 0.02, plan.tDrop - 16 * beat), t1 = Math.max(t0 + 0.5, plan.tDrop - 0.25 * beat);
+    pc.cancelScheduledValues(0); pc.setValueAtTime(4, now); pc.setValueAtTime(1.12, t0); pc.exponentialRampToValueAtTime(cap, t1); pc.setValueAtTime(cap, plan.tDrop + 16 * beat); pc.linearRampToValueAtTime(1.12, plan.tDrop + 32 * beat); pc.setValueAtTime(4, plan.tDrop + 32 * beat + 0.01);
+  } catch(e){} }
+function disarmDrop(){ try { if (!wlim) return; const pc = wlim.parameters.get('cap'); pc.cancelScheduledValues(0); pc.setValueAtTime(4, ctx.currentTime); } catch(e){} }
 // Niveaux graves / médiums / aigus (dB, gain du morceau compris) entre t0 et t1 : pour ajuster l'égaliseur comme un DJ
 // Couleur d'un son : graves et aigus par rapport aux médiums (dB), mesurés sur sa partie pleine (B1 + 32 mesures)
 function toneOf(t){
@@ -4225,9 +4249,12 @@ function makePlan(o, n){
   const so = {...structureOf(o.item)}, sn = {...structureOf(n.item)};
   // B2 (sortant) et B1 (entrant) lus au kick près, même méthode des deux côtés : B1 tombe pile sur B2
   // 1) attaque du kick (clic aigu) des deux côtés : la plus juste ; 2) sinon l'ancien calage au pic d'énergie
-  const snap = {}; const ready = so.lastAtk != null && sn.dropAtk != null, ka = ready ? 0 : kickAttack(o.item, so.lastBass), kb = ready ? 0 : kickAttack(n.item, sn.drop);
+  const snap = {}; const ready = so.lastAtk != null && sn.dropAtk != null, ka = ready ? 0 : so.lastAtk != null ? 0 : kickAttack(o.item, so.lastBass), kb = ready ? 0 : sn.dropAtk != null ? 0 : kickAttack(n.item, sn.drop);
   if (ready){ snap.methode = 'repères sur l\'attaque'; snap.B2_sort_ms = Math.round(so.lastAtk * 1000); snap.B1_entre_ms = Math.round(sn.dropAtk * 1000); }
   else if (ka != null && kb != null){ so.lastBass += ka; sn.drop += kb; snap.B2_sort_ms = Math.round(ka * 1000); snap.B1_entre_ms = Math.round(kb * 1000); snap.methode = 'attaque'; }
+  // v213 : attaque lue d'un seul côté → l'autre reste sur sa grille. (Avant : les DEUX repassaient au pic d'énergie, qui tombe
+  // 0 à 50 ms après l'attaque selon le kick → décalage net entendu, ex. Bring The Pain → Bad Blood : 41 ms.)
+  else if (ka != null || kb != null){ if (ka != null) so.lastBass += ka; else sn.drop += kb; snap.methode = `attaque lue sur ${ka != null ? o.id : n.id} seulement, l'autre sur sa grille`; }
   else { const a = kickSnap(o.item, so.lastBass), b = kickSnap(n.item, sn.drop);
     if (a.d != null){ so.lastBass = a.t; snap.B2_sort_ms = Math.round(a.d * 1000); } if (b.d != null){ sn.drop = b.t; snap.B1_entre_ms = Math.round(b.d * 1000); } }
   { const fo = (o.item.markers && o.item.markers.fine) || 0, fn = (n.item.markers && n.item.markers.fine) || 0;   // calage fin réglé à l'oreille
@@ -4868,6 +4895,7 @@ function startTransition(dt){
   if (txt.length) plan.trickTxt = txt.join(' · ');
   plan.events.sort((a, b) => a.t - b.t);
   plan.scheduled = true;
+  if (plan.synced && !plan.cutMix) armDrop(plan, beat);
 }
 
 // Comme un DJ qui ramène doucement son pitch à zéro : sur ~8 mesures, par petits pas sur le temps
@@ -4885,7 +4913,7 @@ function diagTrack(d){ const t = d.item; if (!t) return null; const st = t.struc
     basse_autour_B1: around(st.dropBar), basse_autour_B2: around(st.lastBar), marqueurs: t.markers || {}, analyse_48_mesures: t._dbgBars || null, verrou_kicks: t.lockInfo || null, tempo_peigne: t.combInfo || null, nettete_tempo: t.combConf != null ? +t.combConf.toFixed(2) : null, grille_a_verifier: t.gridWarn || null, bpm_a_verifier: t.bpmWarn || null, confiance: t.conf || null, doutes: t.doubt || [], apprentissage: {corrections: LEARN.n, reglage: +LEARN.k.toFixed(2)}, niveau: t.lvlInfo ? {crete_db: +t.lvlInfo.peakDb.toFixed(1), fort_db: +t.lvlInfo.loudDb.toFixed(1), trim_db: +(20 * Math.log10(t.gainTrim)).toFixed(1)} : null, derive_grille_ms: (() => { const ks = t.fitInfo && t.fitInfo.kicks, T = 60 / t.bpm, D = t.buffer ? t.buffer.duration : 0; if (!ks || !D) return null; return [0.1, 0.3, 0.5, 0.7, 0.9].map(f => { const a = D * f - 8, b = D * f + 8, v = ks.filter(x => x > a && x < b).map(x => { const w = (x - t.firstBeat) / T; return (w - Math.round(w)) * T * 1000; }).sort((p, q) => p - q); return v.length ? Math.round(v[Math.floor(v.length / 2)]) : null; }).join(' / '); })(), tempo_corrige: t.tempoFixed || null}; }
 function diagPlan(p){
   DIAG.push({quand: new Date().toLocaleTimeString(), sort: diagTrack(p.o), entre: diagTrack(p.n), vitesse: +p.rate.toFixed(5), K_B1_temps: p.Lp, K2_s: +p.oldStart.toFixed(3), B1_sur_B2: p.useB2, raison: p.why || '',
-    profil: p.profTxt || null, grille_locale: p.local || null, calage_basses_ms: p.snap || null, coupures: p.cuts || null, tonalite: [p.o && p.o.toneFix, p.n && p.n.toneFix], calage_fin_touches: p.fineLog || [], oreille_ms: p.earLog || [], oreille_temps: p.earBeat || [], corrections: p.earFix || 0, tempo_oreille_pct: p.rateFix ? +(p.rateFix * 100).toFixed(3) : 0, entree: p.entree || '', basse_faible: p.weakTxt || null, volume_adapte: p.matchTxt || null, egaliseur: p.eq ? p.eq.txt : null, basse_A_gardee_temps: p.keepLo ? p.keepLo * 4 : 0, depart: p.why || null, trick: p.trickTxt || 'aucun', coupe_C_temps_apres_swap: Math.round(p.cutBars * 4 * 100) / 100, sortie: p.sortie || '', latence: {base: ctx.baseLatency, sortie: ctx.outputLatency, lead: LEAD(), sr: ctx.sampleRate}});
+    profil: p.profTxt || null, grille_locale: p.local || null, calage_basses_ms: p.snap || null, coupures: p.cuts || null, tonalite: [p.o && p.o.toneFix, p.n && p.n.toneFix], calage_fin_touches: p.fineLog || [], oreille_ms: p.earLog || [], oreille_temps: p.earBeat || [], corrections: p.earFix || 0, ecart_clic_ms: p.ckLog ?? null, plafond_niveleur: p.lvlCap || null, tempo_oreille_pct: p.rateFix ? +(p.rateFix * 100).toFixed(3) : 0, entree: p.entree || '', basse_faible: p.weakTxt || null, volume_adapte: p.matchTxt || null, egaliseur: p.eq ? p.eq.txt : null, basse_A_gardee_temps: p.keepLo ? p.keepLo * 4 : 0, depart: p.why || null, trick: p.trickTxt || 'aucun', coupe_C_temps_apres_swap: Math.round(p.cutBars * 4 * 100) / 100, sortie: p.sortie || '', latence: {base: ctx.baseLatency, sortie: ctx.outputLatency, lead: LEAD(), sr: ctx.sampleRate}});
   while (DIAG.length > 20) DIAG.shift();
   try { localStorage.setItem('wm-diag', JSON.stringify(DIAG)); } catch(e){ try { DIAG.splice(0, DIAG.length - 8); localStorage.setItem('wm-diag', JSON.stringify(DIAG)); } catch(_){} }
   try { const ear = (p.earLog || []).filter(v => typeof v === 'number'), last = ear.slice(-4);
@@ -4893,7 +4921,7 @@ function diagPlan(p){
 }
 function finishTransition(){
   if (plan) diagPlan(plan);
-  try { earStop(); } catch(e){}
+  try { earStop(); } catch(e){} disarmDrop();
   const {o, n} = plan, manual = plan.manual; plan = null;
   restoreDeck(o);
   // B toujours à fond à la fin du mix (même si A s'est arrêté avant la basse de B)
@@ -4995,6 +5023,15 @@ function earLag(n, sec, beat){
   for (let k = -L; k < N + L; k++) bx[k + L] = inc[(start + k + EAR.n) % EAR.n];
   return xcorrLag(a, bx, L, 0.001);
 }
+// v213 — PREUVE AU CLIC : écart réel (s) entre les kicks des deux sons au moment B1/B2, calculé sur les sons eux-mêmes
+// (attaque repliée sur 32 temps de chaque côté + position exacte de chaque platine). > 0 = celui qui entre est en retard.
+function clickLag(plan){
+  const {o, n} = plan, bd = plan.bStart + plan.Lp * n.beatLen;
+  if (!plan.ckF) plan.ckF = [foldSure(clickFold(o.item, plan.P)), foldSure(clickFold(n.item, bd))];
+  const [a, b] = plan.ckF; if (a == null || b == null) return null;
+  const beat = o.beatLen / o.rate; let d = (bd + b - n.pos()) / n.rate - (plan.P + a - o.pos()) / o.rate;
+  d -= Math.round(d / beat) * beat; return d;
+}
 function earCheck(plan, now){
   const {o, n} = plan; if (plan.rewind || plan.manual || !EAR.node || !o.playing || !n.playing) return;
   const beat = o.beatLen / o.rate;
@@ -5027,7 +5064,8 @@ function earCheck(plan, now){
     // Filet de sécurité : si l'oreille entend un écart NET et STABLE (≥ 28 ms, 3 écoutes de suite à 4 ms près) → le calage au kick s'est trompé (kick bizarre) → UNE correction douce (0,25 % de vitesse, inaudible).
     const S = plan.earSafe = (plan.earSafe || []).filter(v => v.t > (plan.earFixT || 0)); S.push({t: now, v: lag});
     const last = S.slice(-3), vs = last.map(v => v.v), spread = Math.max(...vs) - Math.min(...vs), med = vs.slice().sort((a, b) => a - b)[1];
-    if (!plan.earSafeDone && now > plan.tDrop - 16 * beat && now < plan.tDrop + 32 * beat && last.length === 3 && spread <= 0.004 && Math.abs(med) >= 0.028 && Math.abs(med) < 0.25 * beat){
+    if (!plan.earSafeDone && now > plan.tDrop - 16 * beat && now < plan.tDrop + 32 * beat && last.length === 3 && spread <= 0.004 && Math.abs(med) >= 0.028 && Math.abs(med) < 0.25 * beat
+      && (() => { const ck = clickLag(plan); plan.ckLog = ck == null ? 'illisible' : Math.round(ck * 1000); return ck != null && Math.abs(ck) >= 0.012 && Math.abs(ck - med) < 0.012; })()){   // v213 : seulement si les clics des kicks le confirment (l'oreille confondait le « tok » et le corps du kick : fausse correction de 53 ms)
       plan.earSafeDone = true; plan.earSafeFix = med; plan.earFix = (plan.earFix || 0) + 1; plan.earFixT = now; plan.earSafe = [];
       n.nudge(med, Math.max(2, Math.abs(med) / 0.0025)); (plan.earLog = plan.earLog || []).push('fix ' + Math.round(med * 1000));
       lockInfo = {t: now, txt: `RECALAGE ${n.id} ${med > 0 ? '+' : ''}${Math.round(med * 1000)} ms (oreille)`}; return; }
@@ -5037,6 +5075,8 @@ function earCheck(plan, now){
       plan.earSafeUndo = true; plan.earFixT = now; plan.earSafe = []; n.nudge(-plan.earSafeFix, Math.max(2, Math.abs(plan.earSafeFix) / 0.0025));
       (plan.earLog = plan.earLog || []).push('annulé'); lockInfo = {t: now, txt: 'OREILLE ? correction annulée'}; return; }
     lockInfo = {t: now, txt: `CALÉ AU KICK ✓ (oreille ${Math.round(lag * 1000)} ms)`}; return; }
+  // v213 : écart lu au clic s'il est lisible (sûr au ms) ; sinon l'oreille seule, mais jamais plus de 30 ms (au-delà elle confond deux attaques)
+  { const ck = clickLag(plan); if (ck != null){ lag = ck; plan.ckLog = Math.round(ck * 1000); } else if (Math.abs(lag) > 0.03){ lockInfo = {t: now, txt: 'OREILLE ? (doute)'}; return; } }
   const prev = plan.earLast; plan.earLast = lag;
   if (Math.abs(lag) < 0.006){ lockInfo = {t: now, txt: 'CALÉ À L\'OREILLE ✓'}; return; }
   // On ne corrige que si deux écoutes de suite donnent le même écart (à 3 ms près) : pas de coup de pitch sur une fausse mesure
@@ -6521,7 +6561,38 @@ function combTempo0(t, b0){
 // ATTAQUE du kick (le « clic » aigu, > 5 kHz) mesurée temps par temps autour d'un repère : c'est ce que l'oreille entend
 // comme « le moment du kick ». Médiane sur 32 temps ; refusée si les mesures s'éparpillent (pas de clic net).
 // Bien plus fiable que le pic d'énergie (kickSnap) : selon la forme du kick, le pic tombe 20 à 60 ms après l'attaque.
-function kickAttack(t, x, bpm){
+// v213 — ATTAQUE « REPLIÉE » : on superpose 32 temps et on garde le claquement qui revient TOUJOURS au même endroit.
+// Marche aussi quand la moitié des temps sont couverts par une voix, un fill ou un kick sans clic net (kickAttack abandonnait).
+// Vérifié sur 9 sons : même réponse que kickAttack à 2,5 ms près partout où il répond, et réponse sûre dans deux fois plus de cas.
+function clickFold(t, x, bpm, nBeats){
+  try { const b = t && t.buffer; if (!b || x == null || !(bpm || t.bpm)) return null;
+    const sr = b.sampleRate, T = 60 / (bpm || t.bpm), L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+    const h = Math.max(1, Math.round(sr / 4000)), W = 0.05, n = Math.round(2 * W * sr / h), lead = Math.round(0.03 * sr / h), M = n + lead, acc = new Float32Array(n), a1 = Math.exp(-2 * Math.PI * 2500 / sr), w = Math.round(0.012 * sr / h);
+    let used = 0; const hits = [];
+    for (let k = 0; k < (nBeats || 32); k++){
+      const i0 = Math.round((x + k * T - W) * sr) - lead * h; if (i0 < 0 || i0 + M * h >= b.length) continue;
+      const e = new Float32Array(M); let px = 0, h1 = 0, px2 = 0, h2 = 0, tot = 0;
+      for (let j = 0; j < M; j++){ let s = 0; for (let q = 0; q < h; q++){ const v = (L[i0 + j * h + q] + R[i0 + j * h + q]) * 0.5; h1 = a1 * (h1 + v - px); px = v; h2 = a1 * (h2 + h1 - px2); px2 = h1; s += h2 * h2; } e[j] = Math.sqrt(s / h); tot += e[j]; }
+      const fl = 0.05 * tot / M + 1e-5, o = new Float32Array(n); let run = 0, mx = 0, mj = -1;
+      for (let j = 0; j < M; j++){ if (j >= lead){ const v = Math.max(0, Math.log((e[j] + fl) / (run / w + fl))); o[j - lead] = v; if (v > mx){ mx = v; mj = j - lead; } } run += e[j]; if (j >= w) run -= e[j - w]; }
+      if (mx < 0.5) continue; used++; hits.push(mj); for (let j = 0; j < n; j++) acc[j] += Math.min(1, o[j] / mx); }
+    if (used < 12) return null;
+    // lissage 1 ms, meilleur pic
+    const s = new Float32Array(n); let best = 0, bj = 0; for (let j = 2; j < n - 2; j++){ s[j] = (acc[j - 1] + acc[j] * 2 + acc[j + 1]) / 4 / used; if (s[j] > best){ best = s[j]; bj = j; } }
+    let sec = 0; for (let j = 0; j < n; j++) if (Math.abs(j - bj) * h / sr > 0.005 && s[j] > sec) sec = s[j];
+    // début de l'attaque : 1er point à 60 % du pic dans les 1,5 ms d'avant
+    let j0 = bj; while (j0 > 0 && (bj - j0) * h / sr < 0.0015 && s[j0 - 1] >= 0.6 * best) j0--;
+    const near = hits.filter(v => Math.abs(v - bj) * h / sr <= 0.003).length / used;
+    return {d: j0 * h / sr - W, q: +best.toFixed(3), r: +(best / (sec + 1e-6)).toFixed(2), near: +near.toFixed(2)};
+  } catch(e){ return null; }
+}
+const foldSure = f => f && f.q >= 0.4 && f.r >= 1.35 && f.near >= 0.3 ? f.d + 0.0004 : null;
+// illisible pile au repère (kicks décalés, triolets, voix) : on lit les blocs de 32 temps voisins, il faut au moins 2 réponses d'accord à 4 ms
+function foldAround(t, x, bpm){ if (!t || !(bpm || t.bpm) || x == null) return null; const T = 60 / (bpm || t.bpm), v = [];
+  for (const j of [-3, -2, -1, 1, 2, 3]){ const d = foldSure(clickFold(t, x + j * 32 * T, bpm)); if (d != null) v.push(d); }
+  if (v.length < 2) return null; v.sort((a, b) => a - b); const m = v[v.length >> 1], ok = v.filter(d => Math.abs(d - m) < 0.004); return ok.length >= 2 && ok.length >= 0.6 * v.length ? m : null; }
+function kickAttack(t, x, bpm){ const k = kickAttack0(t, x, bpm); if (k != null) return k; const f = foldSure(clickFold(t, x, bpm)); return f != null ? f : foldAround(t, x, bpm); }
+function kickAttack0(t, x, bpm){
   try { const b = t && t.buffer; if (!b || x == null) return null;
     const sr = b.sampleRate, T = 60 / (bpm || t.bpm), L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
     const a1 = Math.exp(-2 * Math.PI * 5000 / sr), al = 1 - Math.exp(-2 * Math.PI * 150 / sr), pre = Math.round(0.04 * sr), post = Math.round(0.06 * sr), res = [];
@@ -6804,6 +6875,7 @@ function kickLag(o, n, aStart, bStart, rA, rB, t1, t2, beat){
 }
 function preAlign(o, n, plan){
   if (!plan.synced) return null;
+  if (plan.snap && /attaque/.test(plan.snap.methode || '')) return null;   // v213 : B1 et B2 déjà lus sur l'attaque, rien à deviner
   if (o.item.fitInfo && n.item.fitInfo) return null;   // grilles mesurées au millième sur les kicks : le lancement sur la grille est déjà exact
   const rA = o.rate, rB = plan.rate, beat = o.beatLen / rA, I = plan.Lp;
   const span = Math.min(16, Math.max(8, I || 16)) * beat;

@@ -207,6 +207,8 @@ html body.pro[data-skin="horror"] .brandbar .logo .w2{animation:proApoMachine 9.
 html body.pro[data-skin="psy"] .brandbar .logo .wlogo{animation:proPsy 6s ease-in-out infinite!important}
 @media (prefers-reduced-motion:reduce){html body.pro .brandbar .logo .wlogo,html body.pro .brandbar .logo .w2{animation:none!important}}
 body.pro .skinbtn{height:36px!important}
+body.pro .skinbtn[data-open="themes"]{display:none!important}
+body.pro .skinbtn.fsbtn{right:6px!important}
 .wavestrip{grid-column:1/-1;position:relative;background:#030708;border:1px solid #1f2a2c;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
 .wavestrip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wsctl{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:3px;z-index:2;opacity:.55;transition:opacity .15s}.wavestrip:hover .wsctl{opacity:1}
@@ -1473,7 +1475,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 216</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 217</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1635,7 +1637,7 @@ const REC = {on: false};
 let PRO_MODE = (() => { try { return localStorage.getItem('wm-pro') || 'auto'; } catch(e){ return 'auto'; } })();
 const proActive = () => PRO_MODE === 'on' || (PRO_MODE === 'auto' && Math.min(screen.width, screen.height) >= 600 && innerWidth >= 900);
 function fitStage(){
-  const r = fitbox.getBoundingClientRect(), pro = proActive(); document.body.classList.toggle('pro', pro);
+  const r = fitbox.getBoundingClientRect(), pro = proActive(); document.body.classList.toggle('pro', pro); if (window.__skinSync) window.__skinSync(pro);
   const H = pro ? Math.round(Math.min(1100, Math.max(900, 1600 * r.height / r.width))) : Math.round(Math.min(1100, Math.max(744, 1600 * r.height / r.width)));
   // Écran plus haut que le téléphone (tablette, PC) : les platines grandissent d'au plus 18 % (au-delà, faders et formes d'onde
   // deviennent trop longs) ; le reste de la hauteur va au bandeau du haut, où le logo grandit.
@@ -5949,8 +5951,12 @@ function bloodify(){
     set('A', rnd() < 0.92); set('B', rnd() < 0.55); set('C', rnd() < 0.3);
   });
 }
+// v217 : sur ordi / tablette (mode PRO), toujours la table de base. Le thème choisi sur téléphone reste gardé et revient hors mode PRO.
+let skinPref = 'neon';
 function applySkin(name){
   if (!SKIN_LCD[name]) name = 'neon';
+  skinPref = name; try { localStorage.setItem('wartek-skin', name); } catch(e){}
+  if (document.body.classList.contains('pro')) name = 'neon';
   document.body.dataset.skin = name;
   [C.lcd, C.wave] = SKIN_LCD[name];
   [C.a, C.b] = SKIN_DECK[name] || ['#20e6e8', '#ff4fd8'];
@@ -5958,7 +5964,6 @@ function applySkin(name){
   (Ctl.all || []).forEach(c => { try { c.render(); } catch(e){} });
   Object.values(decks).forEach(d => d.overDirty = true);
   document.querySelectorAll('.skin').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skin === name)));
-  try { localStorage.setItem('wartek-skin', name); } catch(e){}
 }
 document.querySelectorAll('.skin').forEach(b => b.addEventListener('click', () => { applySkin(b.dataset.skin); $('themes').hidden = true; }));
 function openPanel(name){ if (name === 'drawer' && document.body.classList.contains('pro')){ lpRender(); $('libpro').hidden = false; setTimeout(() => $('lp-q').focus(), 50); return; }
@@ -7044,6 +7049,7 @@ try { earLoad(); } catch(e){}
 setInterval(() => { if (!plan && EAR.node) earStop(); }, 2000);
 let savedSkin = 'neon'; try { savedSkin = localStorage.getItem('wartek-skin') || 'neon'; } catch(e){}
 applySkin(savedSkin);
+window.__skinSync = pro => { if (document.body.dataset.skin !== (pro ? 'neon' : skinPref)) applySkin(skinPref); if (pro) $('themes').hidden = true; };
 
 /* ---------- Démarrage : samples + trois pistes démo ---------- */
 (async () => {

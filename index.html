@@ -779,19 +779,19 @@ html,body{background:radial-gradient(ellipse at 50% 45%,#0a2a30 0,#04090b 55%,#0
 .skin span{display:block;padding:0 10px 10px;font-size:13px;color:var(--mute);line-height:1.3}
 .skin[aria-pressed="true"]{border-color:var(--neon);box-shadow:0 0 14px rgba(32,230,232,.5)}
 .sw-neon{background:radial-gradient(circle at 50% 40%,#0a2a30,#030709);color:#7ff6ff;text-shadow:0 0 10px #20e6e8}
-.sw-apo{background:radial-gradient(ellipse,transparent 40%,rgba(70,30,8,.6)),url("assets/90157ac1f07f.jpg") 0 0/220px;color:#c9a14a;text-shadow:0 2px 0 #000}
+.sw-apo{background:radial-gradient(ellipse,transparent 40%,rgba(70,30,8,.6));color:#c9a14a;text-shadow:0 2px 0 #000}
 .sw-90{background:linear-gradient(#e6dfcc,#cfc6ad);color:#3b3a33}
 .sw-horror{background:radial-gradient(circle at 60% 40%,#5a0a0a,#1a1414 60%,#0b0909);color:#d42020;text-shadow:0 0 8px #000}
 .sw-psy{background:conic-gradient(from 0deg,#ff4fd8,#ffd21a,#3dffb0,#20e6e8,#8b5cff,#ff4fd8);color:#fff;text-shadow:0 0 6px #000}
 .skin .sw.sw-neon{background:url("assets/0b28279ee42e.jpg") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
-.skin .sw.sw-apo{background:url("assets/62b4ec393b8e.jpg") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
-.skin .sw.sw-90{background:url("assets/45b0d1cf61cd.jpg") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
-.skin .sw.sw-horror{background:url("assets/d59286854125.jpg") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
-.skin .sw.sw-psy{background:url("assets/6532492ad596.jpg") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+.skin .sw.sw-apo{background:url("assets/de459dcf51a1.webp") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+.skin .sw.sw-90{background:url("assets/c1523c6e6247.webp") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+.skin .sw.sw-horror{background:url("assets/49db2344cfd5.webp") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+.skin .sw.sw-psy{background:url("assets/8a2a48f22c4c.webp") center/cover no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
 
 /* ===== APOCALYPSE : acier gris usé et rouillé (vraies textures), plaque rivetée, décor de bunker ===== */
 body[data-skin="apo"]{--neon:#39ff14;--a:#39ff14;--b:#ff2a1a;--lcd:#0d1418;--lcd-fg:#cfe6e2;--fg:#e6e2da;--mute:#a7a29a;
-  --metal:url("assets/90157ac1f07f.jpg");--plate:url("assets/e96c5edc4b5d.jpg");--bunker:url("assets/2cfcfc0187a6.jpg");
+  
   --rivets:radial-gradient(circle at 9px 9px,#9a958c 0 2.5px,#3a3632 3px 4.5px,rgba(0,0,0,.6) 5px,transparent 6px),radial-gradient(circle at calc(100% - 9px) 9px,#9a958c 0 2.5px,#3a3632 3px 4.5px,rgba(0,0,0,.6) 5px,transparent 6px),radial-gradient(circle at 9px calc(100% - 9px),#9a958c 0 2.5px,#3a3632 3px 4.5px,rgba(0,0,0,.6) 5px,transparent 6px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#9a958c 0 2.5px,#3a3632 3px 4.5px,rgba(0,0,0,.6) 5px,transparent 6px)}
 html:has(body[data-skin="apo"]),body[data-skin="apo"]{background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),var(--bunker) center/cover no-repeat,#0b0908}
 body[data-skin="apo"] .stage::before{border:none;box-shadow:none}
@@ -835,7 +835,6 @@ body[data-skin="apo"] .skinbtn{background:linear-gradient(rgba(0,0,0,.3),rgba(0,
 
 
 /* Apocalypse : détails (coulures, fils, tampon, bouton nucléaire, néon à moitié cassé) */
-body[data-skin="apo"]{--grime:url("assets/cf7679d79cc4.webp")}
 body[data-skin="apo"] .panel,body[data-skin="apo"] .mixer{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(60,24,6,.65) 100%),var(--grime) 0 0/360px,var(--metal) 0 0/420px}
 body[data-skin="apo"] .sec{background:linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.42)),var(--grime) 90px 30px/300px,var(--metal) 37px 91px/300px}
 body[data-skin="apo"] .logo{background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.38)),var(--grime) 0 0/300px,var(--plate) 0 0/360px}
@@ -867,7 +866,7 @@ body[data-skin="apo"] .wlwrap .ghost{animation:apoFlick 3.7s infinite steps(1)}
 
 
 /* Apocalypse : éléments repris directement de l'image de référence */
-body[data-skin="apo"]{--ref-plate:url("assets/f34167c104b0.jpg");--ref-kbig:url("assets/b86131fa8f83.jpg");--ref-ksmall:url("assets/6aa074c174bd.jpg");--ref-smart:url("assets/521a4c1a9b3d.jpg");--ref-bg:url("assets/7a42a6d081b4.jpg")}
+body[data-skin="apo"]{--ref-plate:url("assets/f34167c104b0.jpg");}
 body[data-skin="apo"]{--apo-bg:url("assets/d66777585e98.jpg");--apo-teklit:url("assets/371500d9e7d5.png")}
 /* fond : plaque de métal rivetée, masque à gaz et balles posés dessus */
 html:has(body[data-skin="apo"]),body[data-skin="apo"]{background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)),var(--apo-bg) center top/cover no-repeat,#0b0908}
@@ -905,7 +904,6 @@ body[data-skin="apo"] .logo::after{display:block;content:"";position:absolute;in
 @keyframes apoNeon{0%{opacity:0}9%{opacity:.85}10%{opacity:0}11%{opacity:.6}12%{opacity:.15}13%{opacity:0}38%{opacity:0}39%{opacity:1}41%{opacity:.4}42%{opacity:1}55%{opacity:.9}56%{opacity:0}57%{opacity:.7}58%{opacity:0}74%{opacity:0}75%{opacity:.5}76%{opacity:0}92%{opacity:0}93%{opacity:.8}94%{opacity:0}}
 
 /* gros potard FX AMOUNT : même métal rouillé que le bouton SMART MIX, crans usés, index peint à moitié effacé */
-body[data-skin="apo"]{--knob-rust:url("assets/85ba67817c84.jpg")}
 body[data-skin="apo"] .knob.metal .cap{inset:10px;background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.14),transparent 42%),var(--knob-rust) center/118% 118%;
   box-shadow:0 0 0 3px #120e0b,0 0 0 6px #4a3424,0 0 0 7px #0d0a08,0 8px 14px rgba(0,0,0,.9),inset 0 2px 3px rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.65)}
 body[data-skin="apo"] .knob.metal .cap::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,transparent 60%,rgba(70,30,8,.55) 100%),repeating-conic-gradient(#2b1e15 0 5deg,#5a3f2a 5deg 8deg,#3a2a1e 8deg 10deg);z-index:-1;box-shadow:0 0 0 1px #000}
@@ -1134,7 +1132,7 @@ body[data-skin="horror"] .wlwrap::after{content:"";position:absolute;inset:-4px 
 
 
 /* --- horreur v7 : habillage façon image de référence (tôle sombre et sale, sang séché, impacts de balles, crânes) --- */
-body[data-skin="horror"]{--hmetal:url("assets/b8490917bd43.jpg");--hh1:url("assets/f8287225a52b.png");--hh2:url("assets/bbbeafd476de.png");--hh3:url("assets/88ce99be2603.png");--hsk:url("assets/94176ef0b143.png");--hsk2:url("assets/eaa22d73d7f4.png")}
+body[data-skin="horror"]{--hh3:url("assets/88ce99be2603.png");--hsk:url("assets/94176ef0b143.png");--hsk2:url("assets/eaa22d73d7f4.png")}
 html:has(body[data-skin="horror"]),body[data-skin="horror"]{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--hor-bg) center top/cover no-repeat,#0a0404!important}
 body[data-skin="horror"] .panel{position:relative;background:var(--sp4) 3% 96%/130px 130px no-repeat,var(--sp8) 98% 4%/100px 100px no-repeat,
   radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.55) 100%),var(--hmetal) 0 0/420px!important;
@@ -1200,7 +1198,6 @@ body[data-skin="psy"] .w2{color:#fff;text-shadow:0 0 6px #ff4fd8,0 0 14px #8b5cf
 body[data-skin="psy"] .bline{background:linear-gradient(90deg,transparent,#3dffb0);box-shadow:0 0 8px #3dffb0}
 
 /* ===== PSYCHÉDÉLIQUE v2 : panneaux holographiques (huile irisée), console tie-dye, potards fractals ===== */
-body[data-skin="psy"]{--holo:url("assets/1b7740a04feb.jpg");--tie:url("assets/352daafb340e.jpg");--kA:url("assets/ed4c82d39114.png");--kB:url("assets/05b0400f1af1.png");--kC:url("assets/75016e914d29.png");--pplay:url("assets/a761d6f2b700.jpg")}
 html:has(body[data-skin="psy"]),body[data-skin="psy"]{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.2),rgba(0,0,0,.65)),var(--holo) center/cover,#120a24!important}
 body[data-skin="psy"] .stage::before{border:none!important;box-shadow:none!important}
 body[data-skin="psy"] .panel{background:linear-gradient(rgba(10,6,24,.15),rgba(10,6,24,.3)),var(--holo) 0 0/720px!important;border:2px solid rgba(160,255,230,.45)!important;border-radius:12px;box-shadow:0 0 0 1px #000,0 0 22px rgba(61,255,176,.25),inset 0 0 30px rgba(0,0,0,.45)!important}
@@ -1234,18 +1231,6 @@ body[data-skin="psy"] .bline{visibility:hidden}
 
 /* CARROSSERIE des thèmes Apocalypse / 90 / Horreur : prise sur les maquettes de Jeff (cadres, rebords, rivets, crânes),
    boutons et textes retirés. Chaque bloc a sa pièce : platine (cadre + bandeau), zone sons, colonne effets, table de mixage. */
-body[data-skin="apo"]{--cc-deck:url(assets/25d1b16067f5.jpg)}
-body[data-skin="apo"]{--cc-main:url(assets/2b3a5397425f.jpg)}
-body[data-skin="apo"]{--cc-fx:url(assets/fada3281457c.jpg)}
-body[data-skin="apo"]{--cc-mix:url(assets/71f38881cff1.jpg)}
-body[data-skin="y90"]{--cc-deck:url(assets/9740669e358d.jpg)}
-body[data-skin="y90"]{--cc-main:url(assets/a237a82ec325.jpg)}
-body[data-skin="y90"]{--cc-fx:url(assets/05214a8443ac.jpg)}
-body[data-skin="y90"]{--cc-mix:url(assets/50c86034de56.jpg)}
-body[data-skin="horror"]{--cc-deck:url(assets/ec9eda9c9cbb.jpg)}
-body[data-skin="horror"]{--cc-main:url(assets/9d4d9d7df6f8.jpg)}
-body[data-skin="horror"]{--cc-fx:url(assets/586abef03aa8.jpg)}
-body[data-skin="horror"]{--cc-mix:url(assets/d0382b674827.jpg)}
 body[data-skin="apo"] .panel,body[data-skin="y90"] .panel,body[data-skin="horror"] .panel{background:var(--cc-deck) 0 0/100% 100% no-repeat!important;border-color:transparent!important}
 body[data-skin="apo"] .mixer,body[data-skin="y90"] .mixer,body[data-skin="horror"] .mixer{background:var(--cc-mix) 0 0/100% 100% no-repeat!important;border-color:transparent!important}
 body[data-skin="apo"] .sec.mainsec,body[data-skin="y90"] .sec.mainsec,body[data-skin="horror"] .sec.mainsec{background:var(--cc-main) 0 0/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important}
@@ -1257,6 +1242,88 @@ body[data-skin="horror"] .panel{background:var(--sp4) 3% 96%/130px 130px no-repe
 body[data-skin="horror"] .sec.mainsec{background:var(--sp2) 62% 58%/120px 120px no-repeat,var(--hole) ,var(--cc-main) 0 0/100% 100% no-repeat!important}
 body[data-skin="horror"] .sec.fxsec{background:var(--sp7) 40% 30%/110px 110px no-repeat,var(--sp5) 70% 75%/70px 70px no-repeat,var(--cc-fx) 0 0/100% 100% no-repeat!important}
 body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repeat,var(--sp9) 78% 8%/90px 90px no-repeat,var(--sp5) 50% 70%/70px 70px no-repeat,var(--cc-mix) 0 0/100% 100% no-repeat!important}
+/* ===== v220 — THÈMES EN PIÈCES 3D : carrosseries, boutons, potards et faders modélisés puis rendus (lumière, ombres, reflets calculés).
+   Téléphone / hors mode PRO seulement. La mise en page ne change pas : on n'habille que les surfaces. ===== */
+body[data-skin="apo"]{--r-panel:url("assets/6438ec003dfe.webp");--r-mixer:url("assets/5029b643bc69.webp");--r-ks:url("assets/6f1fb6a59b86.webp");--r-kb:url("assets/0957a885f548.webp");--r-key:url("assets/a67c192f5d92.webp");--r-keyon:url("assets/53e8943d31d1.webp");--r-sync:url("assets/0a060e37ecff.webp");--r-pad:url("assets/d16781b28cd4.webp");--r-start:url("assets/aa2d0f6e1def.webp");--r-starton:url("assets/7f467704015a.webp");--r-cue:url("assets/4820efa0e3c3.webp");--r-smart:url("assets/d037e0434b36.webp");--r-smarton:url("assets/fb4b5410ffc4.webp");--r-fv:url("assets/74e706b501fd.webp");--r-fh:url("assets/03d329b6312f.webp");--r-bez:url("assets/b56d16d5ab19.webp")}
+body[data-skin="y90"]{--r-panel:url("assets/c649f9c23473.webp");--r-mixer:url("assets/b2d71d17bf93.webp");--r-ks:url("assets/f863ea5bac3f.webp");--r-kb:url("assets/bd997be8e586.webp");--r-key:url("assets/51d65801b829.webp");--r-keyon:url("assets/4f4dc3b1bc9a.webp");--r-sync:url("assets/a41d659beff2.webp");--r-pad:url("assets/16f447e8baa8.webp");--r-start:url("assets/11d03dbeedb9.webp");--r-starton:url("assets/47afdadf96c6.webp");--r-cue:url("assets/a7410a8ae925.webp");--r-smart:url("assets/03758c697c99.webp");--r-smarton:url("assets/7ec512351285.webp");--r-fv:url("assets/a88564d4262d.webp");--r-fh:url("assets/758c364f33c8.webp");--r-bez:url("assets/8eedf710e7e1.webp")}
+body[data-skin="horror"]{--r-panel:url("assets/28f90525d192.webp");--r-mixer:url("assets/4247404605fd.webp");--r-ks:url("assets/3ea5116fe023.webp");--r-kb:url("assets/91dfe42eab63.webp");--r-key:url("assets/7f7bfb580fe0.webp");--r-keyon:url("assets/31b4f5a652ad.webp");--r-sync:url("assets/d0e830842ff9.webp");--r-pad:url("assets/4b47a5f0f0b2.webp");--r-start:url("assets/86446b208d73.webp");--r-starton:url("assets/5c8f72db9418.webp");--r-cue:url("assets/0695f1df7b99.webp");--r-smart:url("assets/c289d77e41d8.webp");--r-smarton:url("assets/73d9b4688116.webp");--r-fv:url("assets/348ae0cd894c.webp");--r-fh:url("assets/15c71fbaf3c4.webp");--r-bez:url("assets/21c552d0181b.webp")}
+body[data-skin="psy"]{--r-panel:url("assets/9631d5a8aec7.webp");--r-mixer:url("assets/1583d8c1bd0e.webp");--r-ks:url("assets/bc0035f95c8b.webp");--r-kb:url("assets/da2f51cdbda3.webp");--r-key:url("assets/38c8cdc7c5ca.webp");--r-keyon:url("assets/b05ae765eb8f.webp");--r-sync:url("assets/a225329eea81.webp");--r-pad:url("assets/13cf5bc1c4da.webp");--r-start:url("assets/be85ddb8ac1e.webp");--r-starton:url("assets/8f42edc66059.webp");--r-cue:url("assets/40889648c3bf.webp");--r-smart:url("assets/0ec446b00763.webp");--r-smarton:url("assets/1402d051b439.webp");--r-fv:url("assets/4218588e3514.webp");--r-fh:url("assets/2d3bfb215192.webp");--r-bez:url("assets/e5292de43366.webp")}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .panel,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .mixer{background:var(--r-panel) 0 0/100% 100% no-repeat border-box!important;border-color:transparent!important;border-radius:var(--r-rad)!important;box-shadow:0 8px 20px rgba(0,0,0,.7)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .mixer{background-image:var(--r-mixer)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .panel::before,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .panel::after,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .mixer::after,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .phead .sp::before,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .phead h2::after{display:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .sec,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .sec.mainsec,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .sec.fxsec,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .phead,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) #deckA .phead,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) #deckB .phead{background:none!important;border-color:transparent!important;box-shadow:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.lcd,.mlcd,.queue){border:1px solid #000!important;border-radius:6px!important;border-image:var(--r-bez) 34/12px/5px stretch!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .bpmlcd{border:1px solid #000!important;border-image:var(--r-bez) 34/9px/3px stretch!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .route{background:#0b0806!important;border:1px solid #000!important;border-image:var(--r-bez) 34/9px/2px stretch!important;padding:5px 2px!important;white-space:nowrap;letter-spacing:.02em}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .phead .tag{background:#0b0c0d!important;border-width:1.5px}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .phead .ver{color:inherit;opacity:.8}
+/* touches */
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.fxb,.mini,.ico,.dbtn,.padlbl,.browse,.qadd,.fine button,.hpbtn,.skinbtn,.bsync){background:none!important;border:1px solid transparent!important;border-image:var(--r-key) 28 fill/8px/0 stretch!important;border-radius:6px!important;color:var(--r-txt)!important;text-shadow:var(--r-tsh)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.mini,.ico,.dbtn,.browse,.qadd,.fine button,.hpbtn,.skinbtn,.bsync),html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .fxb:not(.autofx):not(.inc){box-shadow:0 2px 3px rgba(0,0,0,.6)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.fxb,.mini,.dbtn,.padlbl,.browse,.qadd,.bsync,.pad,.cuebtn,.smartbtn)::after{display:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .bsync.bsync.bsync{border-image:var(--r-sync) 28 fill/10px/0 stretch!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.fxb[aria-pressed="true"],.dbtn[aria-pressed="true"],.mini.on,.hpbtn.on){border-image-source:var(--r-keyon)!important;color:var(--r-ton)!important;text-shadow:var(--r-tonsh)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.fxb[aria-pressed="true"]:not(.autofx):not(.inc),.dbtn[aria-pressed="true"],.mini.on,.hpbtn.on){box-shadow:0 0 10px var(--r-glow)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.fxb,.mini,.ico,.dbtn,.padlbl,.browse,.qadd,.fine button,.hpbtn,.bsync):active{filter:brightness(.8)}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .recdot{box-shadow:0 0 6px #ff2a4a}
+/* pads : coussin + liseré lumineux de la couleur du son */
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .pad{background:var(--r-pad) 0 0/100% 100% no-repeat border-box!important;border-color:transparent!important;box-shadow:0 3px 5px rgba(0,0,0,.6)!important;border-radius:8px!important;isolation:isolate}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .pad::before{content:"";position:absolute;inset:4px;border-radius:var(--r-prad);border:1.5px solid var(--pc);box-shadow:0 0 6px color-mix(in srgb,var(--pc) 60%,transparent),inset 0 0 14px color-mix(in srgb,var(--pc) 38%,transparent);z-index:-1;pointer-events:none}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .pad small{color:#f4ede4!important;text-shadow:0 1px 2px #000!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .pad.hit::before{background:var(--pc);box-shadow:0 0 22px var(--pc)}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .pad.hit small{color:#0a0808!important;text-shadow:none!important}
+/* potards : corps fixe (la lumière ne tourne pas), seul le repère tourne */
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob{isolation:isolate}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob::before{content:"";position:absolute;z-index:1;inset:5px;border-radius:50%;background:var(--r-ks) center/100% 100% no-repeat;box-shadow:0 4px 6px rgba(0,0,0,.55);pointer-events:none}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal::before{inset:11px;background-image:var(--r-kb);box-shadow:0 7px 12px rgba(0,0,0,.6)}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob .cap,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.mid .cap,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal .cap{z-index:2;inset:5px!important;background:none!important;box-shadow:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal .cap{inset:11px!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob .cap::before,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal .cap::before{display:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob .cap::after,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.mid .cap::after,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal .cap::after{display:block!important;content:"";left:50%;top:1px;width:4px;height:40%;margin-left:-2px;border-radius:2px;background:var(--r-ptr)!important;opacity:1;box-shadow:0 0 0 1px rgba(0,0,0,.75),0 0 5px var(--r-ptr)!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .knob.metal .cap::after{width:6px;margin-left:-3px;top:2px;height:32%;background:var(--r-ptrb)!important;box-shadow:0 0 0 1.5px rgba(0,0,0,.75),0 0 7px var(--r-ptrb)!important}
+/* lecture / CUE / Smart Mix */
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn{background:var(--r-start) 0 0/100% 100% no-repeat!important;box-shadow:0 5px 9px rgba(0,0,0,.6)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn.on{background-image:var(--r-starton)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn::before{inset:12.3%!important;border-width:4.5px!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn:not(.on):not(.wait)::before{border-color:color-mix(in srgb,var(--deck) 48%,#000)!important;box-shadow:0 0 6px color-mix(in srgb,var(--deck) 45%,transparent)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn.on::before{border-color:var(--deck)!important;box-shadow:0 0 14px var(--deck),inset 0 0 6px var(--deck)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn .face{background:none!important;box-shadow:none!important;filter:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .startbtn .face::after{display:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .cuebtn{background:var(--r-cue) 0 0/100% 100% no-repeat!important;box-shadow:0 4px 7px rgba(0,0,0,.6)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .cuebtn::before{inset:7px;border-width:2px}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn{background:var(--r-smart) 0 0/100% 100% no-repeat!important;border-color:transparent!important;background-origin:border-box!important;background-clip:border-box!important;box-shadow:0 5px 10px rgba(0,0,0,.65)!important;color:var(--r-smt)!important;text-shadow:var(--r-smsh)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn.on{background-image:var(--r-smarton)!important;box-shadow:0 0 22px var(--r-glow)!important}
+/* faders */
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .vfader .cap{background:var(--r-fv) 0 0/100% 100% no-repeat border-box!important;border-color:transparent!important;box-shadow:0 4px 6px rgba(0,0,0,.65)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .hfader:not(.mini) .cap{background:var(--r-fh) 0 0/100% 100% no-repeat border-box!important;border-color:transparent!important;box-shadow:0 4px 6px rgba(0,0,0,.65)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .vfader .cap::after,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .hfader:not(.mini) .cap::after{display:none!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.vfader,.hfader) .slot{background:#050506!important;box-shadow:inset 0 2px 3px #000,0 0 0 1.5px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.16)!important}
+/* réglages propres à chaque thème */
+html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro){--r-rad:4px;--r-prad:5px;--r-txt:#efe7d2;--r-tsh:0 1px 2px #000;--r-ton:#d8ffc8;--r-tonsh:0 0 7px #39ff14,0 1px 2px #000;--r-glow:rgba(57,255,20,.55);--r-ptr:#ffd23a;--r-ptrb:#f4ead0;--r-smt:#fff2dc;--r-smsh:0 1px 3px #000,0 0 2px #000}
+html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .startbtn.on svg{fill:var(--deck)!important;filter:drop-shadow(0 0 6px var(--deck))!important}
+html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .phead h2{color:#17160e!important;text-shadow:0 1px 0 rgba(255,255,230,.35)!important}
+html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .phead .ver{color:#1a1911!important;opacity:.85}
+html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .smartbtn{font-family:"WK Ops",sans-serif;font-weight:400}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro){--r-rad:13px;--r-prad:7px;--r-txt:#26252b;--r-tsh:0 1px 0 rgba(255,255,255,.55);--r-ton:#fff;--r-tonsh:0 1px 2px rgba(90,10,0,.7);--r-glow:rgba(232,96,74,.5);--r-ptr:#fff;--r-ptrb:#fff;--r-smt:#fff;--r-smsh:0 1px 3px rgba(60,0,30,.75)}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) :is(.browse,.qadd,.browse *,.qadd *){text-shadow:none!important}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) :is(.browse,.qadd){z-index:21}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .startbtn:not(.on) svg{fill:#3a3942!important}html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .startbtn.on svg{fill:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,40,20,.7))!important}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro){--r-rad:4px;--r-prad:6px;--r-txt:#eadfd0;--r-tsh:0 1px 2px #000;--r-ton:#fff;--r-tonsh:0 1px 3px #300,0 0 5px #400;--r-glow:rgba(255,30,30,.55);--r-ptr:#e0101c;--r-ptrb:#e0101c;--r-smt:#2a0a06;--r-smsh:0 1px 0 rgba(255,240,215,.7)}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) :is(.fxb,.padlbl,.mini,.dbtn,.skinbtn,.qhead,.qhead span,.qlist,.qlist *,.fname,.fname > *,.lcdinfo,.lcdinfo *,.klabel,.cap2,.route,.route b,.pad small,.hpbtn b,.phead .ver,.ticks span,.bsync b,.browse,.qadd){font-family:"WK Creep",serif!important;font-weight:400!important;letter-spacing:.05em!important}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .air{font-family:"WK Creep",serif!important}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .toast{font-family:"WK Creep",serif!important;font-weight:400!important;letter-spacing:.05em}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .fxbtns .fxb{font-size:15px!important}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .ticks span{color:#d9c9ae!important}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .startbtn .face svg{display:none!important}
+html body:not(#_):not(#_2)[data-skin="psy"]:not(.pro){--r-rad:16px;--r-prad:10px;--r-txt:#fff;--r-tsh:0 1px 3px #000;--r-ton:#fff;--r-tonsh:0 1px 3px #000,0 0 4px #000;--r-glow:rgba(61,255,200,.6);--r-ptr:#fff;--r-ptrb:#fff;--r-smt:#fff;--r-smsh:0 0 4px #000,0 1px 3px #000}
+html body:not(#_):not(#_2)[data-skin="psy"]:not(.pro) .startbtn svg{fill:#fff!important;filter:drop-shadow(0 0 5px #20e6e8)!important}
+html body:not(#_):not(#_2)[data-skin="psy"]:not(.pro) :is(.sechead,.sechead *,.klabel,.cap2,.ticks span,.phead h2){text-shadow:0 1px 3px #000,0 0 6px rgba(5,0,25,.9)!important}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .drawer{--fg:#efe9da;--mute:#b5b0a0;color:#efe9da}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .drawer :is(h2,h3,.skin b){color:#efe9da}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .dbtn.dbtn.a{color:color-mix(in srgb,var(--a) 75%,var(--r-txt))!important}html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .dbtn.dbtn.b{color:color-mix(in srgb,var(--b) 75%,var(--r-txt))!important}
+html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .dbtn.dbtn.a{color:#0b6f73!important}html body:not(#_):not(#_2)[data-skin="y90"]:not(.pro) .dbtn.dbtn.b{color:#b01a86!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .padlbl.padlbl.padlbl.custom{border-image-source:var(--r-keyon)!important;color:var(--r-ton)!important;text-shadow:var(--r-tonsh)!important}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .recbtn.recbtn.recbtn[aria-pressed="true"]{box-shadow:0 0 12px #ff2a4a!important}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1480,7 +1547,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 219</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 220</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>

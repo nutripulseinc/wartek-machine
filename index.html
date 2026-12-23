@@ -1480,7 +1480,7 @@ body[data-skin="horror"] .mixer{background:var(--sp3) 4% 34%/120px 120px no-repe
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 218</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 219</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2256,8 +2256,9 @@ function refineAtk(t){
     if (st.drop != null && mk.bass == null && !exact.has('bass')){ const q = entry(st.drop); if (q && q.d){ st.drop = q.x; log.push(`B1 ${q.d > 0 ? '+' : ''}${q.d} t`); } }
     if (st.lastBass != null && mk.bass2 == null && !exact.has('bass2')){ const q = entry(st.lastBass); if (q && q.d){ st.lastBass = q.x; log.push(`B2 ${q.d > 0 ? '+' : ''}${q.d} t`); } }
     if (mk.kick == null && !t.manualGrid && st.drop != null){   // K : première entrée de grave franche du morceau
-      const ref = Math.max(...lows(st.drop, 8)), fb = t.firstBeat || 0, E = lows(Math.max(0, fb - 4 * beat), 64); let j0 = E.findIndex(v => v >= 0.35 * ref);
-      if (j0 >= 0){ const q = entry(Math.max(0, fb - 4 * beat) + j0 * beat), nk = q ? q.x : null;
+      const ref = Math.max(...lows(st.drop, 8)), fb = t.firstBeat || 0; let x0 = fb - 4 * beat; while (x0 < -0.01) x0 += beat;   // toujours sur un temps de la grille (avant : 0 s, à côté)
+      const E = lows(Math.max(0, x0), 64); let j0 = E.findIndex(v => v >= 0.35 * ref);
+      if (j0 >= 0){ const q = entry(x0 + j0 * beat), nk = q ? q.x : null;
         if (nk != null && Math.abs(nk - t.start) > 0.002 && nk < st.drop){ log.push(`K ${((nk - t.start) / beat).toFixed(0)} t`); t.start = nk; t.firstBeat = nk; t.kEntry = true; } } }
     if (t.kEntry && t.doubt) t.doubt = t.doubt.filter(k => k !== 'K');
     if (log.length) t.b1Beat = 'mesures décalées (montage) → recalé sur les entrées de basse : ' + log.join(', ');
@@ -2283,7 +2284,9 @@ function refineAtk(t){
     const b = t.buffer, sr = b.sampleRate, L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L, hop = Math.round(sr / 100), thr = 0.01;   // -40 dBFS
     let s0 = 0; for (let i = 0; i + hop < L.length; i += hop){ let a = 0; for (let j = i; j < i + hop; j += 2){ const x = (L[j] + R[j]) * 0.5; a += x * x; } if (Math.sqrt(a / (hop / 2)) > thr){ s0 = i / sr; break; } }
     const bar = 240 / t.bpm, N = Math.floor((st.drop - s0) / bar + 0.2);   // un trait de mesure à moins d'un temps avant le début du son compte (K = 0)
-    if (N >= 1){ const k = Math.max(0, st.drop - N * bar); if (Math.abs(k - t.start) > 0.03){ t.kRule = `${t.start.toFixed(2)} → ${k.toFixed(2)} s (début du son ${s0.toFixed(2)} s, ${N} mesures avant B1)`; t.start = k; t.firstBeat = k; } }
+    if (N >= 1){ const k = Math.max(0, st.drop - N * bar); if (Math.abs(k - t.start) > 0.03){ t.kRule = `${t.start.toFixed(2)} → ${k.toFixed(2)} s (début du son ${s0.toFixed(2)} s, ${N} mesures avant B1)`; t.start = k; }
+      // v219 : S1 reste au tout début du son (0), mais la GRILLE reste sur les kicks. Avant, elle était posée sur ce 0 : ~47 ms à côté sur les M4A.
+      if (Math.abs(k - (st.drop - N * bar)) > 0.003){ t.start = k; t.firstBeat = st.drop - (N - 1) * bar; } else if (t.start === k) t.firstBeat = k; }
   } catch(e){} }
 }
 
@@ -3451,7 +3454,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.keyb'); i
   toast(d.keyLock ? `KEY LOCK ${d.id} : la hauteur reste celle du morceau quand le tempo change (prêt en 1-2 s).` : `KEY LOCK ${d.id} coupé.`, 2400); });
 Object.values(decks).forEach(d => { try { d.keyLock = localStorage.getItem('wm-kl-' + d.id) === '1'; } catch(_){} });
 addEventListener('keyup', e => { const k = KEYPAD[e.code]; if (!k) return; delete KEYPAD[e.code]; padUp(k[0], k[1]); proUi(); });
-function takeOver(){ if (plan && plan.scheduled && !plan.manual){ plan.manual = true; disarmDrop(); restoreDeck(plan.o); toast('Tu reprends la main : le Smart Mix te laisse finir ce passage.'); } }
+function takeOver(){ if (plan && plan.scheduled && !plan.manual){ plan.manual = true; disarmDrop(); cancelAhead(plan.o); cancelAhead(plan.n); restoreDeck(plan.o); toast('Tu reprends la main : le Smart Mix te laisse finir ce passage.'); } }
 
 // Table de mixage : HI / MID / LOW / CFX de chaque voie, et les potards du centre
 const eq = $('eq');
@@ -3517,7 +3520,7 @@ function bindDeck(d){
   el('eject').addEventListener('click', () => {
     if (!d.buffer) return;
     if (d.playing){ toast(`La platine ${id} joue : mets-la en pause avant d'éjecter.`); return; }
-    if (plan && (plan.n === d || plan.o === d)) plan = null;
+    if (plan && (plan.n === d || plan.o === d)){ dropAhead(); plan = null; }
     d.unload();
   });
   d.ui.sync.addEventListener('click', () => syncDeck(d));
@@ -4986,7 +4989,7 @@ function diagPlan(p){
 }
 function finishTransition(){
   if (plan) diagPlan(plan);
-  try { earStop(); } catch(e){} disarmDrop();
+  try { earStop(); } catch(e){} disarmDrop(); dropAhead();
   const {o, n} = plan, manual = plan.manual; plan = null;
   restoreDeck(o);
   // B toujours à fond à la fin du mix (même si A s'est arrêté avant la basse de B)
@@ -6098,7 +6101,7 @@ $('dlist').addEventListener('click', e => {
 function removeTrack(t){
   if (!t) return false; const on = Object.values(decks).find(d => d.item === t);
   if (on && on.playing){ toast(`« ${t.name} » joue : arrête-le avant de le retirer.`); return false; }
-  if (on){ if (plan && (plan.n === on || plan.o === on)) plan = null; on.unload(); }
+  if (on){ if (plan && (plan.n === on || plan.o === on)){ dropAhead(); plan = null; } on.unload(); }
   const i = lib.indexOf(t); if (i >= 0) lib.splice(i, 1); Object.values(decks).forEach(renderQueue); saveQueues();
   if (t.id){ idb('tracks', 'readwrite', st => st.delete(t.id)).catch(() => {}); saveOrder(); }
   return true;
@@ -6280,7 +6283,7 @@ function levelTrim(buf){
   return {trim, peakDb: 20 * Math.log10(peak + 1e-9), loudDb: 20 * Math.log10(loud + 1e-9)};
 }
 const ANAVER = 7,   // v2 (v168) : les analyses gardées des anciennes versions sont refaites avec le code actuel
-     ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'kEntry', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb'];
+     ANAVER_UNUSED = 0, ANA_KEYS = ['phaseInfo', 'phaseDoubt', 'kEntry', 'phaseShift', 'gainTrim', 'lvlInfo', 'bpm', 'firstBeat', 'start', 'env', 'envRate', 'tempoFixed', 'kickFix', 'fitInfo', 'combConf', 'combInfo', 'dbInfo', 'autoStart', 'autoBpm', 'autoFb', 'clickFix'];
 // MÉMOIRE : un son décodé prend ~50 Mo (5 min). On ne garde décodés que les sons sur les platines et celui ouvert dans
 // l'éditeur ; les autres gardent seulement leur analyse et sont redécodés (1-2 s) quand on les charge. Sans ça,
 // vérifier 20 sons d'affilée remplissait la mémoire du téléphone → écran figé puis appli tuée.
@@ -6290,6 +6293,43 @@ function freeBuffers(){
   for (const t of lib){ if (t.buffer && t.file && t.bpm && !t._busy && !keep.has(t)){ t.buffer = null; t.peaks = null; if (t.ana && t.ana.comb) t._comb = null; } }
 }
 setInterval(freeBuffers, 3000);
+// v219 — GRILLE AU CLIC : dernière passe de l'analyse. On lit l'attaque des kicks (repliée sur 32 temps) tous les 16 temps sur TOUT le son et on
+// ajuste la grille dessus : décalage constant (certains M4A : 47 ms à côté) et tempo (159,992 → 160 : 5 ms de glisse en 2 min).
+// Rien ne bouge si les attaques ne sont pas d'accord entre elles (≥ 70 % à 3 ms), ni sur une grille réglée à la main.
+async function clickGrid(t){
+  const T = 60 / t.bpm, pts = []; let n = 0;
+  for (let k = 0; t.firstBeat + (k + 32) * T < t.buffer.duration; k += 16){ const d = foldSure(clickFold(t, t.firstBeat + k * T)); if (d != null) pts.push([k, d]); if (++n % 4 === 0) await breathe(); }
+  if (pts.length < 6) return null;
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }, sl = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) sl.push((pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]));
+  const fit = m => { const c = med(pts.map(([k, d]) => d - m * k)), ok = pts.filter(([k, d]) => Math.abs(d - m * k - c) < 0.003); return {m, c, part: ok.length / pts.length, err: med(pts.map(([k, d]) => Math.abs(d - m * k - c)))}; };
+  let f = fit(med(sl)), bpm = 60 / (T + f.m);
+  // tempo rond (demi-BPM) quand il explique aussi bien les kicks : c'est ainsi que les sons sont produits
+  const r = Math.round(bpm * 2) / 2, fr = fit(60 / r - T), f0 = fit(0);
+  if (Math.abs(r - bpm) < 0.01 && fr.part >= f.part - 0.08 && fr.err < f.err + 0.0006){ f = fr; bpm = r; } else if (f0.part >= f.part - 0.05 && f0.err < f.err + 0.0004){ f = f0; bpm = t.bpm; }
+  if (f.part < 0.7 || Math.abs(bpm - t.bpm) > 0.05) return null;
+  return {fb: t.firstBeat + f.c, bpm, c: f.c, part: f.part};
+}
+async function applyClickGrid(t){
+  if (t.clickFix !== undefined || !t.buffer || !t.bpm) return; t.clickFix = null;
+  try { const g = await clickGrid(t); if (g && (Math.abs(g.c) > 0.0008 || Math.abs(g.bpm - t.bpm) > 1e-4) && g.fb > -0.005){
+      const same = Math.abs(t.start - t.firstBeat) < 0.002, b0 = t.bpm; t.firstBeat = Math.max(0, g.fb); t.bpm = g.bpm; if (same) t.start = t.firstBeat;
+      t.barE = t.barR = null; t._ctc = {}; t.struct = null;
+      t.clickFix = `grille ${g.c >= 0 ? '+' : ''}${(g.c * 1000).toFixed(1)} ms${Math.abs(b0 - g.bpm) > 1e-4 ? `, ${b0.toFixed(3)} → ${g.bpm.toFixed(3)} BPM` : ''} (${Math.round(g.part * 100)} % des kicks d'accord)`; } } catch(e){}
+}
+// v219 — PAS DE GESTE EN RETARD : une analyse bloque l'écran 1 à 3 s. Avant chaque gros calcul on rend la main, puis on programme d'avance
+// les 6 prochaines secondes du mix sur l'horloge audio : le mix continue pile, même si l'écran fige.
+function armAhead(sec){ if (!plan || !plan.scheduled || plan.manual || !plan.events) return; const lim = ctx.currentTime + sec;
+  for (const ev of plan.events) if (!ev.done && !ev.armed && ev.key !== 'fx' && ev.t < lim){ paramAt(ev.d, ev.key, ev.v, ev.t, ev.tc); ev.armed = true; } }
+// …et on n'attaque pas un gros calcul juste avant un départ de mix ou un effet : on attend qu'il soit passé (8 s au plus).
+function mixSoon(){ if (!plan) return false; const now = ctx.currentTime;
+  if (!plan.scheduled) return !!(auto && plan.o && plan.o.playing && plan.trigger != null && plan.trigger > plan.o.pos() && (plan.trigger - plan.o.pos()) / plan.o.rate < 3);
+  return !plan.manual && !!plan.events && plan.events.some(ev => ev.key === 'fx' && !ev.done && ev.t < now + 2.5); }
+const breathe = async () => { await new Promise(r => setTimeout(r, 0)); try { for (let i = 0; i < 53 && mixSoon(); i++) await new Promise(r => setTimeout(r, 150)); armAhead(6); } catch(e){} };
+function dropAhead(){ try { if (plan && plan.events && plan.events.some(ev => ev.armed && !ev.done)){ cancelAhead(plan.o); cancelAhead(plan.n); } } catch(e){} }
+// Reprise à la main : ce qui était programmé d'avance est annulé, chaque réglage reste où il est
+function cancelAhead(d){ const now = ctx.currentTime, hold = p => { try { p.cancelAndHoldAtTime(now); } catch(e){ try { p.cancelScheduledValues(now); } catch(_){} } };
+  for (const k in d){ const n = d[k]; if (n instanceof AudioNode && n !== d.src) for (const q of ['gain', 'frequency', 'Q', 'delayTime']) if (n[q] instanceof AudioParam) hold(n[q]); } }
 async function prepItem(t){ freeBuffers(); t._busy = (t._busy || 0) + 1; PREP_N++; try { return await prepItem0(t); } finally { t._busy--; PREP_N--; } }
 async function prepItem0(t){
     if (!t.buffer) t.buffer = await decode(await t.file.arrayBuffer());
@@ -6297,12 +6337,14 @@ async function prepItem0(t){
     if (!t.bpm){
       // Analyse gardée en mémoire avec le son : à la réouverture de l'appli, plus besoin de tout recalculer (seulement décoder le son)
       const okCache = t.ana && t.ana.v === ANAVER && Math.abs((t.ana.dur || 0) - t.buffer.duration) < 0.05;
-      if (okCache){ ANA_KEYS.forEach(k => { if (t.ana[k] !== undefined) t[k] = t.ana[k]; }); if (t.ana.ctc) t._ctc = t.ana.ctc; }
+      if (okCache){ ANA_KEYS.forEach(k => { if (t.ana[k] !== undefined) t[k] = t.ana[k]; }); if (t.ana.ctc) t._ctc = t.ana.ctc;
+        if (t.ana.clickFix === undefined && t.autoFb != null){ await breathe(); await applyClickGrid(t); if (t.clickFix){ t.autoBpm = t.bpm; t.autoFb = t.firstBeat; t.autoStart = t.start; t.ana.ctc = {}; } ANA_KEYS.forEach(k => { if (t[k] !== undefined) t.ana[k] = t[k]; }); if (t.id) saveTrack(t); } }
       else {
-      const r = await analyzeBpm(t.buffer); t.bpm = r.bpm; t.firstBeat = r.firstBeat; t.start = r.start; t.env = r.env; t.envRate = r.envRate;
-      if (!t.peaks) t.peaks = computePeaks(t.buffer);
+      const r = await analyzeBpm(t.buffer); t.bpm = r.bpm; t.firstBeat = r.firstBeat; t.start = r.start; t.env = r.env; t.envRate = r.envRate; await breathe();
+      if (!t.peaks) t.peaks = computePeaks(t.buffer); await breathe();
       { const tf = tempoFix(t); if (tf){ t.bpm = tf.bpm; t.firstBeat = t.start = tf.fb; t.tempoFixed = `${tf.from.toFixed(2)} → ${tf.bpm.toFixed(2)}`; } }
-      const kf = kickFit(t.buffer, t.firstBeat, 60 / t.bpm); if (kf){ t.kickFix = kf.fb - t.firstBeat; t.bpm = kf.bpm; t.firstBeat = t.start = kf.fb; t.fitInfo = kf; }
+      await breathe(); const kf = kickFit(t.buffer, t.firstBeat, 60 / t.bpm); if (kf){ t.kickFix = kf.fb - t.firstBeat; t.bpm = kf.bpm; t.firstBeat = t.start = kf.fb; t.fitInfo = kf; }
+      await breathe();
       try { const cb = combTempo(t, t.bpm); t.combConf = cb.sharp;
         const dB = Math.abs(cb.bpm - t.bpm);
         if (dB > 0.003 && cb.score > (dB < 0.02 ? 1.02 : 1.2) * cb.scoreCur){ const Tn = 60 / cb.bpm; t.combInfo = `${t.bpm.toFixed(3)} → ${cb.bpm.toFixed(3)} BPM (peigne ${cb.scoreCur.toFixed(2)} → ${cb.score.toFixed(2)})`;
@@ -6312,6 +6354,7 @@ async function prepItem0(t){
       { const sty = styleOf(t); if (t.bpm < 100 && sty && /hard|uptempo|raw|speed|tribe|frenchcore|terror/i.test(sty.n)){ t.tempoFixed = `${t.bpm.toFixed(2)} → ${(t.bpm * 2).toFixed(2)} (demi-tempo, style ${sty.n})`; t.bpm *= 2; } }
       // K posé à la main : il choisit QUEL kick est le départ, mais reste collé pile sur la grille mesurée
       if (!t.peaks) t.peaks = computePeaks(t.buffer);
+      await breathe();
       { const db = downbeat(t); t.firstBeat = t.start = db.fb; t.dbInfo = db;
         // K1 (point de lancement) = le TOUT début du son, même s'il tombe entre deux temps de la grille.
         // La grille (temps, mesures, B1, B2…) reste sur les kicks ; le lancement compte la vraie distance K → B1.
@@ -6325,6 +6368,7 @@ async function prepItem0(t){
         const on = attackAt(t.buffer, t.start);
         if (on != null && Math.abs(on - t.start) < 0.015){ t.start = on; if (Math.abs(on - t.firstBeat) < 0.012) t.firstBeat = on; }
         t.autoStart = t.start; }
+      await breathe(); await applyClickGrid(t);
       t.autoBpm = t.bpm; t.autoFb = t.firstBeat;
       t.ana = {v: ANAVER, dur: t.buffer.duration, ctc: t._ctc || {}}; if (t._comb) t.ana.comb = combPack(t._comb); ANA_KEYS.forEach(k => { if (t[k] !== undefined) t.ana[k] = t[k]; }); if (t.id) saveTrack(t);
       }
@@ -6341,7 +6385,7 @@ async function prepItem0(t){
       if (t.markers && t.markers.bpm){ t.bpm = t.markers.bpm; t.firstBeat = t.markers.grid ?? t.firstBeat; t.start = t.markers.kick ?? t.firstBeat; t.manualGrid = true; }   // grille réglée à la main dans l'éditeur
       else if (t.markers && t.markers.kick != null){ t.start = t.markers.kick; } }   // K posé à la main : point de lancement exact, la grille reste
     if (!t.peaks) t.peaks = computePeaks(t.buffer);
-    structureOf(t);
+    await breathe(); structureOf(t); await breathe();
     if (t.combConf != null && t.combConf < 1.15 && !t.bpmWarn){
       t.bpmWarn = `tempo difficile à mesurer sur ce son (peigne peu net : ${t.combConf.toFixed(2)}) : vérifie le BPM à l'oreille (Clic grille + boucle ⟲ vers la fin)`;
       toast(`⚠ « ${t.name} » : tempo difficile à mesurer (rythme irrégulier, coupures de montage ou kicks peu nets). Vérifie-le dans l'éditeur avant de mixer.`, 6000);

@@ -1759,7 +1759,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 226</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 227</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -5818,7 +5818,7 @@ async function visExtOpen(){
 $('visopen').addEventListener('click', visOpen);
 $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; return; } if (!$('vis').classList.contains('ui')){ $('vishint').textContent = 'Touche encore pour revenir à la console'; $('vishint').style.opacity = .8; setTimeout(() => { $('vishint').style.opacity = 0; }, 2500); visShow(); return; } visClose(); });
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
-// ===== v226 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
+// ===== v227 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
 const VS_HEAD = `#version 300 es
 precision highp float; precision highp int; out vec4 o;
@@ -5881,7 +5881,11 @@ vec3 scene(vec2 u){ float zz = Z * 7.; vec3 ro = vec3(pa(zz), zz), ta = vec3(pa(
     float led = step(.80, pn) * smoothstep(.16, .10, gf.x) * smoothstep(.34, .28, gf.y) * step(oc, 1.9) * step(1.6, oc); c += pal(fract(pn * 7.)) * led * (.15 + 2.6 * sp(fract(pn * 13.), 0.) * (.4 + K)); c *= exp(-t * .075); }
   c += gl; c += pal(.55) * exp(-pow(length(u - vec2(dot(ta - ro, s), dot(ta - ro, v)) * 0.), 1.) * 5.) * (.10 + .55 * K * E + .8 * F); return c; }`,
 // --- HYPERESPACE : on avance vraiment dans l'espace ; étoiles et nébuleuses défilent, et une nouvelle planète arrive à chaque fois
-hyp: `float stars(vec2 p, float sc, float dn, float sz){ vec2 g = p * sc, i = floor(g), f = fract(g) - .5; float h = h2(i); if (h > dn) return 0.; vec2 o0 = (vec2(h2(i + 7.1), h2(i + 3.7)) - .5) * .7; float d = length(f - o0) / sc, m = pow(h2(i + 1.3), 5.); float px = sz * (.6 + .8 * m); return exp(-d * d / (px * px)) * (.40 + 3.4 * m) * (.75 + .25 * sin(T * (1. + 4. * h2(i + 9.)) + h * 99.)); }
+hyp: `vec3 bb(float t){ return t < .5 ? mix(vec3(1., .56, .30), vec3(1., .93, .84), t * 2.) : mix(vec3(1., .93, .84), vec3(.56, .72, 1.), t * 2. - 1.); }
+// une couche d'étoiles : beaucoup de faibles, peu de brillantes (comme le vrai ciel), chacune avec sa température de couleur
+vec3 stars(vec2 p, float sc, float dn, float px, float mg, float sk){ vec2 g = p * sc, i = floor(g), f = fract(g) - .5; float h = h2(i + 11.); if (h > dn) return vec3(0); vec2 o0 = (vec2(h2(i + 7.1), h2(i + 3.7)) - .5) * .56, e = (f - o0) / sc; float m = pow(h2(i + 1.3), 7.), d = length(e), rd = px * (.62 + .75 * m), tw = 1. - .30 * (.5 + .5 * sin(T * (2. + 5. * h2(i + 9.)) + h * 190.)); float v = exp(-d * d / (rd * rd)) * (.045 + .30 * pow(h2(i + 1.3), 2.5) + 5. * m);
+  if (sk > .5 && m > .34){ float lm = smoothstep(.30, .12, max(abs(f.x - o0.x), abs(f.y - o0.y))); float gl = px * px * .9 / (d * d + px * px * 4.); vec2 a = abs(e); float sp1 = exp(-a.y / (px * .55)) * exp(-a.x / (px * 9.)) + exp(-a.x / (px * .55)) * exp(-a.y / (px * 9.)); v += (gl * .9 + sp1 * 1.2) * smoothstep(.30, .85, m) * lm; }
+  return v * mg * tw * bb(h2(i + 21.)); }
 vec3 neb(vec2 p, float id){ float k = h1(id * 1.7 + 3.); vec2 q = p * rot(k * 6.28) + vec2(k * 37., h1(id + 9.) * 29.); float w1 = fbm(q * 1.3 + 4.), w2 = fbm(q * 2.5 + w1 * 1.6), w3 = fbm(q * 6. + w2 * 2.2); vec2 b = p * rot(k * 9.); float band = exp(-pow(b.y + (w1 - .5) * .7, 2.) * 4.5), dust = smoothstep(.34, .72, w2 * .62 + w3 * .42);
   vec3 c = (mix(vec3(.50, .60, .90), vec3(1., .74, .48), smoothstep(-.8, .9, b.x + w1 - .5)) * .30 + pal(k) * .08) * band * band * (1. - dust * .92) * (.35 + w3); float n0 = pow(max(w2 - .40, 0.) * 2.5, 2.2), n1 = pow(max(fbm(q * 1.5 + vec2(-3., 6.) + w1 * 1.5) - .44, 0.) * 2.6, 2.2); vec3 a0 = k < .5 ? A : B, a1 = k < .5 ? B : mix(A, vec3(.25, .35, 1.), .4); return c + a0 * n0 * .34 * (.40 + w3) * (1. + .5 * Q.y) + a1 * n1 * .34 * (.40 + w3) * (1. + .5 * Q.x); }
 // une planète : 5 sortes (géante à anneaux, océans et nuages, lave, glace, tempêtes)
@@ -5896,15 +5900,21 @@ void planet(inout vec3 c, vec2 u, vec2 pc, float pr, float id){ vec2 pd = (u - p
   else c += at * exp(-(pl - 1.) * 12.) * .55 * pow(max(dot(normalize(vec3(pd, 0.)), L0) + .15, 0.), 1.3);
   if (ty < .5 || (ty > 3.5 && hs > .4)){ vec2 rg = pd * rot(-.15 - hs * .6); rg.y *= 3.4 + hs * 2.; float rr = length(rg), rn = smoothstep(1.28, 1.32, rr) * smoothstep(2.05, 1.95, rr) * (.30 + .70 * ns(vec2(rr * 26., 3.))) * smoothstep(.02, .06, abs(rr - 1.70)); if (pl > 1. || rg.y < 0.){ vec2 lx = normalize(L0.xy + 1e-4); float al = dot(pd, -lx), sh = al > 0. ? smoothstep(.88, 1.1, length(pd + lx * al)) : 1.; c = mix(c, mix(A, vec3(1.), .55) * .45 * (.18 + .82 * sh), rn * .66); } } }
 vec3 scene(vec2 u){ bool por = R.y > R.x; vec2 c0 = vec2(sin(T * .23) * .10, .06 + cos(T * .19) * .06); u -= c0; vec3 c = vec3(.0030, .0042, .010); float px = 1.8 / min(R.x, R.y);
-  // le décor : plusieurs couches qui grossissent et se relaient sans fin
-  for (int i = 0; i < 2; i++){ float a = Y / 28. + float(i) * .5, f = fract(a), id = mod(floor(a), 60.) * 2. + float(i), w = smoothstep(0., .4, f) * smoothstep(1., .6, f); if (w > .01) c += neb(u * rot(.12 * f) * 1.9 * exp(-f * 1.25), id) * w; }
-  for (int i = 0; i < 5; i++){ float a = Y / 14. + float(i) * .2, f = fract(a), id = mod(floor(a), 120.) * 5. + float(i), w = smoothstep(0., .25, f) * smoothstep(1., .8, f), zo = 2.6 * exp(-f * 2.3); vec2 p = u * zo + vec2(h1(id) * 40., h1(id + 5.) * 40.); float st = stars(p, 13., .42, max(.0017, px * .62) * zo * (.8 + .7 * f)); c += st * w * mix(vec3(.72, .84, 1.), vec3(1., .84, .66), h2(floor(p * 13.) + 2.)); }
-  // les planètes : elles naissent au loin, passent sur le côté, et la suivante est différente
-  for (int i = 1; i >= 0; i--){ float a = Y / 14. + float(i) * .5, f = fract(a), id = mod(floor(a), 60.) * 2. + float(i) + 0., hs = h1(id * 5.1 + 2.), sd = mod(floor(a) + float(i), 2.) * 2. - 1.; vec2 dr = normalize(por ? vec2((hs - .5) * .9, sd) : vec2(sd, (hs - .5) * .95)); float sz = i == 0 ? 1. : .55; float pr = .022 * exp(f * 4.65) * sz, ds = pr * (i == 0 ? 2.9 : 5.2 + hs); vec3 c1 = c; planet(c1, u, dr * ds, pr, id); c = mix(c, c1, smoothstep(.0, .10, f)); }
+  float fl = min(1., pow(.0026 / px, 1.7));   // en basse finesse, les étoiles faibles restent faibles
+  // ciel lointain : champ d'étoiles serré et voie lactée, il avance à peine
+  for (int i = 0; i < 2; i++){ float a = Y / 168. + float(i) * .5, f = fract(a), id = mod(floor(a), 10.) * 2. + float(i), w = smoothstep(0., .35, f) * smoothstep(1., .65, f), zo = exp(-f * .9); if (w < .01) continue; vec2 p = u * rot(id * 1.7 + .5) * zo * 1.3, o1 = vec2(h1(id + 2.), h1(id + 6.)) * 30.; float wb = fbm(p * 1.1 + o1), bd = exp(-pow(p.y + (wb - .5) * .8, 2.) * 6.), w2 = fbm(p * 3.4 + o1 + wb * 2.), du = smoothstep(.36, .66, w2) * smoothstep(.02, .7, bd), pz = px * zo * 1.3;
+    vec3 k = mix(vec3(.34, .42, .72), vec3(1., .70, .46), bd * (.35 + wb * .7)) * bd * bd * (.035 + .11 * w2) * (1. - .93 * du); float gn = h2(floor(p / (pz * 1.5))); k += vec3(.9, .92, 1.) * pow(gn, 14.) * bd * .16 * (1. - .9 * du);
+    float dm = 1. - .85 * du; k += (stars(p + o1, 74., .30 + .55 * bd, pz * .62, .85 * fl, 0.) + stars(p * rot(.7) + o1 + 5., 47., .40 + .40 * bd, pz * .72, 1.1 * fl, 0.) + stars(p * rot(1.9) + o1 - 9., 19., .42, pz * .86, 1.5 * fl, 0.)) * dm + stars(p * rot(2.6) + o1 + 14., 5.5, .55, pz * 1.05, 2.0, 1.); c += k * w; }
+  // nébuleuse discrète : elle colore le ciel sans le cacher
+  for (int i = 0; i < 2; i++){ float a = Y / 84. + float(i) * .5, f = fract(a), id = mod(floor(a), 20.) * 2. + float(i), w = smoothstep(0., .4, f) * smoothstep(1., .6, f); if (w > .01) c += neb(u * rot(.10 * f) * 1.7 * exp(-f * 1.0), id) * w * .50; }
+  // étoiles proches : elles passent à côté de nous
+  for (int i = 0; i < 4; i++){ float a = Y / 42. + float(i) * .25, f = fract(a), id = mod(floor(a), 40.) * 4. + float(i), w = smoothstep(0., .25, f) * smoothstep(1., .8, f), zo = 2.4 * exp(-f * 1.9); vec2 p = u * zo + vec2(h1(id) * 40., h1(id + 5.) * 40.); c += stars(p, 5.2, .60, px * zo * (.85 + .35 * f), 1.5, 1.) * w; }
+  // une seule planète à la fois ; elle approche lentement, puis on reste un moment seul avec les étoiles
+  { float a = Y / 60. + .12, f = fract(a) / .74, id = mod(floor(a), 28.), hs = h1(id * 5.1 + 2.), sd = mod(id, 2.) * 2. - 1.; if (f < 1.){ vec2 dr = normalize(por ? vec2((hs - .5) * .9, sd) : vec2(sd, (hs - .5) * .95)); float pr = .016 * exp(f * 4.95); vec3 c1 = c; planet(c1, u, dr * pr * 2.9, pr, id); c = mix(c, c1, smoothstep(.0, .12, f) * smoothstep(1., .90, f)); } }
   // le saut : traînées fines, plus longues et plus rapides sur le kick
   float r = length(u) + 1e-4, a = atan(u.y, u.x), dz = 1. / r, zt = Z * 2.6; for (int i = 0; i < 3; i++){ float k = float(i), na = 34. + k * 30., an = (a / (2. * PI) + .5) * na, id = floor(an), fa = fract(an) - .5, hs = h1(id + k * 71.); float z = dz * (.32 + .1 * k) + zt * (.8 + hs * .7) + hs * 13., cel = floor(z), ff = fract(z), hb = h1(id * 3.7 + cel * 1.9 + k * 5.);
-    if (hb > .78){ float ln = .10 + .36 * E + .42 * K * E, ss = smoothstep(0., ln, ff) * smoothstep(ln + .04, ln, ff), wd = fa * r * 2. * PI / na, wi = .0011 + .0032 * r; ss *= exp(-wd * wd / (wi * wi)); c += mix(pal(h1(hb * 77.)), vec3(1), .02 + .45 * smoothstep(.0, ln, ff)) * ss * smoothstep(.06, .6, r) * (hb - .5) * 3. * (.4 + .6 * E + 1.4 * K * E); } }
-  c += (pal(.5) * .4 + .6) * (.0008 + .0030 * K * E + .0014 * Q.x) / (r * r + .003); c += pal(.6) * exp(-abs(u.y) * 90.) * exp(-abs(u.x) * 2.2) * (.05 + .55 * K * E); return c + F * (pal(.5) * .6 + .4) * exp(-r * 1.4) * 2.; }`,
+    if (hb > .85){ float ln = .10 + .36 * E + .42 * K * E, ss = smoothstep(0., ln, ff) * smoothstep(ln + .04, ln, ff), wd = fa * r * 2. * PI / na, wi = .0011 + .0032 * r; ss *= exp(-wd * wd / (wi * wi)); c += mix(pal(h1(hb * 77.)), vec3(1), .02 + .45 * smoothstep(.0, ln, ff)) * ss * smoothstep(.06, .6, r) * (hb - .5) * 3. * (.3 + .5 * E + 1.4 * K * E); } }
+  c += (pal(.5) * .4 + .6) * (.0005 + .0030 * K * E + .0014 * Q.x) / (r * r + .003); c += pal(.6) * exp(-abs(u.y) * 90.) * exp(-abs(u.x) * 2.2) * (.05 + .55 * K * E); return c + F * (pal(.5) * .6 + .4) * exp(-r * 1.4) * 2.; }`,
 // --- SYNTHWAVE : vraies montagnes à facettes (calcul exact, arêtes nettes), route brillante, soleil rétro et son reflet
 syn: `float vh(vec2 g, float zz){ float x = abs(g.x); float sd = smoothstep(2., 9., x); if (x < 2.5) return 0.; float a = h2(g + 31.), rg = pow(ns(g * .23 + 7.), 1.4); float n = (.16 + .84 * rg) * (.45 + .75 * a); float s = sp(clamp((x - 2.) / 12., 0., 1.) * .8, max(g.y - zz, 0.) * .8); return (.12 + 6.2 * sd) * n * (1. + .55 * s * E); }
 vec3 skyc(vec3 rd, float st0){ vec3 c; float y = rd.y; c = mix(B * .55 + .02, A * .05, smoothstep(0., .42, y)) * (.55 + .25 * E) * exp(-max(y, 0.) * 2.2); vec2 q = rd.xy / rd.z; float px = 2. / min(R.x, R.y); if (st0 > .5){ vec2 g = q * 34., f = fract(g) - .5; float h = h2(floor(g)); if (h > .90){ vec2 o0 = (vec2(h2(floor(g) + 5.), h2(floor(g) + 9.)) - .5) * .6; float d = length(f - o0) / 34.; c += exp(-d * d / (px * px * .6)) * (.3 + 14. * pow(h - .9, 1.) ) * smoothstep(.10, .35, y) * (.6 + .4 * sin(T * 2.5 + h * 900.)); } }

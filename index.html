@@ -1759,7 +1759,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 232</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 233</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1832,8 +1832,22 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
     <button id="rotate-ok">Continuer en vertical</button>
   </div>
 </div>
+<div id="mixrate" hidden role="group" aria-label="Noter ce mix"><span class="mrt" id="mrt">Ce mix ?</span><button class="mrb up" data-r="1" aria-pressed="false" aria-label="J'aime cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button><button class="mrb dn" data-r="-1" aria-pressed="false" aria-label="Je n'aime pas cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button></div>
 <div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><img id="vislogo" src="logo-orb.webp" alt="" decoding="async" hidden><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="visauto" aria-pressed="false" aria-label="Changer de visuel tout seul">AUTO</button><button id="vismode" aria-label="Changer de visuel">VISUEL 1/8 · ORBE ⟳</button></div>
 <style>
+#mixrate{position:fixed;z-index:10001;display:flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 4px 0 12px;border-radius:10px;background:#071013;border:1px solid var(--neon,#20e6e8);box-shadow:0 0 14px rgba(0,0,0,.7);color:#fff;font:600 13px var(--font-ui,sans-serif);touch-action:manipulation;animation:mrIn .35s ease-out}
+#mixrate[hidden]{display:none}
+html body[data-skin="horror"] #mixrate,html body[data-skin="horror"] #mixrate .mrt{font-weight:400!important;font-family:Arial,sans-serif!important}
+#mixrate.vis{background:rgba(4,8,10,.72)}
+#mixrate .mrt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrb{width:44px;height:42px;flex:none;border:0;background:none;padding:9px 10px;cursor:pointer;touch-action:manipulation;color:#c8d4d6}
+.mrb svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;display:block}
+.mrb.up[aria-pressed="true"]{color:#3dffb0}.mrb.dn[aria-pressed="true"]{color:#ff5470}.mrb[aria-pressed="true"] svg{fill:color-mix(in srgb,currentColor 35%,transparent)}
+.mrb:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:8px}
+@keyframes mrIn{from{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){#mixrate{animation:none}}
+.setcard ol li.mrl{list-style:none;display:flex;align-items:center;height:62px;margin:0 0 0 -4px;color:var(--mute,#9fb0b3);font-size:13px}.setcard .mrb{width:78px;height:62px;padding:14px 22px}.setcard ol li.mrl .ln{flex:none;width:2px;height:22px;background:currentColor;opacity:.4;margin:0 12px 0 6px}
+.mrsum{border:1px solid rgba(255,255,255,.14);border-radius:10px;margin:0 0 10px;padding:12px 14px;font-size:15px;line-height:1.45}
 #vis{position:fixed;inset:0;z-index:9999;background:#000;cursor:pointer;touch-action:none}
 #vis[hidden]{display:none!important}
 body.visfull .viewport{visibility:hidden}
@@ -6402,6 +6416,7 @@ function soloFx(){
   lockInfo = {t: tE - 4 * bt, txt: `FX ${fx.toUpperCase()} · fin du bloc`};
 }
 function autoTick(){
+  try { rateTick(ctx.currentTime); } catch(e){}
   TICK_AT = performance.now();
   autoSyncIdle(decks.A); autoSyncIdle(decks.B);
   try { soloFx(); } catch(e){}
@@ -6436,24 +6451,49 @@ function pickByStyle(item){
   const st = item && styleOf(item); if (!st) return -1;
   const onDeck = t => Object.values(decks).some(d => d.item === t), recent = t => !!(t.plays && t.plays.length && Date.now() - t.plays[t.plays.length - 1] < 6 * 3600e3);
   const pool = lib.filter(t => t !== item && !onDeck(t) && (styleOf(t) || {}).n === st.n);
-  if (!pool.length) return -1;
+  if (!pool.length && !lib.some(t => rateOf(item.name, t.name) > 0)) return -1;
   const i0 = lib.indexOf(item), after = t => (lib.indexOf(t) - i0 + lib.length) % lib.length;   // dans un groupe : en suivant la bibliothèque
   for (const fresh of [true]){   // jamais rejouer un son de ce soir : s'il n'y a plus rien de neuf dans le style, on suit la bibliothèque
-    const P = pool.filter(t => !recent(t) && !t._played);
+    const fr = t => !recent(t) && !t._played, bad = t => rateOf(item.name, t.name) < 0, P0 = pool.filter(fr), ok = P0.filter(t => !bad(t)), P = ok.length ? ok : P0;   // 👎 : on évite cet enchaînement, sauf s'il ne reste que ça
     const pl = P.filter(t => t.pl).sort((a, b) => a.pl - b.pl); if (pl.length){ pickByStyle.why = '▶ playlist'; return lib.indexOf(pl[0]); }
     // HARMONIE : parmi les 4 prochains candidats, on prend d'abord un son dont la tonalité va avec (roue Camelot), sinon l'ordre normal
     const harm = L => { const k0 = item.key; if (!k0 || L.length < 2) return L[0]; const c = L.slice(0, 4).find(t => camOk(k0.cam, t.key && t.key.cam)); if (c && c !== L[0]) pickByStyle.why += ' · tonalité ' + c.key.cam; return c || L[0]; };
+    // 👍 : un enchaînement que tu as aimé passe avant les favoris et le reste du bac (même d'un autre style)
+    const lk = lib.filter(t => t !== item && !onDeck(t) && fr(t) && rateOf(item.name, t.name) > 0).sort((a, b) => after(a) - after(b)); if (lk.length){ pickByStyle.why = '👍 mix aimé'; return lib.indexOf(lk[0]); }
     const fv = P.filter(t => t.fav).sort((a, b) => after(a) - after(b)); if (fv.length){ pickByStyle.why = '★ favori'; return lib.indexOf(harm(fv)); }
     const rest = P.sort((a, b) => after(a) - after(b)); if (rest.length && fresh){ pickByStyle.why = `bac ${st.n}`; return lib.indexOf(harm(rest)); }
   }
   return -1;
 }
+// ---------- v233 — TES AVIS SUR LES MIX : 👍 / 👎 sur « tel son → tel son » (dans ce sens-là) ----------
+// Gardé par NOM de son : l'avis reste même si tu supprimes puis rajoutes le fichier.
+const RATE_KEY = 'wm-rates', RATE = {d: null, cur: null, until: 0};
+function rates(){ if (!RATE.d){ try { RATE.d = JSON.parse(localStorage.getItem(RATE_KEY) || '{}') || {}; } catch(e){ RATE.d = {}; } } return RATE.d; }
+const rateK = (a, b) => (a || '').trim().toLowerCase() + '\u0001' + (b || '').trim().toLowerCase();
+const rateOf = (a, b) => { const r = a && b ? rates()[rateK(a, b)] : null; return r ? r.v : 0; };
+function rateSet(a, b, v){ const R = rates(), k = rateK(a, b); if (R[k] && R[k].v === v) delete R[k]; else R[k] = {v, at: Date.now(), a, b};   // retoucher le même bouton annule
+  const ks = Object.keys(R); if (ks.length > 3000) ks.sort((x, y) => R[x].at - R[y].at).slice(0, ks.length - 3000).forEach(x => delete R[x]);
+  let ok = true; try { localStorage.setItem(RATE_KEY, JSON.stringify(R)); } catch(e){ ok = false; } if (!ok) toast('Avis non gardé : la mémoire du navigateur est pleine.'); return rateOf(a, b); }
+function ratePaint(box, v){ box.querySelectorAll('.mrb').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === v))); }
+// La petite barre : elle arrive quand le nouveau son a pris la main et reste 45 s après la fin du mix. Elle ne bloque rien.
+function rateShow(o, n, end){ if (!o || !n || o === n) return; RATE.cur = {a: o.name, b: n.name}; RATE.until = end + 45; $('mrt').textContent = 'Ce mix ?'; ratePaint($('mixrate'), rateOf(o.name, n.name)); $('mixrate').title = `${o.name} → ${n.name}`; ratePlace(); }
+function rateHide(){ RATE.cur = null; $('mixrate').hidden = true; }
+function ratePlace(){ const m = $('mixrate'); if (!RATE.cur){ if (!m.hidden) m.hidden = true; return; } const W = innerWidth, vis = !$('vis').hidden, busy = [...document.querySelectorAll('.drawer')].some(d => !d.hidden && d.offsetParent !== null) || ['editor', 'rotate', 'intro', 'wkIntro'].some(i => $(i) && !$(i).hidden && $(i).offsetParent !== null);
+  if (busy && !vis){ m.hidden = true; return; } const host = document.fullscreenElement && document.fullscreenElement !== document.documentElement ? document.fullscreenElement : document.body; if (m.parentNode !== host) host.appendChild(m); m.hidden = false; const st = m.style; let x, y, w = 190;
+  m.classList.toggle('vis', vis); if (vis){ w = 174; const A = $('visauto').getBoundingClientRect(); if (W > innerHeight){ x = A.right + 8; y = A.top + A.height / 2 - 22; } else { x = (W - w) / 2; y = Math.max(A.bottom + 14, innerHeight * 0.10); } }
+  else { const L = document.querySelector('.logo').getBoundingClientRect(), R = document.querySelector('#fsbtn:not([hidden])') || document.querySelector('[data-open="themes"]'), r = R.getBoundingClientRect(); const free = r.left - L.right - 16;   // en-tête : entre le logo et les boutons de droite
+    if (free >= 150){ w = Math.min(184, free); x = r.left - 8 - w; y = L.top + L.height / 2 - 22; } else { x = (W - w) / 2; y = Math.max(4, L.top); } }
+  st.left = Math.round(x) + 'px'; st.top = Math.round(Math.max(2, y)) + 'px'; st.width = Math.round(w) + 'px'; }
+function rateTick(now){ if (plan && plan.scheduled && !plan.rated && plan.tDrop && now >= plan.tDrop + 1 && plan.n.playing){ plan.rated = true; rateShow(plan.o.item, plan.n.item, plan.tEnd || now); } if (RATE.cur && now > RATE.until) rateHide(); }
+setInterval(() => { rateTick(ctx.currentTime); ratePlace(); }, 500);
+$('mixrate').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('.mrb'), c = RATE.cur; if (!b || !c) return; const v = rateSet(c.a, c.b, +b.dataset.r); ratePaint($('mixrate'), v); $('mrt').textContent = v > 0 ? 'Retenu' : v < 0 ? 'Évité' : 'Ce mix ?'; RATE.until = ctx.currentTime + (v ? 4 : 45); });
 function nextIndexAfter(item){ const i = lib.indexOf(item);
   { const j = pickByStyle(item); if (j >= 0) return j; }
   // « Rester dans le style » : le prochain son de la playlist du même bac (sinon le suivant tout court)
   let keep = false; try { keep = localStorage.getItem('wm-keepstyle') === '1'; } catch(e){}
   const st = keep && item && styleOf(item);
-  if (st){ for (let k = 1; k < lib.length; k++){ const j = (i + k) % lib.length; const s2 = styleOf(lib[j]); if (j !== i && s2 && s2.n === st.n && !(Object.values(decks).some(d => d.item === lib[j]))) return j; } }
+  if (st){ for (let k = 1; k < lib.length; k++){ const j = (i + k) % lib.length; const s2 = styleOf(lib[j]); if (j !== i && s2 && s2.n === st.n && rateOf(item.name, lib[j].name) >= 0 && !(Object.values(decks).some(d => d.item === lib[j]))) return j; } }
+  if (i >= 0) for (let j = i + 1; j < lib.length; j++) if (rateOf(item.name, lib[j].name) >= 0) return j;   // 👎 : on saute au suivant
   return i >= 0 && i + 1 < lib.length ? i + 1 : -1; }
 // Prochain son : d'abord la file « À suivre » de la platine libre, puis celle de l'autre, puis l'ordre de la playlist
 function peekNext(cur){
@@ -6830,17 +6870,20 @@ const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Str
 function setTrackText(st){ const d = new Date(st.start);
   return [`WARTEK — set du ${d.toLocaleDateString('fr-CH', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · ${hhmm(st.start)}`, '',
     ...st.items.map((e, i) => `${String(i + 1).padStart(2, ' ')}. ${mmss(e.at - st.start)}  ${e.n}${e.bpm ? `  (${e.bpm} BPM)` : ''}`)].join('\n'); }
+const rateRow = (a, b) => { const v = rateOf(a, b), B = $('mixrate').querySelectorAll('.mrb'); return a === b ? '' : `<li class="mrl" data-ra="${esc(a)}" data-rb="${esc(b)}"><span class="ln"></span>Mix${[1, -1].map((r, i) => `<button class="mrb ${r > 0 ? 'up' : 'dn'}" data-r="${r}" aria-pressed="${v === r}" aria-label="${r > 0 ? 'J’aime' : 'Je n’aime pas'} : ${esc(a)} vers ${esc(b)}">${B[i].innerHTML}</button>`).join('')}</li>`; };
+function rateSum(){ const R = Object.values(rates()), u = R.filter(r => r.v > 0).length, d = R.length - u; return R.length ? `<div class="mrsum" id="mrsum">Tes avis : <b>${u}</b> mix aimé${u > 1 ? 's' : ''}, <b>${d}</b> à éviter. Le Smart Mix s'en sert pour choisir le son suivant.</div>` : '<div class="mrsum" id="mrsum">Note tes mix avec les pouces : le Smart Mix refera ceux que tu aimes et évitera les autres.</div>'; }
 function renderSets(){
   const a = setsLoad().slice().reverse(), box = $('sets-body');
   if (!a.length){ box.innerHTML = '<p class="snote">Aucun set encore : lance un mix, chaque son joué plus de 45 s sera noté ici.</p>'; return; }
-  box.innerHTML = a.map((st, i) => { const d = new Date(st.start), dur = Math.round((st.end - st.start) / 60000) + 3;
+  box.innerHTML = rateSum() + a.map((st, i) => { const d = new Date(st.start), dur = Math.round((st.end - st.start) / 60000) + 3;
     return `<details class="setcard" data-set="${st.id}"${i === 0 ? ' open' : ''}><summary><b>${d.toLocaleDateString('fr-CH', {weekday: 'short', day: 'numeric', month: 'short'})}</b> ${hhmm(st.start)} → ${hhmm(st.end + 180000)} <span>· ${st.items.length} son${st.items.length > 1 ? 's' : ''} · ~${dur} min</span></summary>
-      <ol>${st.items.map(e => `<li class="${lib.some(t => (e.id && t.id === e.id) || t.name === e.n) ? '' : 'miss'}"><span class="tm">${hhmm(e.at)}</span><span class="dk ${e.d}">${e.d}</span>${esc(e.n)}${e.bpm ? ` <span style="opacity:.6">${e.bpm}</span>` : ''}</li>`).join('')}</ol>
+      <ol>${st.items.map((e, k) => `${k ? rateRow(st.items[k - 1].n, e.n) : ''}<li class="${lib.some(t => (e.id && t.id === e.id) || t.name === e.n) ? '' : 'miss'}"><span class="tm">${hhmm(e.at)}</span><span class="dk ${e.d}">${e.d}</span>${esc(e.n)}${e.bpm ? ` <span style="opacity:.6">${e.bpm}</span>` : ''}</li>`).join('')}</ol>
       <div class="acts"><button class="dbtn" data-sa="copy">Copier la tracklist</button>${navigator.share ? '<button class="dbtn" data-sa="share">Partager</button>' : ''}<button class="dbtn" data-sa="qA">Rejouer → À suivre A</button><button class="dbtn" data-sa="qB">Rejouer → À suivre B</button><button class="dbtn" data-sa="del">Supprimer</button></div></details>`; }).join('');
 }
 $('route').addEventListener('click', () => { $('journal').innerHTML = journalHtml(); });
 $('journal-clr').addEventListener('click', () => { try { localStorage.removeItem('wm-journal'); } catch(e){} $('journal').innerHTML = journalHtml(); });
 $('sets-open').addEventListener('click', () => { renderSets(); $('settings').hidden = true; $('setsdlg').hidden = false; });
+$('sets-body').addEventListener('click', e => { const b = e.target.closest('.mrb'), l = b && b.closest('.mrl'); if (!l) return; const v = rateSet(l.dataset.ra, l.dataset.rb, +b.dataset.r); $('sets-body').querySelectorAll('.mrl').forEach(x => { if (x.dataset.ra === l.dataset.ra && x.dataset.rb === l.dataset.rb) ratePaint(x, v); }); $('mrsum').outerHTML = rateSum(); });
 $('sets-body').addEventListener('click', async e => { const b = e.target.closest('[data-sa]'); if (!b) return; const card = b.closest('[data-set]'), id = +card.dataset.set, all = setsLoad(), st = all.find(x => x.id === id); if (!st) return;
   const act = b.dataset.sa;
   if (act === 'copy'){ try { await navigator.clipboard.writeText(setTrackText(st)); toast('Tracklist copiée ✓', 2000); } catch(err){ toast('Copie impossible ici.', 2500); } }

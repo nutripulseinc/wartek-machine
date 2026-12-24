@@ -1345,10 +1345,10 @@ html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="ho
 html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .bpmlcd small{color:color-mix(in srgb,var(--deck) 60%,#777)!important}
 html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .bsync .led{background:#0c0a09!important}html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .bsync.lit .led{background:var(--deck)!important}
 html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .startbtn.on svg{fill:#fff!important;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 2px #000)!important}
-html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn .smx-pl{opacity:.35}html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn.on .smx-pl{opacity:.95}
-html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn .smx-p2,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn.on .smx-p2{opacity:.16}
-html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) .smartbtn.on .smx-bl{filter:none}
-html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) .smartbtn .smx-bl{animation-duration:4s}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.smartbtn,#vsmart) .smx-pl{opacity:.35}html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.smartbtn,#vsmart).on .smx-pl{opacity:.95}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.smartbtn,#vsmart) .smx-p2,html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.smartbtn,#vsmart).on .smx-p2{opacity:.16}
+html body:not(#_):not(#_2):is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]):not(.pro) :is(.smartbtn,#vsmart).on .smx-bl{filter:none}
+html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) :is(.smartbtn,#vsmart) .smx-bl{animation-duration:4s}
 
 /* ===== v221 — TABLE DE BASE EN 3D : carbone, aluminium noir anodisé, verre fumé, canaux LED qui éclairent la carrosserie (A cyan, B magenta).
    Téléphone ET ordi/tablette. Même mise en page, seules les surfaces changent. ===== */
@@ -1433,21 +1433,21 @@ html body:not(#_):not(#_2).pro .smartbtn{width:104px!important;height:104px!impo
 html body:not(#_):not(#_2) .smx{display:block;position:absolute;inset:0;border-radius:50%;pointer-events:none;background:center/100% 100% no-repeat}
 html body:not(#_):not(#_2) .smx-gl{inset:2%;z-index:-1;opacity:0;box-shadow:-7px 0 24px 3px var(--c1),7px 0 24px 3px var(--c2);will-change:opacity}
 html body:not(#_):not(#_2) .smx-on{background-image:var(--r-smon);opacity:0;transition:opacity .35s;-webkit-mask:radial-gradient(circle closest-side,#000 76%,transparent 76.6%),conic-gradient(#000 calc(var(--smp,0)*1turn),rgba(0,0,0,.24) 0);mask:radial-gradient(circle closest-side,#000 76%,transparent 76.6%),conic-gradient(#000 calc(var(--smp,0)*1turn),rgba(0,0,0,.24) 0)}
-html body:not(#_):not(#_2) .smartbtn.on .smx-on{opacity:1}
+html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smx-on{opacity:1}
 html body:not(#_):not(#_2) .smx-pl,html body:not(#_):not(#_2) .smx-p2{inset:16.5%;background-image:var(--r-smpl);opacity:.30;transition:opacity .35s;animation:smSpin 5s linear infinite;will-change:transform}
 html body:not(#_):not(#_2) .smx-p2{opacity:.14;z-index:1;mix-blend-mode:screen;animation:smBack 8s linear infinite}
-html body:not(#_):not(#_2) .smartbtn.on .smx-pl{opacity:1}html body:not(#_):not(#_2) .smartbtn.on .smx-p2{opacity:.9}
+html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smx-pl{opacity:1}html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smx-p2{opacity:.9}
 html body:not(#_):not(#_2) .smx-bl{background-image:var(--r-smbl);animation:smBack 11s linear infinite;will-change:transform}
 html body:not(#_):not(#_2) .smx-ls{z-index:2;background-image:var(--r-smls);will-change:transform}
-html body:not(#_):not(#_2) .smartbtn.on .smx-ls{background-image:var(--r-smlson)}
+html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smx-ls{background-image:var(--r-smlson)}
 html body:not(#_):not(#_2) .smt{z-index:3;position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 13px/1.05 "Exo 2","Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.03em;color:var(--smc);text-shadow:0 0 6px var(--c1),0 1px 2px #000}
-html body:not(#_):not(#_2) .smartbtn.on .smt{color:#fff;text-shadow:-1px 0 7px var(--c1),1px 0 7px var(--c2),0 0 2px #fff,0 1px 2px #000}
+html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smt{color:#fff;text-shadow:-1px 0 7px var(--c1),1px 0 7px var(--c2),0 0 2px #fff,0 1px 2px #000}
 html body:not(#_):not(#_2) .smartbtn:active{transform:scale(.97)}
 @keyframes smSpin{to{transform:rotate(360deg)}}@keyframes smBack{to{transform:rotate(-360deg)}}
 html body:not(#_):not(#_2).lite .smx-pl{animation:smSpin 5s linear infinite!important}html body:not(#_):not(#_2).lite .smx-bl{animation:smBack 11s linear infinite!important}
 html body:not(#_):not(#_2) .faders{overflow:visible!important}
 html body:not(#_):not(#_2) .smt{font-size:12.5px;letter-spacing:.01em}
-html body:not(#_):not(#_2) .smartbtn.on .smx-bl{filter:brightness(.8)}
+html body:not(#_):not(#_2) :is(.smartbtn,#vsmart).on .smx-bl{filter:brightness(.8)}
 html body:not(#_):not(#_2).pro .fxmode{height:26px!important}
 html body:not(#_):not(#_2).pro .pad svg{width:19px;height:19px}
 html body:not(#_):not(#_2).pro .pad{gap:1px}
@@ -1458,6 +1458,8 @@ html body:not(#_):not(#_2)[data-skin="apo"]:not(.pro) .smt{font:400 11.5px/1.1 "
 html body:not(#_):not(#_2) .faders{overflow:visible!important}
 html body:not(#_):not(#_2) .cuebtn small{font-size:7.5px!important;letter-spacing:.01em!important;margin-top:1px}
 html body:not(#_):not(#_2) .cuebtn span{font-size:15px}
+
+html body:not(#_):not(#_2) #vsmart .smt{font-size:8.6px;letter-spacing:0}html body:not(#_):not(#_2)[data-skin="horror"]:not(.pro) #vsmart .smt{font-size:10px}html body:not(#_):not(#_2) #vsmart .smx-gl{box-shadow:-5px 0 15px 2px var(--c1),5px 0 15px 2px var(--c2)}
 /* ===== v223 — MODE VERTICAL ===== */
 body.vert .viewport{padding-left:max(5px,env(safe-area-inset-left,0px));padding-right:max(5px,env(safe-area-inset-right,0px))}
 #vert{position:absolute;left:0;right:0;top:var(--vh,190px);bottom:0;display:flex;flex-direction:column;gap:7px;touch-action:manipulation;font-family:var(--font-ui)}
@@ -1482,9 +1484,8 @@ body.vert #vhost .toast{bottom:auto;top:calc(var(--vtt,300px));max-width:92%;fon
 .vt small{white-space:nowrap;overflow:hidden;letter-spacing:-.02em;font:600 11px var(--font-lcd,monospace);color:var(--deck)}
 .vbar{position:absolute;left:8px;right:8px;bottom:6px;height:3px;background:#ffffff1c}.vbar i{display:block;height:100%;background:var(--deck);transform:scaleX(0);transform-origin:0 0}
 .vdk.pub{box-shadow:0 0 10px color-mix(in srgb,var(--deck) 45%,transparent)}
-#vsmart{width:70px;height:70px;border:0;border-radius:50%;background:var(--r-smls) center/100% 100% no-repeat,var(--r-smoff) center/100% 100% no-repeat;color:var(--smc);display:grid;place-items:center;touch-action:manipulation;padding:0}
-#vsmart b{font:800 9px/1.05 var(--font-ui);text-shadow:0 0 5px var(--c1),0 1px 2px #000}
-#vsmart.on{background-image:var(--r-smlson),var(--r-smon);box-shadow:-3px 0 13px var(--c1),3px 0 13px var(--c2)}#vsmart.on b{color:#fff}
+#vsmart{width:70px;height:70px;border:0;border-radius:50%;background:var(--r-smoff) center/100% 100% no-repeat;position:relative;isolation:isolate;touch-action:manipulation;padding:0}
+#vsmart:active{transform:scale(.96)}
 .vtabs{display:grid;grid-template-columns:1.2fr 1.15fr .8fr .95fr .65fr;gap:5px}.vtabs .vk{min-height:42px;padding:0 2px}
 .vbody{flex:1;min-height:0;border:1px solid transparent;border-image:var(--r-vert) 64 fill/40px/0 stretch;padding:15px 14px}
 #vgrid{height:100%;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:7px;touch-action:none}
@@ -1515,12 +1516,21 @@ body.vert #vhost .toast{bottom:auto;top:calc(var(--vtt,300px));max-width:92%;fon
 .vsr{display:flex;gap:6px;align-items:center}.vsr>span{width:66px;flex:none;font:600 12px var(--font-ui);opacity:.8}.vsr .vk{flex:1;min-height:44px}.vsv{min-width:64px;text-align:center;font:700 15px var(--font-lcd,monospace)}
 #vname{flex:1;min-width:0;height:44px;background:#050708;color:#fff;border:1px solid #ffffff30;border-radius:6px;padding:0 12px;font:600 16px var(--font-ui);user-select:text;-webkit-user-select:text}
 #vsheet p{margin:-4px 0 0;font:500 12px/1.35 var(--font-ui);opacity:.75}
-body.vert[data-skin="horror"] :is(.vk,.vp b,.vp small,.vt b,.vlab,.vsh b,.vsr>span,#vsmart b){font-family:"WK Creep",serif;font-weight:400;letter-spacing:.05em}
+body.vert[data-skin="horror"] :is(.vk,.vp b,.vp small,.vt b,.vlab,.vsh b,.vsr>span){font-family:"WK Creep",serif;font-weight:400;letter-spacing:.05em}
 body.vert[data-skin="horror"] .vp:nth-child(2n){border-image-source:var(--r-vpad1)}
-body.vert[data-skin="apo"] :is(.vp b,.vsh b,#vsmart b){font-family:"WK Ops",sans-serif;font-weight:400}
+body.vert[data-skin="apo"] :is(.vp b,.vsh b){font-family:"WK Ops",sans-serif;font-weight:400}
 body.vert[data-skin="y90"] .vfoot .vlab{background:#000a;padding:4px 6px;border-radius:4px}
 body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:not(.on)::after{display:none}
-@media (max-height:690px) and (orientation:portrait){.vtabs .vk,.vfoot .vk,.vfoot{min-height:32px}#vert{gap:4px}.vbody{padding:12px 13px}#vgrid{gap:4px}.vp small,.vp.vide small{display:none}.vp i{left:9px;top:6px}.vp b{font-size:11.5px}.vp.vide b{font-size:16px}.vdk{height:50px}#vsmart{width:60px;height:60px}.vdecks{grid-template-columns:1fr 60px 1fr}.vplay{width:38px;height:38px}.vdk{grid-template-columns:38px 1fr}}
+#vsfx{position:relative;isolation:isolate;height:42px;flex:none;border:1px solid transparent;border-image:var(--r-bez) 34/9px/0 stretch;background:#07090b;color:var(--smc);display:flex;align-items:center;gap:10px;padding:0 16px 4px;overflow:hidden;touch-action:manipulation;text-align:left}
+#vsfx b{font:800 14px var(--font-ui);letter-spacing:.06em;text-shadow:0 0 6px #000,0 1px 2px #000;white-space:nowrap}
+#vsfx span{flex:1;text-align:right;font:700 13px var(--font-lcd,monospace);color:#fff;text-shadow:0 0 5px #000,0 1px 2px #000;white-space:nowrap;overflow:hidden}
+#vsfx .sfp{position:absolute;inset:6px;z-index:-2;opacity:.16;background:linear-gradient(100deg,var(--c1),#000 22%,var(--c2) 48%,#000 74%,var(--c1)) 0 0/200% 100%;animation:sfFlow 3.6s linear infinite;animation-play-state:paused}
+#vsfx.on .sfp{opacity:.62;animation-play-state:running}
+#vsfx .sfl{position:absolute;left:12px;right:12px;bottom:8px;height:4px;z-index:-1;opacity:.35;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(3.125% - 2px),transparent 0 3.125%);mask:repeating-linear-gradient(90deg,#000 0 calc(3.125% - 2px),transparent 0 3.125%);clip-path:inset(0 calc(100% - var(--sf,0)*100%) 0 0)}
+#vsfx.on .sfl{opacity:1}#vsfx.on b{color:#fff}
+@keyframes sfFlow{to{background-position:-200% 0}}
+body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:400;font-size:17px}
+@media (max-height:690px) and (orientation:portrait){.vtabs .vk,.vfoot .vk,.vfoot{min-height:32px}#vert{gap:4px}.vbody{padding:12px 13px}#vgrid{gap:4px}.vp small,.vp.vide small{display:none}.vp i{left:9px;top:6px}.vp b{font-size:11.5px}.vp.vide b{font-size:16px}.vdk{height:50px}#vsmart{width:60px;height:60px}#vsfx{height:36px}.vdecks{grid-template-columns:1fr 60px 1fr}.vplay{width:38px;height:38px}.vdk{grid-template-columns:38px 1fr}}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1749,7 +1759,7 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 223</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 224</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1804,7 +1814,8 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
   </div>
 </div>
 <section id="vert" hidden aria-label="Pads">
-  <div class="vdecks"><div class="vdk" id="vd-A" style="--deck:var(--a)"><button class="vplay" id="vA-play" aria-label="Lecture platine A">▶</button><button class="vt" id="vA-t" aria-label="Charger un son sur la platine A"><b></b><small></small></button><span class="vbar"><i id="vA-b"></i></span></div><button id="vsmart" aria-label="Smart Mix"><b>SMART<br>MIX</b></button><div class="vdk" id="vd-B" style="--deck:var(--b)"><button class="vplay" id="vB-play" aria-label="Lecture platine B">▶</button><button class="vt" id="vB-t" aria-label="Charger un son sur la platine B"><b></b><small></small></button><span class="vbar"><i id="vB-b"></i></span></div></div>
+  <div class="vdecks"><div class="vdk" id="vd-A" style="--deck:var(--a)"><button class="vplay" id="vA-play" aria-label="Lecture platine A">▶</button><button class="vt" id="vA-t" aria-label="Charger un son sur la platine A"><b></b><small></small></button><span class="vbar"><i id="vA-b"></i></span></div><button id="vsmart" aria-label="Smart Mix"><i class="smx smx-gl"></i><i class="smx smx-on"></i><i class="smx smx-pl"></i><i class="smx smx-p2"></i><i class="smx smx-bl"></i><i class="smx smx-ls"></i><span class="smt">SMART<br>MIX</span></button><div class="vdk" id="vd-B" style="--deck:var(--b)"><button class="vplay" id="vB-play" aria-label="Lecture platine B">▶</button><button class="vt" id="vB-t" aria-label="Charger un son sur la platine B"><b></b><small></small></button><span class="vbar"><i id="vB-b"></i></span></div></div>
+  <button id="vsfx" aria-pressed="false" aria-label="Smart FX : les pads jouent tout seuls"><i class="sfp"></i><i class="sfl"></i><b>SMART FX</b><span id="vsfxt"></span></button>
   <div class="vtabs"><button class="vk" data-vm="samp">Sampler</button><button class="vk" data-vm="hot">Hot cue</button><button class="vk" data-vm="roll">Roll</button><button class="vk" data-vm="slicer">Slicer</button><button class="vk" data-vm="perf">FX</button></div>
   <div class="vbody"><div id="vgrid"></div></div>
   <div class="vfoot"><span class="vlab">Calage</span><button class="vk" data-vq="1">1 T</button><button class="vk" data-vq="0.5">½</button><button class="vk" data-vq="0.25">¼</button><button class="vk" data-vq="0">Libre</button><button class="vk" id="vedit">Éditer</button><button class="vk" id="vstop">■ Stop</button></div>
@@ -1821,18 +1832,20 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
     <button id="rotate-ok">Continuer en vertical</button>
   </div>
 </div>
-<div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><img id="vislogo" src="logo-orb.webp" alt="" decoding="async" hidden><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="vismode" aria-label="Changer de visuel">VISUEL 1/5 · ORBE ⟳</button></div>
+<div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><img id="vislogo" src="logo-orb.webp" alt="" decoding="async" hidden><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="visauto" aria-pressed="false" aria-label="Changer de visuel tout seul">AUTO</button><button id="vismode" aria-label="Changer de visuel">VISUEL 1/8 · ORBE ⟳</button></div>
 <style>
 #vis{position:fixed;inset:0;z-index:9999;background:#000;cursor:pointer;touch-action:none}
 #vis[hidden]{display:none!important}
-#vismode{position:absolute;top:3%;right:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:.55;transition:opacity .3s;touch-action:manipulation}
-#vismode:active,#vismode:hover{opacity:1}
+#vismode{position:absolute;top:3%;right:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .4s;touch-action:manipulation}
+#visauto{position:absolute;top:3%;left:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .4s;touch-action:manipulation}
+#visauto[aria-pressed="true"]{background:#fff;color:#000}
+#vis.ui :is(#vismode,#visauto){opacity:.9;pointer-events:auto}
 #viscv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vislogo{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;will-change:transform;image-rendering:auto}
 #visinfo{position:absolute;left:0;right:0;bottom:4%;text-align:center;display:grid;gap:4px;font-family:var(--font-ui,sans-serif);color:#fff;text-shadow:0 0 10px #000,0 0 3px #000;pointer-events:none}
-#visinfo b{font-size:clamp(16px,3.2vw,30px);letter-spacing:.06em}
+#visinfo b{font-size:clamp(14px,2vw,24px);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 5vw}
 #visinfo span{font-size:clamp(11px,1.8vw,16px);opacity:.75;letter-spacing:.12em;text-transform:uppercase}
-#vishint{position:absolute;top:3%;left:0;right:0;text-align:center;color:#fff;opacity:.55;font:500 13px var(--font-ui,sans-serif);letter-spacing:.1em;transition:opacity 1.2s;pointer-events:none}
+#vishint{position:absolute;top:calc(3% + 52px);left:0;right:0;text-align:center;color:#fff;opacity:.55;font:500 13px var(--font-ui,sans-serif);letter-spacing:.1em;transition:opacity 1.2s;pointer-events:none}
 /* Mode léger : plus aucune animation ni flou calculé en direct */
 body.lite *, body.lite *::before, body.lite *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 #lite[aria-pressed="true"] { outline: 2px solid currentColor; }
@@ -5782,7 +5795,7 @@ const VIS = {on: false, raf: 0, parts: [], rot: 0, bassAvg: 0, rings: []};
 function visOpen(){
   VIS.on = true; $('vis').hidden = false;
   try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); } catch(e){}
-  $('vishint').style.opacity = .55; setTimeout(() => { $('vishint').style.opacity = 0; }, 3000);
+  $('vishint').style.opacity = .55; setTimeout(() => { $('vishint').style.opacity = 0; }, 3000); visShow();
   try { keepAwake(); } catch(e){}
   cancelAnimationFrame(VIS.raf); VIS.raf = requestAnimationFrame(visFrame);
 }
@@ -5802,13 +5815,178 @@ async function visExtOpen(){
   const chk = setInterval(() => { if (!VIS.ext || VIS.ext.closed){ clearInterval(chk); VIS.ext = null; $('ws-2e').classList.remove('on'); if ($('vis').hidden){ VIS.on = false; cancelAnimationFrame(VIS.raf); } } }, 1000);
 }
 $('visopen').addEventListener('click', visOpen);
-$('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; return; } visClose(); });
+$('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; return; } if (!$('vis').classList.contains('ui')){ $('vishint').textContent = 'Touche encore pour revenir à la console'; $('vishint').style.opacity = .8; setTimeout(() => { $('vishint').style.opacity = 0; }, 2500); visShow(); return; } visClose(); });
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
+// ===== v224 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
+const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
+const VS_HEAD = `#version 300 es
+precision highp float; precision highp int; out vec4 o;
+uniform vec2 R; uniform float T, Z, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform sampler2D S, L;
+#define PI 3.14159265
+float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); }
+float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, r = 0.; for (int i = 0; i < 4; i++){ r += a * ns(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return r; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float sp(float x, float age){ return texture(S, vec2(clamp(x, .008, .992), fract((RW - .5 - age) / 64.))).r; }
+vec3 pal(float t){ t = clamp(t, 0., 1.); vec3 c = mix(B, A, t); float l = dot(c, vec3(.3, .5, .2)); return max(l + (c - l) * (1. + 5. * t * (1. - t)), 0.) * (1. - .8 * t * (1. - t)); }
+`;
+const VS_TAIL = `
+void main(){ vec2 u = (2. * gl_FragCoord.xy - R) / min(R.x, R.y); vec3 c = max(scene(u), 0.); o = vec4(sqrt(min(c * .25, 1.)), 1.); }`;
+const VSH = {
+// --- fond de l'ORBE : brume, rayons de lumière qui sortent du logo, onde de choc à chaque kick
+orbe: `vec3 scene(vec2 u){ float r = length(u), a = atan(u.x, u.y); vec3 c = vec3(0);
+  vec2 q = u * rot(T * .03); float f = fbm(q * 1.4 + vec2(T * .06, -T * .04) + fbm(q * 2.2 - T * .05)); c += pal(.5 + .5 * sin(a + T * .2)) * pow(f, 3.6) * (.5 + .6 * E) * smoothstep(.2, 1., r);
+  float x = abs(a) / PI, ry = 0.; for (int i = 0; i < 3; i++){ float k = float(i), aa = a + (k - 1.) * T * .07; ry += pow(ns(vec2(cos(aa), sin(aa)) * (3.5 + k * 3.) + k * 9. + T * .22), 5.); }
+  c += pal(1. - x) * ry * (.25 + 1.3 * K * E + .5 * sp(x, 0.)) * smoothstep(.45, .7, r) * exp(-r * .75) * 1.4;
+  float w = r - .5 - P * 2.2; c += pal(.5 + .5 * sin(N * 2.4)) * (exp(-w * w * 1500.) * 1.5 + exp(-abs(w) * 22.) * .25) * (1. - P) * (1. - P) * E;
+  c += pal(.5) * exp(-abs(r - .45) * 5.) * (.10 + .35 * K * E); return c + F * pal(.5) * exp(-r * 1.2) * 1.5; }`,
+// --- SKYLINE : le spectre en ville de barres 3D, l'historique du son part vers l'horizon
+sky: `float hh(vec2 c){ float x = abs(c.x + .5) / 17., a = c.y; if (x > 1. || a < 0. || a > 62.) return 0.; return .06 + 3.1 * pow(sp(x, a), 1.35) * (1. - .45 * x) * exp(-a * .012); }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); float sw = sin(T * .13) * .34; vec3 ro = vec3(sin(T * .17) * 4.5, 4.7 + .6 * sin(T * .21) + por * 2.4, -4.6 - por * 1.), ta = vec3(-sw * 3., 1.0 - por * 1.6, 7.);
+  vec3 f = normalize(ta - ro), s = normalize(cross(vec3(sin(T * .1) * .06, 1, 0), f)), v = cross(f, s), rd = normalize(f * 1.75 + s * u.x + v * u.y); vec3 c = vec3(0);
+  float hz = rd.y + .06; vec3 bg = pal(.5 + rd.x * .9) * (exp(-abs(hz) * 16.) * (.45 + .8 * K * E) + exp(-abs(hz) * 4.) * .07); 
+  vec2 sc = rd.xy / max(rd.z, .1) * 26.; float st = h2(floor(sc)); bg += step(.985, st) * smoothstep(.4, 0., length(fract(sc) - .5)) * step(0., hz) * (.4 + .6 * sin(T * 3. + st * 99.)); 
+  float t = (3.35 - ro.y) / rd.y; t = max(t, 0.); vec3 acc = vec3(0); bool hit = false;
+  if (rd.y < 0.){ vec3 p = ro + rd * t; vec2 ce = floor(p.xz), sg = sign(rd.xz), iv = 1. / max(abs(rd.xz), 1e-4) * 1., tm = ((sg * .5 + .5) - fract(p.xz) * sg) * iv; tm = (ce + max(sg, 0.) - p.xz) / (rd.xz + sign(rd.xz) * 1e-5); float t0 = 0., fc = 0.;
+    for (int i = 0; i < 72; i++){ vec2 fr = vec2(0); float h = hh(ce), t1 = min(tm.x, tm.y); vec2 q0 = p.xz + rd.xz * t0;
+      float y0 = p.y + rd.y * t0, y1 = p.y + rd.y * t1; float tt = -1., nf = 0.;
+      // chaque case contient une barre un peu plus étroite que la case
+      vec3 bo = vec3(p.x - ce.x - .5, p.y - h * .5, p.z - ce.y - .5), m = 1. / rd, n = m * bo, k = abs(m) * vec3(.39, h * .5, .39), a1 = -n - k, a2 = -n + k; float tn = max(max(a1.x, a1.y), a1.z), tf = min(min(a2.x, a2.y), a2.z);
+      if (tn < tf && tn > -.001 && h > .0){ vec3 q = p + rd * tn; float D = t + tn, fo = exp(-max(D - 9., 0.) * .075), x = abs(ce.x + .5) / 17., lv = h / 3.; vec3 base = pal(1. - x * 1.05 + .12 * sin(ce.y * .1));
+        vec2 l = abs(q.xz - ce - .5) / .39; float top = step(a1.x, a1.y) * step(a1.z, a1.y); float e = max(l.x, l.y);
+        float al = q.y / max(h, .05), fresh = exp(-ce.y * .25);
+        vec3 col = top > .5 ? base * (.10 + 1.5 * lv + 1.3 * fresh * lv) * (.45 + smoothstep(.74, .98, e) * 2.6) + vec3(1) * lv * lv * .5 * smoothstep(.6, 1., e)
+          : base * (.015 + 1.1 * pow(al, 2.5) * (.08 + lv * 1.4)) * (a1.x > a1.z ? .65 : 1.) + base * smoothstep(.86, 1., min(l.x + step(a1.z, a1.x), 9.) * step(a1.x, a1.z) + l.y * step(a1.z, a1.x)) * .5 * al;
+        col += base * smoothstep(.12, 0., abs(fract(q.y * 4.) - .5) - .32) * 0.05;
+        c = mix(bg, col * (1. + K * E * (.35 + fresh)), fo); hit = true; break; }
+      if (y1 < 0. || ce.y > 64.) break; if (tm.x < tm.y){ ce.x += sg.x; t0 = tm.x; tm.x += 1. / abs(rd.x); } else { ce.y += sg.y; t0 = tm.y; tm.y += 1. / abs(rd.z); } }
+  }
+  if (!hit){ c = bg; if (rd.y < 0.){ float tg = -ro.y / rd.y; vec3 g = ro + rd * tg; float fo = exp(-max(tg - 9., 0.) * .06); vec2 gr = abs(fract(g.xz) - .5); float ln = smoothstep(.06, 0., min(gr.x, gr.y)) ; float x = abs(g.x) / 17.;
+      vec3 fl = pal(1. - x) * (.015 + ln * .03 + .28 * sp(x, max(g.z, 0.)) * step(-0.5, g.z) * step(x, 1.)); float rp = length(g.xz - vec2(0, -1.)) - P * 26.; fl += pal(.5) * exp(-rp * rp * .5) * (1. - P) * .35 * E; c = mix(bg, fl, fo); } }
+  return c + F * pal(.6) * exp(-abs(hz) * 3.) * 1.4; }`,
+// --- TUNNEL : gaine technique à LED, on fonce dedans, une vague de lumière part à chaque temps
+tun: `vec2 pa(float z){ return vec2(sin(z * .11) * 1.5 + sin(z * .053) * 1.8, cos(z * .087) * 1.2); }
+vec3 scene(vec2 u){ float zz = Z * 7.; vec3 ro = vec3(pa(zz), zz), ta = vec3(pa(zz + 3.), zz + 3.); vec3 f = normalize(ta - ro), s = normalize(cross(vec3(0, 1, 0), f)), v = cross(f, s); u *= rot(sin(T * .15) * .5 + zz * .012); u *= 1. - .05 * K * E; vec3 rd = normalize(f * 1.05 + s * u.x + v * u.y);
+  float t = .15; vec3 c = vec3(0), gl = vec3(0); float d = 1.; vec3 p; float an = 0.;
+  for (int i = 0; i < 64; i++){ p = ro + rd * t; vec2 q = p.xy - pa(p.z); float r = length(q); an = atan(q.y, q.x); float sec = PI / 4., aa = mod(an + sec * .5, sec) - sec * .5; float oc = r * cos(aa), sd = r * sin(aa);
+    float wall = 1.72 - oc; float zc = mod(p.z, 2.) - 1.; float rib = max(abs(zc) - .16, 1.46 - oc), pipe = length(vec2(abs(sd) - .5, oc - 1.6)) - .075; d = min(min(wall, rib), pipe); 
+    float ring = length(vec2(abs(zc) - .22, oc - 1.52)) ; float id = floor(p.z / 2.), w = p.z - zz - P * 34.; float pul = exp(-w * w * .05) * E * 2.2 + .22 + .75 * sp(h1(id) * .8, 0.);
+    gl += pal(.5 + .5 * sin(id * 1.3)) * pul * .0042 / (ring * ring + .004) * exp(-t * .06) * min(d + .04, .4) * 2.4;
+    float sl = length(vec2(abs(sd) - .30, oc - 1.70)); gl += B * .00022 / (sl * sl + .0012) * min(d + .02, .3) * (.6 + 2. * K * E) * step(.35, abs(zc)) * exp(-t * .08);
+    if (d < .004 * t || t > 42.) break; t += d * .82; }
+  if (t < 42.){ vec2 q = p.xy - pa(p.z); float r = length(q), sec = PI / 4., aa = mod(an + sec * .5, sec) - sec * .5, ia = floor((an + sec * .5) / sec), oc = r * cos(aa), sd = r * sin(aa), zc = mod(p.z, 2.) - 1., id = floor(p.z / 2.);
+    vec2 g = vec2(sd * 3.2, p.z * 2.); float pn = h2(floor(g) + ia * 17.); vec2 gf = abs(fract(g) - .5); float seam = smoothstep(.5, .44, max(gf.x, gf.y)); float w = p.z - zz - P * 34.; float pul = exp(-w * w * .05) * E;
+    float lit = .35 / (.35 + abs(abs(zc) - .22) * 2.); vec3 lc = pal(.5 + .5 * sin(id * 1.3)); c = lc * (.035 + .16 * pn) * seam * lit * (.5 + 2.4 * pul + .6 * BA) ; 
+    float led = step(.80, pn) * smoothstep(.16, .10, gf.x) * smoothstep(.34, .28, gf.y) * step(oc, 1.9) * step(1.6, oc); c += pal(fract(pn * 7.)) * led * (.15 + 2.6 * sp(fract(pn * 13.), 0.) * (.4 + K)); c *= exp(-t * .075); }
+  c += gl; c += pal(.55) * exp(-pow(length(u - vec2(dot(ta - ro, s), dot(ta - ro, v)) * 0.), 1.) * 5.) * (.10 + .55 * K * E + .8 * F); return c; }`,
+// --- HYPERESPACE : saut dans un vortex de nébuleuse, étoiles étirées, accélération sur le kick
+hyp: `vec3 scene(vec2 u){ vec2 c0 = vec2(sin(T * .23) * .16, cos(T * .19) * .1); u -= c0; u *= rot(T * .04); float r = length(u) + 1e-4, a = atan(u.y, u.x); vec3 c = vec3(0); float dz = 1. / r;
+  float zt = Z * 2.6; vec2 q = vec2(cos(a), sin(a)) * 1.6; float sw = a + .55 * log(r) + T * .06; vec2 cs = vec2(cos(sw), sin(sw)); float lr = log(r) * 1.3 - Z * .95;
+  float n1 = fbm(cs * 1.9 + vec2(lr, lr * .7)), n2 = fbm(cs * 3.1 + vec2(-lr * 1.1, lr) + n1 * 1.6); float neb = pow(max(n2 * 1.5 - .32, 0.), 2.2);
+  c += mix(B, A, smoothstep(.3, .75, n1)) * neb * (.40 + .55 * E) * smoothstep(.02, .5, r) * (1. + .8 * K * E); c += vec3(1) * pow(max(n2 - .7, 0.) * 2.4, 3.) * .3;
+  for (int i = 0; i < 4; i++){ float k = float(i), na = 46. + k * 34., id = floor((a / (2. * PI) + .5) * na), fa = fract((a / (2. * PI) + .5) * na) - .5, hs = h1(id + k * 71.); float off = hs * 13., z = dz * (.32 + .1 * k) + zt * (.8 + hs * .7) + off, cel = floor(z), ff = fract(z); float hb = h1(id * 3.7 + cel * 1.9 + k * 5.);
+    if (hb > .62){ float ln = .16 + .34 * E + .4 * K * E, ss = smoothstep(0., ln, ff) * smoothstep(ln + .05, ln, ff); float wd = fa * r * 2. * PI / na, wi = .0010 + .0042 * r; ss *= exp(-wd * wd / (wi * wi)); float br = smoothstep(.05, .55, r) * (hb - .5) * 2.4; c += mix(pal(h1(hb * 77.)), vec3(1), .04 + .42 * smoothstep(.0, ln, ff)) * ss * br * (1.1 + 1.3 * K * E); } }
+  float w = r - P * 2.4; c += pal(.4) * exp(-w * w * 70.) * (1. - P) * (1. - P) * E * .7; c += (pal(.5) * .5 + .5) * (.006 + .012 * K * E + .006 * BA) / (r * r + .008); c += pal(.8) * exp(-abs(u.y) * 46.) * exp(-abs(u.x) * 1.5) * (.12 + .8 * K * E); return c + F * (pal(.5) * .6 + .4) * exp(-r * 1.4) * 2.; }`,
+// --- SYNTHWAVE : relief en fil de fer qui suit le spectre, route brillante, soleil rétro et son reflet
+syn: `float hgt(vec2 p, float zw){ float x = abs(p.x); float side = smoothstep(1.7, 6.5, x); if (side <= 0.) return 0.; vec2 g = vec2(p.x, zw); vec2 i = floor(g), f = fract(g); float a = h2(i), b = h2(i + vec2(1, 0)), c = h2(i + vec2(0, 1)), d = h2(i + vec2(1, 1)); float n = f.x + f.y < 1. ? a + (b - a) * f.x + (c - a) * f.y : d + (c - d) * (1. - f.x) + (b - d) * (1. - f.y);
+  float s = sp(clamp((x - 1.7) / 9., 0., 1.) * .8, floor(max(p.y, 0.) * .5) + .5); return side * (n * 1.5 + (.25 + n) * s * 1.5) * (1. + .05 * x); }
+vec3 skyc(vec3 rd, float por){ vec3 c; float y = rd.y; c = mix(B * .55 + .02, A * .05, smoothstep(0., .42, y)) * (.55 + .25 * E) * exp(-max(y, 0.) * 2.2); vec2 q = rd.xy / rd.z; vec2 sg = q * 30.; float st = h2(floor(sg)); c += step(.975, st) * smoothstep(.35, 0., length(fract(sg) - .5)) * smoothstep(.12, .4, y) * (.5 + .5 * sin(T * 2.5 + st * 200.)) * 1.2;
+  vec2 sp0 = q - vec2(0, .255); float Rr = .235 * (1. + .035 * K * E), d = length(sp0), yy = sp0.y / Rr; vec3 su = mix(B * 1.3, B * .35 + vec3(1.15, .62, .16), smoothstep(-.65, .85, yy)); float bd = fract(yy * 5.2 + T * .22), wd = clamp((.35 - yy) * .42, 0., .62); float cut = yy < .35 ? smoothstep(wd - .03, wd + .03, bd) : 1.;
+  float in0 = smoothstep(Rr + .003, Rr - .003, d); c = mix(c, su * .95 * (1. + .35 * K * E), in0 * cut); c += B * exp(-max(d - Rr, 0.) * 7.) * (1. - in0) * (.28 + .35 * K * E); return c; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); float zz = Z * 4.; vec3 ro = vec3(sin(T * .2) * .55, 1.15 + .12 * sin(T * .3), 0.); u.y -= .10 + por * .12; u.x -= 0.; u *= rot(sin(T * .2) * .035); vec3 rd = normalize(vec3(u, 1.55)); vec3 c = skyc(rd, por); 
+  float t = .4, h = 0.; bool hit = false; vec3 p; for (int i = 0; i < 96; i++){ p = ro + rd * t; h = p.y - hgt(p.xz, p.z + zz); if (h < .004 * t){ hit = true; break; } if (t > 46. || p.y > 7.) break; t += max(h * .34, .008 * t); }
+  if (hit){ float zw = p.z + zz, side = smoothstep(1.7, 2.1, abs(p.x)); vec2 g = vec2(p.x, zw), gf = abs(fract(g + .5) - .5); vec2 fw = vec2(.012 + .0032 * t, .012 + .010 * t * t * .12 + .004 * t); float lx = exp(-gf.x * gf.x / (fw.x * fw.x)), lz = exp(-gf.y * gf.y / (fw.y * fw.y)) * min(1., 3.5 / t + .25); float fo = exp(-t * .052);
+    float pw = p.z - P * 40.; float wav = exp(-pw * pw * .03) * E * (1. - P * .6); vec3 lc = mix(B, A, smoothstep(.2, 3., p.y)); vec3 g0 = lc * max(lx, lz) * (.8 * exp(-max(p.y, 0.) * .25) + 2.2 * wav + .4 * BA) + lc * .012; 
+    if (side < 1.){ vec3 rf = normalize(vec3(rd.x + (ns(vec2(p.x * 14., zw * 5.)) - .5) * .05 * min(1., 6. / t), abs(rd.y), rd.z)); vec3 rr = skyc(rf, por) * .55; float ed = exp(-pow((abs(p.x) - 1.55) / (.03 + .004 * t), 2.)); float mid = exp(-pow(p.x / (.028 + .003 * t), 2.)) * step(.45, fract(zw * .35)); vec3 rc = rr * (.55 + .45 * smoothstep(6., 30., t)) + A * ed * (1.4 + 2. * wav) + vec3(1) * mid * (.5 + wav); g0 = mix(rc, g0, side); }
+    c = mix(skyc(normalize(vec3(rd.x, .015, rd.z)), por) * .8, g0, fo); }
+  return c + F * B * exp(-abs(rd.y) * 4.) * 1.3; }`,
+// --- FRACTALE : cristal de néon sans fin, plié sur lui-même, il s'ouvre et tourne avec le son
+fra: `float ci; float map(vec3 p){ float z0 = p.z; p.xy *= rot(p.z * .09 + T * .05); float cl = .55 - length(p.xy); p.z = mod(p.z, 7.) - 3.5; float a1 = .62 + .28 * sin(T * .11 + floor(z0 / 7.) * 1.7) + .05 * K * E, a2 = .5 + .22 * sin(T * .083); float s = 1.; ci = 0.;
+  for (int i = 0; i < 4; i++){ p = abs(p) - vec3(1.55, 1.25, 1.05) * s; if (p.x < p.y) p.xy = p.yx; p.xy *= rot(a1); p.xz *= rot(a2); s *= .66; ci += step(0., p.z); }
+  vec3 b = abs(p); float d = min(length(max(b.xy - .012, 0.)), min(length(max(b.yz - vec2(.012), 0.)), length(max(b.xz - .012, 0.)))); d = max(d, max(b.x, max(b.y, b.z)) - .75); return max(d, cl); }
+vec3 scene(vec2 u){ float z = Z * 1.9; vec3 ro = vec3(sin(T * .2) * .18, cos(T * .17) * .14, z), rd = normalize(vec3(u, 1.15)); rd.xz *= rot(sin(T * .13) * .22); rd.yz *= rot(sin(T * .1) * .16); vec3 c = vec3(0); float t = .1;
+  for (int i = 0; i < 62; i++){ vec3 p = ro + rd * t; float d = max(map(p), 0.); float w = p.z - z - P * 17.; float pu = exp(-w * w * .16) * E * (1. - P * .5); vec3 cc = pal(.5 + .5 * sin(ci * 1.9 + p.z * .35 + T * .3)); c += cc * (.0011 / (d * d + .0011)) * (.020 + .16 * pu + .05 * K * E) * exp(-t * .16) ; c += (cc * .6 + .4) * exp(-d * 160.) * (.035 + .25 * pu) * exp(-t * .15); t += clamp(d * .62, .028, .5); if (t > 17.) break; }
+  c += pal(.5) * exp(-length(u) * 3.2) * (.05 + .22 * K * E); c *= .55; float lm = max(c.r, max(c.g, c.b)); c *= 1.7 / (1. + .75 * lm); return c + F * pal(.5) * exp(-length(u) * 1.5) * 1.4; }`,
+// --- MÉTAL LIQUIDE : goutte de chrome qui réagit au spectre, studio de néons autour
+liq: `float dsp(vec3 p){ vec3 q = normalize(p); float a = 0.; a += sin(q.x * 3.2 + T * 1.1 + sin(q.y * 2.7 - T * .7) * 1.3) * sin(q.y * 3.6 - T * .9) * sin(q.z * 3.1 + T * .8) * (.10 + .30 * sp(.04, 0.) * E); a += sin(q.x * 8. - T * 1.7) * sin(q.y * 9. + T * 1.3) * sin(q.z * 8.5 + T * 1.5) * (.012 + .065 * sp(.35, 0.) * E); a += sin(q.x * 21. + T * 2.) * sin(q.y * 23.) * sin(q.z * 22. - T * 2.) * .012 * sp(.75, 0.) * E; return a; }
+float map(vec3 p){ float d = length(p) - .86 - .10 * K * E - dsp(p); for (int i = 0; i < 4; i++){ float k = float(i), an = T * (.5 + .13 * k) + k * 1.57; vec3 c = vec3(cos(an) * (1.45 + .25 * sin(T * .7 + k)), sin(T * .9 + k * 2.1) * .55, sin(an) * 1.35); float b = length(p - c) - .17 - .07 * sp(.1 + k * .2, 0.); float h = clamp(.5 + .5 * (b - d) / .34, 0., 1.); d = mix(b, d, h) - .34 * h * (1. - h); } return d; }
+vec3 env(vec3 r){ float a = atan(r.x, r.z), y = r.y; vec3 c = pal(.5 + .5 * sin(a)) * .035; float x = abs(a) / PI; float b = abs(fract(a * 14. / (2. * PI)) - .5); float id = floor(a * 14. / (2. * PI)); float hh = .12 + .75 * sp(fract(h1(id) * 3.) * .9, 0.); c += pal(.5 + .5 * sin(id * 1.7)) * smoothstep(.34, .22, b) * smoothstep(hh + .05, hh - .03, abs(y)) * (1.3 + 1.6 * K * E); c += vec3(1) * smoothstep(.86, .93, y) * 1.6 + pal(.8) * exp(-abs(y + .55) * 22.) * 1.1; return c; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); vec3 ro = vec3(0, .15, -4.6), rd = normalize(vec3(u * (1. + por * .22), 2.75)); float an = T * .16; ro.xz *= rot(an); rd.xz *= rot(an); 
+  float r = length(u); vec3 bg = pal(.5 + .5 * sin(atan(rd.x, rd.z) * 2.)) * pow(fbm(rd.xy * 3. + T * .08), 3.) * .5 * smoothstep(.3, 1.5, r) + pal(.5 + .5 * sin(T * .3)) * exp(-r * 1.5) * (.10 + .35 * K * E); float w = r - .75 - P * 1.9; bg += pal(.5 + .5 * sin(N)) * (exp(-w * w * 2200.) * 1.2 + exp(-abs(w) * 20.) * .16) * (1. - P) * E; vec3 c = bg; 
+  float b = dot(ro, rd), dd = dot(ro, ro) - 4.6; float dc = b * b - dd; float mn = 9.; if (dc > 0.){ float t = -b - sqrt(dc), te = -b + sqrt(dc); bool hit = false; vec3 p; for (int i = 0; i < 56; i++){ p = ro + rd * t; float d = map(p); mn = min(mn, d); if (d < .0025){ hit = true; break; } t += d * .62; if (t > te) break; }
+    if (hit){ vec2 e = vec2(.004, 0); float m = map(p); vec3 n = normalize(vec3(map(p + e.xyy), map(p + e.yxy), map(p + e.yyx)) - m); float fr = pow(1. - max(dot(n, -rd), 0.), 4.); vec3 rf = reflect(rd, n); c = env(rf) * (.80 + fr) * mix(vec3(1), pal(.5 + .5 * n.y), .35); c += pal(.5 + .5 * n.x) * fr * 1.3; c += pal(.5 + .5 * n.y) * .05; } else c += pal(.6) * .012 / (mn + .02) * (.5 + K * E); }
+  return c + F * pal(.5) * exp(-r) * 1.2; }`,
+// --- RAVE : la scène, le logo sur l'écran LED, les lasers et le public qui saute sur les temps
+rav: `float seg(vec2 p, vec2 a, vec2 b, float r0, float r1){ vec2 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
+float crowd(vec2 u, float s, float k, float base){ float x = u.x * s + k * 7.3, id = floor(x); float d = 9.; for (int j = -1; j <= 1; j++){ float i = id + float(j), h = h1(i + k * 31.), jm = abs(sin((P + N) * PI + h * .5 * (1. - E))) ; float jp = (.10 + .16 * h) * E * pow(jm, .7) ; vec2 p = vec2((x - i - .5 - (h - .5) * .45), (u.y - base) * s - (h - .5) * .35 - jp); float sw = sin((N + P) * PI * .5 + h * 6.) * .10;
+    float b = length((p - vec2(sw * .3, .0)) * vec2(1., .84)) - .175; b = min(b, length(max(abs(p - vec2(0, -5.42)) - vec2(.17 , 5.), 0.)) - .15); b = min(b, max(abs(p.x - sw * .15) - .085, max(p.y, -.4 - p.y))); if (h > .42){ vec2 sh = vec2(.27, -.34), el = vec2(.36 + sw, .06), ha = vec2(.24 + sw * 2., .50 + .12 * h); b = min(b, seg(p, sh, el, .075, .06)); b = min(b, seg(p, el, ha, .055, .045)); b = min(b, length(p - ha) - .065); if (h > .72){ sh.x = -sh.x; el.x = -.36 + sw; ha.x = -.2 + sw * 2.; b = min(b, seg(p, sh, el, .075, .06)); b = min(b, seg(p, el, ha, .055, .045)); b = min(b, length(p - ha) - .065); } } d = min(d, b); } return d / s; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.); vec3 c = vec3(0); vec2 q = u; float sm = fbm(u * 1.7 + vec2(T * .13, -T * .05)) * .75 + .35 * fbm(u * 4. - T * .1); 
+  // écran LED + logo
+  vec2 lc = vec2(0, .28); vec2 l = (u - lc) / (.50 * (1. + .035 * K * E)); float lr = length(l); 
+  vec2 pn = abs(u - vec2(0, .24)); float sw = min(W * .80, 1.55); float sc = step(pn.x, sw) * step(pn.y, .60); if (sc > .5){ vec2 g = vec2(floor(u.x / .062), floor((u.y - .24) / .062)); vec2 gf = abs(fract(vec2(u.x, u.y - .24) / .062) - .5); float x = abs(g.x + .5) * .062 / sw; float e = sp(x, 0.); float lvl = step(abs(g.y + .5) * .062 / .56, e * .95); float pat = .10 + .10 * sin(g.x * .5 + g.y * .7 - T * 3.); c += pal(1. - x) * smoothstep(.46, .36, max(gf.x, gf.y)) * (lvl * (.40 + .5 * K * E) + pat * .35) * smoothstep(.95, 1.25, lr); }
+  float fr = max(pn.x - sw, pn.y - .60); c += pal(.5 + .5 * sin(u.x * 2. + T)) * exp(-abs(fr) * 70.) * .8; 
+  if (lr < 1.){ vec4 tx = texture(L, vec2(l.x, l.y) * .5 + .5); c = mix(c, pow(tx.rgb, vec3(1.9)) * (1.05 + .9 * K * E), smoothstep(1., .97, lr)); } c += pal(.5) * exp(-abs(lr - 1.03) * 26.) * (.7 + 1.1 * K * E);
+  // structure de scène
+  float tr = abs(u.y - .98); vec2 tg = vec2(fract(u.x * 6.) - .5, (u.y - .98) / .07); if (tr < .07){ float x = min(abs(abs(tg.y) - .85) , abs(abs(tg.x * 2.) - abs(tg.y * .5 + .5) * 1.) * .7); c = mix(c, pal(.5) * .16, smoothstep(.16, .08, x)); }
+  // projecteurs
+  for (int i = 0; i < 6; i++){ float k = float(i) - 2.5; vec2 o0 = vec2(k * .62 * min(W, 1.7) * .62, .95); float an = sin(T * .7 + k * 1.1 + N * 1.7 * step(.5, E)) * .55 - k * .10; vec2 d = u - o0; vec2 dr = vec2(sin(an), -cos(an)); float al = dot(d, dr), ac = dot(d, vec2(dr.y, -dr.x)); float wd = .015 + .13 * max(al, 0.); if (al > 0.) c += pal(fract(k * .37 + .1)) * exp(-ac * ac / (wd * wd)) * .75 / (1. + al * 1.1) * (sm * 1.5) * (.35 + .9 * K * E); c += (pal(fract(k * .37 + .1)) * .5 + .5) * .0022 / (dot(d, d) + .0012) * (.4 + K * E); }
+  // lasers
+  for (int s = -1; s <= 1; s += 2){ float S1 = float(s); vec2 o0 = vec2(S1 * min(W * .92, 1.75), -.16); vec2 d = u - o0; float a = atan(d.y, -S1 * d.x), r = length(d); float nb = 7., op = .16 + .11 * sin(T * .8 + N * 2.1); float ca = .52 + .34 * sin(T * .55 + N * 1.3 * S1), id = clamp(floor((a - ca) / op + .5), -nb, nb); float da = (a - ca) - id * op; float g = exp(-pow(da * r / .0065, 2.)) + .22 * exp(-abs(da * r) * 34.); float on = step(.25, h1(id * 3. + N * 7. * step(.6, E) + S1)); c += (s > 0 ? A : B) * g * on * (.28 + 1.25 * sm * sm) * (.25 + 1.25 * E * (.35 + K)) * step(0., -S1 * d.x) * (lr < 1.05 ? .22 : 1.); }
+  c += pal(.5 + u.x * .4) * pow(sm, 2.) * (.05 + .10 * E + .12 * K * E) * smoothstep(-1., .4, u.y);
+  // public : trois rangs, contre-jour
+  float yb = -.52 - por * .25; for (int i = 0; i < 3; i++){ float k = float(i); float s = 7.5 - k * 2.1, b0 = yb - k * .17 ; float d = crowd(u, s, k, b0); float m = smoothstep(.006, -.006, d); vec3 rim = pal(.5 + u.x * .5 + k * .2) * exp(-max(-d, 0.) * (150. - k * 25.)) * (.16 - k * .045) * (.35 + 1.5 * K * E) * smoothstep(b0 - .16, b0 + .06, u.y); c = mix(c, rim + pal(.4) * .006, m); c += pal(.5) * .035 * (1. - m) * smoothstep(b0 + .35, b0 - .1, u.y) * (2. - k) * (.4 + K * E); }
+  return c + F * pal(.5) * .8 * exp(-length(u - lc)); }`};
+const VS_V = `#version 300 es
+void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
+const VS_BL = `#version 300 es
+precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
+void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
+const VS_CO = `#version 300 es
+precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R; uniform float K, T, F, BL;
+vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
+void main(){ vec2 u = gl_FragCoord.xy / R, d = u - .5; float ab = (.0012 + .0045 * K + .01 * F) * dot(d, d) * 4.; vec3 c = vec3(q(S, u - d * ab).r, q(S, u).g, q(S, u + d * ab).b); c += (q(S1, u) * .75 + q(S2, u) * .9) * BL;
+  c *= (1. - 1.1 * dot(d, d)) * .62; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(.4545)); float n = fract(sin(dot(gl_FragCoord.xy + fract(T) * 91., vec2(12.9898, 78.233))) * 43758.5453); o = vec4(c + (n - .5) * .022, 1); }`;
+function vglInit(){ if (VGL.ok !== null) return VGL.ok; VGL.ok = false; try {
+  const c = VGL.c = document.createElement('canvas'), gl = VGL.gl = c.getContext('webgl2', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'}); if (!gl) return false;
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); VGL.ok = null; VGL.P = {}; VGL.w = 0; });
+  VGL.vao = gl.createVertexArray(); gl.bindVertexArray(VGL.vao);
+  const tex = (f, w) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w || gl.CLAMP_TO_EDGE); return t; }; VGL.tex = tex;
+  VGL.sT = tex(gl.LINEAR, gl.REPEAT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, VGL.H);
+  VGL.lT = tex(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  const im = $('vislogo'), up = () => { try { gl.bindTexture(gl.TEXTURE_2D, VGL.lT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); } catch(e){} }; if (im.complete && im.naturalWidth) up(); else im.addEventListener('load', up, {once: true});
+  VGL.bl = vglProg(VS_BL); VGL.co = vglProg(VS_CO); VGL.ok = !!(VGL.bl && VGL.co); } catch(e){ VGL.ok = false; } return VGL.ok; }
+function vglProg(fs){ const gl = VGL.gl, p = gl.createProgram(), S = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }; S(gl.VERTEX_SHADER, VS_V); const f = S(gl.FRAGMENT_SHADER, fs); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)){ console.warn('visuel', gl.getShaderInfoLog(f)); return null; } const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i).name; U[a] = gl.getUniformLocation(p, a); } return {p, U}; }
+function vglSize(W, H){ const gl = VGL.gl, cap = (LITE ? 0.22e6 : 0.95e6) * VGL.sc, k = Math.min(1, Math.sqrt(cap / (W * H))), w = Math.max(64, Math.round(W * k / 8) * 8), h = Math.max(64, Math.round(H * k / 8) * 8); if (w === VGL.w && h === VGL.h) return; VGL.w = VGL.c.width = w; VGL.h = VGL.c.height = h;
+  (VGL.fb || []).forEach(f => { gl.deleteFramebuffer(f.f); gl.deleteTexture(f.t); }); VGL.fb = [1, 4, 4, 14, 14].map(d => { const t = VGL.tex(gl.LINEAR), fw = Math.max(8, w / d | 0), fh = Math.max(8, h / d | 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {f, t, w: fw, h: fh}; }); }
+// Ce que le visuel entend : place exacte dans le temps (grille du son), présence du kick, énergie, « drop » quand le kick revient après un break
+function vglHear(e, now){ const V = VGL, dt = Math.min(0.1, (now - (V.tl || now)) / 1000); V.dt += (Math.min(100, now - (V.tl || now - 16)) - V.dt) * 0.06; V.tl = now;
+  const ds = Object.values(decks), d = ds.find(x => x.playing && x.beatLen && isPublic(x)) || ds.find(x => x.playing && x.beatLen); let ph = 0, n = 0;
+  if (d){ const x = (d.pos() - (d.firstBeat || 0)) / d.beatLen; n = Math.floor(x); ph = x - n; } else { const x = now / 500; n = Math.floor(x); ph = x - n; }
+  V.bm = Math.max(e.bass, (V.bm || 0.5) * (1 - dt * 0.02), 0.35); const lv = d ? clamp((e.bass / V.bm - 0.45) / 0.4, 0, 1) : 0; V.pres += (lv - V.pres) * Math.min(1, dt * (lv > V.pres ? 5 : 1.6));
+  if (V.pres < 0.45) V.calm += dt; else { if (V.calm > 3 && V.pres > 0.6){ V.fl = 1; V.calm = 0; } if (V.pres > 0.6) V.calm = 0; } V.fl *= Math.exp(-dt * 2.6);
+  const tg = d ? 0.18 + 0.82 * V.pres : 0.12; V.en += (tg - V.en) * Math.min(1, dt * 3); const K = d ? Math.exp(-ph * 4.2) : 0; V.z += dt * (0.12 + 0.75 * V.en + 1.15 * K * V.en); if (V.z > 900) V.z -= 900;
+  V.rt += dt * 26; while (V.rt >= 1){ V.rt -= 1; V.row = (V.row + 1) % 64; const o = V.row * 64; for (let i = 0; i < 64; i++){ const x = i / 63 * (e.N - 1), a = Math.floor(x), f = x - a; V.H[o + i] = 255 * Math.min(1, VIS.sm[a] * (1 - f) + VIS.sm[Math.min(e.N - 1, a + 1)] * f); } }
+  { const o = V.row * 64; for (let i = 0; i < 64; i++){ const x = i / 63 * (e.N - 1), a = Math.floor(x), f = x - a; V.H[o + i] = 255 * Math.min(1, VIS.sm[a] * (1 - f) + VIS.sm[Math.min(e.N - 1, a + 1)] * f); } }
+  V.d = d; V.nb = n; return {P: ph, N: ((n % 64) + 64) % 64, K}; }
+function vglDraw(k, e, now){ if (!vglInit()) return false; const V = VGL, gl = V.gl; let pr = V.P[k]; if (pr === undefined) pr = V.P[k] = vglProg(VS_HEAD + VSH[k] + VS_TAIL); if (!pr) return false;
+  // la finesse s'adapte toute seule : le visuel reste fluide sur tous les téléphones
+  if (!V.hold || now > V.hold){ if (V.dt > 21 && V.sc > 0.16){ V.sc = Math.max(0.16, V.sc * 0.8); V.hold = now + 900; V.top = V.sc; } else if (V.dt < 17.4 && V.sc < (V.top ? Math.min(1, V.top * 1.0) : 1)){ V.sc = Math.min(1, V.sc * 1.12); V.hold = now + 2500; } }
+  vglSize(e.W, e.H); const h = vglHear(e, now), lin = a => a.map(v => Math.pow(v / 255, 2.2)), U = pr.U, cA = lin(e.cA), cB = lin(e.cB);
+  gl.bindVertexArray(V.vao); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, V.lT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, V.sT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 64, gl.RED, gl.UNSIGNED_BYTE, V.H);
+  const f = V.fb, to = (b, w, hh) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.viewport(0, 0, w, hh); }; to(f[0].f, f[0].w, f[0].h); gl.useProgram(pr.p);
+  const u1 = (n, v) => U[n] && gl.uniform1f(U[n], v); U.R && gl.uniform2f(U.R, V.w, V.h); u1('T', ((now - V.t0) / 1000) % 3600); u1('Z', V.z); u1('P', h.P); u1('N', h.N); u1('K', h.K); u1('E', V.en); u1('BA', e.bass); u1('MI', e.mid); u1('HI', e.hi); u1('F', V.fl); u1('RW', V.row + 1); U.A && gl.uniform3fv(U.A, cA); U.B && gl.uniform3fv(U.B, cB); U.S && gl.uniform1i(U.S, 0); U.L && gl.uniform1i(U.L, 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(V.bl.p); const B = V.bl.U, blur = (src, dst, dx, dy, g) => { to(dst.f, dst.w, dst.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(B.S, 0); gl.uniform2f(B.R, dst.w, dst.h); gl.uniform2f(B.D, dx, dy); gl.uniform1f(B.G, g); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  blur(f[0], f[1], 1 / f[1].w, 0, 1); blur(f[1], f[2], 0, 1 / f[1].h, 0); blur(f[2], f[3], 1.2 / f[3].w, 0, 0); blur(f[3], f[4], 0, 1.2 / f[3].h, 0);
+  to(null, V.w, V.h); gl.useProgram(V.co.p); const O = V.co.U; [[f[0], 'S'], [f[2], 'S1'], [f[4], 'S2']].forEach(([x, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(O[n], i); }); gl.uniform2f(O.R, V.w, V.h); gl.uniform1f(O.K, h.K * V.en); gl.uniform1f(O.T, now / 1000 % 60); gl.uniform1f(O.F, V.fl); gl.uniform1f(O.BL, k === 'orbe' ? 0.6 : 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+  const g = e.g; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(V.c, 0, 0, e.W, e.H); return true; }
 const visFreq = new Uint8Array(1024), visWave = new Uint8Array(1024);
 // ===== Les visuels (tous aux couleurs du thème : C.a / C.b) =====
 const VIS_MODES = [
   {n: 'ORBE'},
-  {n: 'SPECTRE', f: e => {   // égaliseur géant en miroir : graves au centre, aigus sur les côtés, reflet au sol
+  {n: 'SKYLINE', k: 'sky', f: e => {   // égaliseur géant en miroir : graves au centre, aigus sur les côtés, reflet au sol
     const {g, W, H, cx, cy, dpr, N, mixc, bass, kick} = e;
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, W, H);
     const hy = H * 0.64, bg = g.createRadialGradient(cx, hy, 0, cx, hy, W * 0.55); bg.addColorStop(0, mixc(0.5, 0.08 + bass * 0.22 + kick)); bg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -5827,7 +6005,7 @@ const VIS_MODES = [
     hl.addColorStop(0, 'rgba(0,0,0,0)'); hl.addColorStop(0.5, '#ffffff'); hl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hl; g.fillRect(0, hy, W, 2 * dpr);
     g.globalAlpha = 0.55; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath();   // onde du son par-dessus
     for (let i = 0; i <= 200; i++){ const w = (visWave[i * 5] - 128) / 128, x = W * 0.05 + W * 0.9 * i / 200, y = H * 0.22 + w * H * 0.12 * (0.6 + bass); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } },
-  {n: 'TUNNEL', f: e => {   // tunnel d'hexagones néon qui fonce vers toi : vitesse = basses, rotation = médiums, flash = kick
+  {n: 'TUNNEL', k: 'tun', f: e => {   // tunnel d'hexagones néon qui fonce vers toi : vitesse = basses, rotation = médiums, flash = kick
     const {g, W, H, cx, cy, dpr, bass, mid, kick, ca, cb, mixc, N} = e;
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 0, W, H);
     const T = VIS.tun || (VIS.tun = []); VIS.tunT = (VIS.tunT || 0) + 1;
@@ -5843,7 +6021,7 @@ const VIS_MODES = [
           g.globalAlpha = a * v; g.fillStyle = '#fff'; g.beginPath(); g.arc(px + Math.cos(an) * r, py + Math.sin(an) * r, (2 + v * 5) * dpr / Math.max(0.3, q.z) * 0.4, 0, Math.PI * 2); g.fill(); } } }
     const gl = g.createRadialGradient(hx, hy, 0, hx, hy, base * 3); gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.3, mixc(0.5, 0.8)); gl.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalAlpha = 0.35 + bass * 0.65; g.fillStyle = gl; g.beginPath(); g.arc(hx, hy, base * 3, 0, Math.PI * 2); g.fill(); } },
-  {n: 'HYPERESPACE', f: e => {   // saut en hyperespace : étoiles en traînées, vitesse sur les basses, coup d'accélérateur sur le kick
+  {n: 'HYPERESPACE', k: 'hyp', f: e => {   // saut en hyperespace : étoiles en traînées, vitesse sur les basses, coup d'accélérateur sur le kick
     const {g, W, H, cx, cy, dpr, bass, hi, kick, ca, cb, mixc} = e;
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = `rgba(0,0,0,${0.28 - kick * 0.5 > 0.08 ? 0.28 - kick * 0.5 : 0.08})`; g.fillRect(0, 0, W, H);
     const S = VIS.stars || (VIS.stars = []), n = LITE ? 160 : 420, F = Math.max(W, H) * 0.5;
@@ -5855,7 +6033,8 @@ const VIS_MODES = [
       g.strokeStyle = q.c; g.globalAlpha = clamp(1.1 - q.z, 0, 1); g.lineWidth = (1 + (1 - q.z) * 2.5) * dpr; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
     const gl = g.createRadialGradient(cx, cy, 0, cx, cy, F * 0.5); gl.addColorStop(0, mixc(0.5, 0.35 + bass * 0.4)); gl.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalAlpha = 0.5 + hi; g.fillStyle = gl; g.fillRect(0, 0, W, H); } },
-  {n: 'SYNTHWAVE', f: e => {   // soleil rétro à bandes, montagnes = spectre, sol en grille qui défile au tempo
+  {n: 'CRISTAL', k: 'fra'}, {n: 'MÉTAL LIQUIDE', k: 'liq'}, {n: 'RAVE', k: 'rav'},
+  {n: 'SYNTHWAVE', k: 'syn', f: e => {   // soleil rétro à bandes, montagnes = spectre, sol en grille qui défile au tempo
     const {g, W, H, cx, dpr, bass, mid, kick, ca, cb, mixc, N} = e;
     const hz = H * 0.58; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#000'); sky.addColorStop(1, mixc(0.15, 0.32 + bass * 0.2)); g.fillStyle = sky; g.fillRect(0, 0, W, hz);
@@ -5884,14 +6063,19 @@ const VIS_MODES = [
 try { VIS.mode = clamp(parseInt(localStorage.getItem('wm-vis') || '0', 10) || 0, 0, VIS_MODES.length - 1); } catch(e){ VIS.mode = 0; }
 const visLabel = () => ($('vismode').textContent = `VISUEL ${VIS.mode + 1}/${VIS_MODES.length} · ${VIS_MODES[VIS.mode].n} ⟳`);
 function visNext(dir = 1){ VIS.mode = (VIS.mode + dir + VIS_MODES.length) % VIS_MODES.length; try { localStorage.setItem('wm-vis', VIS.mode); } catch(e){}
-  VIS.parts = []; VIS.rings = []; VIS.tun = null; VIS.stars = null; const cv = $('viscv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); visLabel(); }
+  VIS.parts = []; VIS.rings = []; VIS.tun = null; VIS.stars = null; VIS.tr = performance.now(); visLabel(); visShow(); }
+// les boutons apparaissent quand on touche l'écran, puis s'effacent : en soirée on ne voit que le visuel
+function visShow(){ const v = $('vis'); v.classList.add('ui'); clearTimeout(VIS.uiT); VIS.uiT = setTimeout(() => v.classList.remove('ui'), 3500); }
+function visAuto(on){ VIS.auto = on; VIS.ab = null; $('visauto').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('wm-visauto', on ? '1' : ''); } catch(e){} }
+$('visauto').addEventListener('click', ev => { ev.stopPropagation(); visAuto(!VIS.auto); visShow(); }); try { visAuto(!!localStorage.getItem('wm-visauto')); } catch(e){}
 $('vismode').addEventListener('click', ev => { ev.stopPropagation(); visNext(1); });
 { let x0 = null; $('vis').addEventListener('pointerdown', ev => { x0 = ev.clientX; });
   $('vis').addEventListener('pointerup', ev => { if (x0 != null && Math.abs(ev.clientX - x0) > 60){ VIS.swiped = true; visNext(ev.clientX < x0 ? 1 : -1); } x0 = null; }); }
 visLabel();
 
-function visFrame(){
+function visFrame(ts){
   if (!VIS.on) return;
+  if (VGL.ok && ts && ts - (VIS.ts || 0) < 9.5){ VIS.raf = requestAnimationFrame(visFrame); return; } VIS.ts = ts;   // écran 120 Hz : 60 images/s suffisent, le téléphone chauffe moins
   const ext = VIS.ext && !VIS.ext.closed && $('vis').hidden ? VIS.ext : null, cv = ext ? VIS.extCv : $('viscv'), dpr = LITE ? 1 : Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
   if (W < 40 || H < 40){ VIS.raf = requestAnimationFrame(visFrame); return; }
   if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
@@ -5922,21 +6106,23 @@ function visFrame(){
     VIS.sm[i] = x > VIS.sm[i] ? x : VIS.sm[i] * (i < N * 0.2 ? 0.8 : 0.87);
     VIS.pk[i] = Math.max(VIS.sm[i], VIS.pk[i] - 0.011);
   }
-  const E = {g, W, H, cx, cy, dpr, R0, bass, mid, hi, kick, ca, cb, mixc, N};
-  if (VIS.mode && VIS_MODES[VIS.mode]){ $('vislogo').hidden = true; VIS_MODES[VIS.mode].f(E); }
+  const E = {cA, cB, g, W, H, cx, cy, dpr, R0, bass, mid, hi, kick, ca, cb, mixc, N};
+  const nowV = performance.now(), M = VIS_MODES[VIS.mode]; let glOk = false; try { glOk = vglDraw(M.k || 'orbe', E, nowV); } catch(e){ VGL.ok = false; }
+  if (VIS.auto && VGL.d){ const n = Math.floor(VGL.nb / 64); if (VIS.ab != null && n !== VIS.ab && VIS.abd === VGL.d) setTimeout(visNext, 0); VIS.ab = n; VIS.abd = VGL.d; }   // AUTO : un nouveau visuel tous les 64 temps
+  if (VIS.mode && M){ $('vislogo').hidden = true; if (!glOk){ if (M.f) M.f(E); else setTimeout(visNext, 0); } }
   else {
   // sillage : l'image précédente s'efface doucement
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = `rgba(0,0,0,${0.18 + 0.1 * (1 - bass)})`; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; if (!glOk){ g.fillStyle = `rgba(0,0,0,${0.18 + 0.1 * (1 - bass)})`; g.fillRect(0, 0, W, H); }
   g.globalCompositeOperation = 'lighter';
   // à chaque kick, un anneau part vers l'extérieur (effet tunnel)
-  if (kick > 0.06) VIS.rings.push({r: R0 * 0.9, a: Math.min(1, kick * 4), c: Math.random() < 0.5 ? ca : cb});
+  if (kick > 0.06 && !glOk) VIS.rings.push({r: R0 * 0.9, a: Math.min(1, kick * 4), c: Math.random() < 0.5 ? ca : cb});
   VIS.rings = VIS.rings.filter(k => k.a > 0.02);
   for (const k of VIS.rings){ k.r *= 1.035 + bass * 0.03; k.a *= 0.94; g.strokeStyle = k.c; g.globalAlpha = k.a; g.lineWidth = 3 * dpr + k.a * 8 * dpr; g.beginPath(); g.arc(cx, cy, k.r, 0, Math.PI * 2); g.stroke(); }
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   const bw = Math.max(1.6, (Math.PI * Rs / N) * 0.6);
   // l'anneau du spectre s'efface plus vite que le reste (barres nettes, pas de traînée)
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,0.62)';
-  g.beginPath(); g.arc(cx, cy, Rs + maxL + 16 * dpr, 0, Math.PI * 2); g.arc(cx, cy, Rs - 3 * dpr, 0, Math.PI * 2, true); g.fill();
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; if (glOk){ const q = g.createRadialGradient(cx, cy, 0, cx, cy, Rs + maxL * 1.9); q.addColorStop(0, 'rgba(0,0,0,.85)'); q.addColorStop(0.62, 'rgba(0,0,0,.62)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; } else g.fillStyle = 'rgba(0,0,0,0.62)';
+  g.beginPath(); g.arc(cx, cy, glOk ? Rs + maxL * 1.9 : Rs + maxL + 16 * dpr, 0, Math.PI * 2); if (!glOk) g.arc(cx, cy, Rs - 3 * dpr, 0, Math.PI * 2, true); g.fill();
   // ligne de base fine
   g.globalAlpha = 0.18; g.lineWidth = 1.2 * dpr; g.strokeStyle = mixc(0.5, 1); g.beginPath(); g.arc(cx, cy, Rs - 2 * dpr, 0, Math.PI * 2); g.stroke();
   for (const pass of LITE ? [1] : [0, 1]){
@@ -5977,9 +6163,10 @@ function visFrame(){
     VIS.parts.push({x: cx + Math.cos(a) * Rb, y: cy + Math.sin(a) * Rb, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 1, c: Math.random() < 0.5 ? ca : cb});
   }
   VIS.parts = VIS.parts.filter(q => q.l > 0 && q.x > -20 && q.x < W + 20 && q.y > -20 && q.y < H + 20);
-  for (const q of VIS.parts){ q.x += q.vx; q.y += q.vy; q.vx *= 1.01; q.vy *= 1.01; q.l -= 0.012; g.globalAlpha = q.l; g.fillStyle = q.c; g.fillRect(q.x, q.y, 2.5 * dpr, 2.5 * dpr); }
+  for (const q of VIS.parts){ q.x += q.vx; q.y += q.vy; q.vx *= 1.01; q.vy *= 1.01; q.l -= 0.012; g.globalAlpha = q.l; if (glOk){ g.strokeStyle = q.c; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(q.x - q.vx * 2.6, q.y - q.vy * 2.6); g.lineTo(q.x, q.y); g.stroke(); } else { g.fillStyle = q.c; g.fillRect(q.x, q.y, 2.5 * dpr, 2.5 * dpr); } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
+  if (VIS.tr){ const a = 1 - (performance.now() - VIS.tr) / 450; if (a > 0){ g.globalAlpha = a; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } else VIS.tr = 0; }
   // morceau en cours + état du Smart Mix
   const cur = Object.values(decks).find(d => d.playing && isPublic(d)) || Object.values(decks).find(d => d.playing);
   setText($('vist'), cur && cur.item ? cur.item.name : 'WARTEK MACHINE');
@@ -5992,7 +6179,7 @@ function visFrame(){
 // Tiré au hasard, environ un bloc sur deux, jamais deux fois le même d'affilée, jamais si un effet est déjà mis à la main.
 const SOLO = {key: null, last: ''};
 function soloFx(){
-  if (!auto || (plan && plan.scheduled)) return;
+  if (!auto || (plan && plan.scheduled) || (VT.on && SFX.on)) return;
   const playing = Object.values(decks).filter(d => d.playing); if (playing.length !== 1) return;
   const d = playing[0], t = d.item; if (!t || !d.bpm || d.fxAmt > 0 || d.nudging) return;
   let st; try { st = structureOf(t); } catch(e){ return; } if (!st || st.drop == null) return;
@@ -6118,13 +6305,14 @@ document.addEventListener('click', e => {
 // prochain mix (puis pendant le mix), la turbine accélère pendant le mix. Rien que de l'opacité / rotation : pas de recalcul de page.
 const SMX = {el: null, p: -1, r: 0, g: -1};
 function smartFx(){
-  const b = SMX.el || (SMX.el = {b: $('auto'), gl: document.querySelector('.smx-gl'), ls: document.querySelector('.smx-ls'), on: document.querySelector('.smx-on')});
+  const all = SMX.el || (SMX.el = ['auto', 'vsmart'].map(i => { const b = $(i), k = c => b.querySelector(c); return {b, gl: k('.smx-gl'), ls: k('.smx-ls'), on: k('.smx-on')}; })), each = f => all.forEach(f);
+  if (SMX.v !== VT.on){ SMX.v = VT.on; SMX.g = SMX.p = SMX.r = null; }   // le bouton vertical vient d'apparaître : on le remet à l'heure
   const ds = Object.values(decks), cur = ds.find(d => d.playing && isPublic(d)) || ds.find(d => d.playing), mixing = !!(plan && plan.scheduled && ctx.currentTime >= plan.T0);
   let g = auto ? 0.25 : 0; if (cur && cur.bpm){ const x = (cur.pos() - cur.firstBeat) / cur.beatLen, ph = x - Math.floor(x); g = (auto ? 0.2 : 0.05) + (auto ? 0.8 : 0.3) * Math.exp(-ph * 4); }
-  g = Math.round(g * 50) / 50; if (g !== SMX.g){ SMX.g = g; b.gl.style.opacity = g; b.ls.style.transform = `scale(${(1 + (auto ? 0.045 : 0.015) * g).toFixed(4)})`; }
+  g = Math.round(g * 50) / 50; if (g !== SMX.g){ SMX.g = g; each(b => { b.gl.style.opacity = g; b.ls.style.transform = `scale(${(1 + (auto ? 0.045 : 0.015) * g).toFixed(4)})`; }); }
   let p = 0; if (auto){ p = 1; if (plan && plan.scheduled && plan.tEnd > plan.T0) p = mixing ? (ctx.currentTime - plan.T0) / (plan.tEnd - plan.T0) : 1; else if (plan && plan.o && plan.trigger > 0) p = plan.o.pos() / plan.trigger; }
-  p = Math.round(Math.max(0, Math.min(1, p)) * 48) / 48; if (p !== SMX.p){ SMX.p = p; b.on.style.setProperty('--smp', p); }
-  const r = mixing ? 2.8 : auto ? 1 : cur ? 0.3 : 0.12; if (r !== SMX.r){ SMX.r = r; b.b.querySelectorAll('.smx').forEach(e => e.getAnimations && e.getAnimations().forEach(a => { try { a.updatePlaybackRate(r); } catch(_){} })); }
+  p = Math.round(Math.max(0, Math.min(1, p)) * 48) / 48; if (p !== SMX.p){ SMX.p = p; each(b => b.on.style.setProperty('--smp', p)); }
+  const r = mixing ? 2.8 : auto ? 1 : cur ? 0.3 : 0.12; if (r !== SMX.r){ SMX.r = r; each(b => b.b.querySelectorAll('.smx').forEach(e => e.getAnimations && e.getAnimations().forEach(a => { try { a.updatePlaybackRate(r); } catch(_){} }))); }
 }
 function setAuto(on){
   auto = on;
@@ -7468,15 +7656,15 @@ function vStart(i, d, t){   // lance la boucle du pad i à l'heure t, à la bonn
   src.buffer = s.buffer; src.loop = true; src.loopStart = a; src.loopEnd = Math.min(s.buffer.duration, a + beats * T); src.playbackRate.value = rate; src.connect(g); g.connect(VT.bus);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); src.start(t, a + b * T);
   const r = {s: src, g, v, t0: t, rate, off: b * T, T, loop: true, len: beats * T}; src.onended = () => { if (VT.run[i] === r) VT.run[i] = null; }; return r; }
-function vPlay(i){ const s = VT.pads[i]; if (!s || !s.buffer) return; const d = vRef(), old = VT.run[i], now = ctx.currentTime;
-  if (s.loop && s.bpm){ const t = vWhen(d, Math.max(1, VT.q));
+function vPlay(i, tF, vk = 1){ const s = VT.pads[i]; if (!s || !s.buffer) return; const d = vRef(), old = VT.run[i], now = ctx.currentTime;
+  if (s.loop && s.bpm){ const t = tF ?? vWhen(d, Math.max(1, VT.q));
     if (old && !old.dead){ if (old.t0 > now){ try { old.s.stop(); } catch(e){} VT.run[i] = null; } else { vFade(old, t, 0.008); old.dead = t; } return; }
-    VT.run[i] = vStart(i, d, t); return; }
-  const t = vWhen(d, VT.q); if (old && old.t0 > now + 0.02) return;   // déjà programmé sur ce temps
-  const r = s.bpm && d ? clamp(vBpm(d) / s.bpm, 0.5, 2) : 1, src = ctx.createBufferSource(), v = padGain(s, null), g = gain(v), a = s.start || 0, pre = Math.max(0, ((s.k ?? a) - a) / r);
+    return VT.run[i] = vStart(i, d, t); }
+  const t = tF ?? vWhen(d, VT.q); if (tF == null && old && old.t0 > now + 0.02) return;   // déjà programmé sur ce temps
+  const r = s.bpm && d ? clamp(vBpm(d) / s.bpm, 0.5, 2) : 1, src = ctx.createBufferSource(), v = padGain(s, null) * vk, g = gain(v), a = s.start || 0, pre = Math.max(0, ((s.k ?? a) - a) / r);
   src.buffer = s.buffer; src.playbackRate.value = r; src.connect(g); g.connect(VT.bus); let tp = t - pre, off = a; if (tp < now + 0.004){ off += (now + 0.004 - tp) * r; tp = now + 0.004; }
   src.start(tp, off); if (s.end != null){ const te = tp + (s.end - off) / r; g.gain.setValueAtTime(v, te - 0.008); g.gain.linearRampToValueAtTime(0, te); src.stop(te + 0.01); }
-  if (old) vFade(old, t); const run = {s: src, g, v, t0: t, rate: r}; src.onended = () => { if (VT.run[i] === run) VT.run[i] = null; }; VT.run[i] = run; }
+  if (old) vFade(old, t); const run = {s: src, g, v, t0: t, rate: r}; src.onended = () => { if (VT.run[i] === run) VT.run[i] = null; }; return VT.run[i] = run; }
 function vStopAll(soft){ const d = vRef(), t = soft ? vWhen(d, 1) : ctx.currentTime + 0.01; for (const i in VT.run){ const r = VT.run[i]; if (!r) continue; if (r.t0 > ctx.currentTime){ try { r.s.stop(); } catch(e){} VT.run[i] = null; } else { vFade(r, t, 0.02); r.dead = t; } } }
 // Les boucles suivent le tempo du son et restent sur ses temps (recalées sans trou si elles glissent de plus de 12 ms)
 function vSync(){ const d = vRef(), now = ctx.currentTime; if (!d) return;
@@ -7515,14 +7703,14 @@ function vDown(i, el){ if (ctx.state !== 'running') ctx.resume(); const m = VT.m
   if (m !== 'perf' && !d.playing){ toast(`Lance d'abord la platine ${d.id}.`, 1500); return; }
   vWith(d, m, () => padDown(d, k)); return 1; }
 function vUp(i, m){ if (m === 'samp' || m === 'hot') return; const d = vDeck(i), sl = d.slip; if (m === 'perf') d.slip = true; vWith(d, m, () => padUp(d, i % 8)); d.slip = sl; }   // après REVERSE le son reprend là où il en serait
-{ const g = $('vgrid'); g.addEventListener('pointerdown', e => { const b = e.target.closest('[data-v]'); if (!b) return; e.preventDefault(); const i = +b.dataset.v; b.classList.add('hit'); VT.ptr.set(e.pointerId, {i, m: VT.mode, b}); vDown(i, b); });
+{ const g = $('vgrid'); g.addEventListener('pointerdown', e => { const b = e.target.closest('[data-v]'); if (!b) return; e.preventDefault(); if (SFX.hold) sfUp(); const i = +b.dataset.v; b.classList.add('hit'); VT.ptr.set(e.pointerId, {i, m: VT.mode, b}); vDown(i, b); });
   const up = e => { const p = VT.ptr.get(e.pointerId); if (!p) return; VT.ptr.delete(e.pointerId); p.b.classList.remove('hit'); vUp(p.i, p.m); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up); g.addEventListener('contextmenu', e => e.preventDefault()); }
 const vRelease = () => { for (const [, p] of VT.ptr) vUp(p.i, p.m); VT.ptr.clear(); };
-document.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => { vRelease(); VT.mode = b.dataset.vm; VT.edit = false; vSheet(-1); try { localStorage.setItem('wm-vm', VT.mode); } catch(e){} vPads(); }));
+document.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => { vRelease(); SFX.man = performance.now() + 12000; VT.mode = b.dataset.vm; VT.edit = false; vSheet(-1); try { localStorage.setItem('wm-vm', VT.mode); } catch(e){} vPads(); }));
 document.querySelectorAll('[data-vq]').forEach(b => b.addEventListener('click', () => { VT.q = +b.dataset.vq; try { localStorage.setItem('wm-vq', VT.q); } catch(e){} vPads(); }));
 $('vedit').addEventListener('click', () => { VT.edit = !VT.edit; vPads(); if (VT.edit) toast(VT.mode === 'hot' ? 'Touche un hot cue pour l\'effacer.' : 'Touche un pad pour le changer.', 1800); if (VT.edit && VT.mode !== 'hot' && VT.mode !== 'samp'){ VT.mode = 'samp'; vPads(); } });
-$('vstop').addEventListener('click', () => vStopAll(false));
+$('vstop').addEventListener('click', () => { sfSet(false); vStopAll(false); });
 $('vvol').value = Math.round(VT.vol * 100); $('vvol').addEventListener('input', e => { VT.vol = +e.target.value / 100; VT.bus.gain.setTargetAtTime(VT.vol, ctx.currentTime, 0.02); try { localStorage.setItem('wm-vvol', VT.vol); } catch(_){} });
 $('vset').addEventListener('click', () => { $('settings').hidden = false; });
 $('vrot').addEventListener('click', () => setOrient('land'));
@@ -7542,7 +7730,7 @@ $('vsheet').addEventListener('click', e => { const b = e.target.closest('[data-v
   else if (a === 'del'){ if (VT.run[i]) vFade(VT.run[i], ctx.currentTime + 0.01); VT.run[i] = null; VT.pads[i] = null; vSave(i); vSheet(-1); toast(`Pad ${i + 1} vidé.`, 1300); }
   else if (a === 'v-' || a === 'v+'){ s.vol = clamp((s.vol || 0) + (a === 'v+' ? 2 : -2), -24, 9); vSave(i); vSheet(i); }
   else if (a === 'one' || a === 'loop'){ if (VT.run[i]) vFade(VT.run[i], ctx.currentTime + 0.01); VT.run[i] = null; s.loop = a === 'loop'; vSave(i); vSheet(i); } });
-function vTick(){ if (!VT.on) return; const n = ++VT.tk, now = ctx.currentTime; if (n % 3 === 0) vSync();
+function vTick(){ if (!VT.on) return; const n = ++VT.tk, now = ctx.currentTime; if (n % 3 === 0) vSync(); sfTick();
   if (VT.els && VT.mode === 'samp') for (let i = 0; i < 16; i++){ const r = VT.run[i], e = VT.els[i], st = !r ? 0 : r.t0 > now ? 1 : r.dead ? 3 : 2; if (e._st !== st){ e._st = st; e.classList.toggle('armed', st === 1 || st === 3); e.classList.toggle('run', st >= 2); if (st === 2){ e.classList.add('hit'); setTimeout(() => { if (![...VT.ptr.values()].some(p => p.b === e)) e.classList.remove('hit'); }, 130); } }
     if (st >= 2 && r.loop) e.lastChild.style.transform = `scaleX(${(mod(r.off + (now - r.t0) * r.rate, r.len) / r.len).toFixed(3)})`; else if (e._bar) e.lastChild.style.transform = 'scaleX(0)'; e._bar = st >= 2 && r && r.loop; }
   if (n % 6 !== 1) return;
@@ -7565,7 +7753,70 @@ document.querySelectorAll('[data-orient]').forEach(b => b.addEventListener('clic
 // Entrée / sortie du mode vertical : les fenêtres (réglages, éditeur, bibliothèque) passent en grand
 function vMode(on){ if (on === VT.on) return; VT.on = on; document.body.classList.toggle('vert', on); $('vert').hidden = !on; const host = $('vhost');
   if (on){ VT.moved = [...stage.querySelectorAll(':scope > .drawer, :scope > .toast')].map(n => { const c = document.createComment('v'); n.replaceWith(c); host.appendChild(n); return [n, c]; }); VT.au = null; for (const k in VT.dk) Object.assign(VT.dk[k], {n: null, i: null, w: null, p: null, pub: null}); vPads(); vLoad(); }
-  else { (VT.moved || []).forEach(([n, c]) => c.replaceWith(n)); VT.moved = null; vRelease(); vSheet(-1); vStopAll(true); } }
+  else { (VT.moved || []).forEach(([n, c]) => c.replaceWith(n)); VT.moved = null; sfSet(false); vRelease(); vSheet(-1); vStopAll(true); } }
+// ===== v224 — SMART FX : l'appli joue les pads toute seule, sur les temps et les phrases du son =====
+// Elle regarde un bloc de 8 temps à l'avance : montée avant le drop, impact dessus, relances en fin de phrase, un accent de temps en temps.
+// Les effets sur la platine (roll, slicer, reverse, kick kill) ne partent jamais pendant ni juste avant un mix : le Smart Mix garde la main.
+const SFX = {on: false, q: [], d: null, x: 0, nb: null, last: '', hold: null, tabs: null, man: 0, txt: '', runs: new Set(), log: []};
+const sfRole = r => { const i = VDEF.findIndex(x => x[0] === r), s = VT.pads[i]; return s && s.builtin && s.buffer ? i : -1; };
+const sfMine = () => VT.pads.map((s, i) => s && s.buffer && !s.builtin && !s.loop && s.buffer.duration < 6 ? i : -1).filter(i => i >= 0);
+const sfLoops = () => VT.pads.map((s, i) => s && s.buffer && s.loop && s.bpm ? i : -1).filter(i => i >= 0);
+const sfName = i => { const s = VT.pads[i]; return s ? (s.label || s.name).toUpperCase().slice(0, 16) : ''; };
+function sfSet(on){ if (on === SFX.on) return; SFX.on = on; const b = $('vsfx'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  if (on){ Object.assign(SFX, {q: [], d: null, nb: null, last: '', man: 0}); if (VT.edit || VT.sheet >= 0){ VT.edit = false; vSheet(-1); } if (VT.mode !== 'samp'){ VT.mode = 'samp'; } vPads(); }
+  else { sfClear(); const t = ctx.currentTime + 0.01; for (const r of SFX.runs) if (!r.dead) vFade(r, Math.max(t, r.t0 > t ? t : t), 0.08); SFX.runs.clear(); sfTab('samp'); sfText(''); } }
+function sfClear(){ SFX.q = []; sfUp(); }
+function sfText(t){ if (SFX.txt === t) return; SFX.txt = t; $('vsfxt').textContent = t; }
+function sfTab(m){ if (VT.mode === m || VT.ptr.size || performance.now() < SFX.man) return; VT.mode = m; vPads(); }
+const sfLit = (i, ms) => { const e = VT.els && VT.els[i]; if (!e) return; e.classList.add('hit'); clearTimeout(e._sf); if (ms) e._sf = setTimeout(() => e.classList.remove('hit'), ms); };
+// platine : tenir / lâcher un pad comme avec le doigt
+function sfDown(d, m, k){ if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || d.loop || d.slRef || d.perfBusy || d.nudging || d.kkMode || !sfFree(d)) return; SFX.hold = {d, m, k}; sfTab(m); const s = d.slip; d.slip = true; 
+  if (m === 'roll' && d.src){ const L = ROLL_B[k] * d.beatLen, a = d.gridSnap(d.posAt(ctx.currentTime)); d.slipRef = null; d.slipArm(); d.loop = {a, b: a + L}; d.lastLoop = {a, b: a + L}; const q = d.src._k || 1; d.src.loop = true; d.src.loopStart = a / q; d.src.loopEnd = (a + L) / q; d._rollPad = k; }   // boucle posée juste avant le temps : elle démarre pile dessus
+  else vWith(d, m, () => padDown(d, k)); d.slip = s; if (VT.mode === m) sfLit((d.id === 'A' ? 0 : 8) + k); }
+function sfUp(){ const h = SFX.hold; if (!h) return; SFX.hold = null; const {d, m, k} = h, s = d.slip; d.slip = true; try { if (m === 'perf' && PERF[k][0] === 'kkill'){ if (d.kkMode === 'kill') d.kickMode(null); } else vWith(d, m, () => padUp(d, k)); } finally { d.slip = s; } const e = VT.els && VT.els[(d.id === 'A' ? 0 : 8) + k]; if (e) e.classList.remove('hit'); }
+// la platine est libre si aucun mix n'est lancé ni prévu dans les 24 prochains temps
+const sfFree = d => !(plan && plan.scheduled) && !(plan && plan.o === d && plan.oldStart - d.pos() < 24 * d.beatLen) && Object.values(decks).filter(x => x.playing).length === 1;
+const sfRnd = a => a[Math.floor(Math.random() * a.length)], sfP = p => Math.random() < p;
+function sfHot(d){ const t = d.item; if (!t) return () => true; if (t._sfE !== t.bpm + '|' + t.firstBeat){ let e = []; try { e = Array.from(barEnergy(t)); } catch(_){} const z = [...e].sort((a, b) => a - b), m = z.length ? z[Math.floor(z.length * 0.85)] : 1; t._sfB = e.map(v => v > 0.5 * m); t._sfE = t.bpm + '|' + t.firstBeat; }
+  return b => { const h = t._sfB, i = Math.floor(b / 4 + 0.01); return i >= 0 && i < h.length ? h[i] : false; }; }
+function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { if (i >= 0) Q.push({b: b + o, i, v}); }, role = (o, r, v) => pad(o, sfRole(r), v), dn = (o, m, k, len) => { Q.push({b: b + o, m, k}); Q.push({b: b + o + len, up: 1}); };
+  const q = mod(b - D, 32), h0 = H(b) || H(b + 4), h1 = H(b + 8) && H(b + 12), free = sfFree(d), mine = sfMine(), acc = () => { const p = ['screech', 'hoover', 'sirene'].map(sfRole).filter(i => i >= 0).concat(mine, mine).filter(i => i !== SFX.la); return SFX.la = p.length ? sfRnd(p) : -1; };
+  const claps = (l, v = 0.55) => l.forEach((o, n) => role(o, 'clap', v + 0.35 * n / l.length));
+  // pendant un mix : seulement la montée et l'impact sur l'échange des basses
+  if (plan && plan.scheduled){ if (plan.o === d){ const pb = Math.round((plan.P - (d.firstBeat || 0)) / d.beatLen); if (pb > b && pb <= b + 8){ if (pb - b >= 8) role(0, 'riser', 0.7); role(pb - b, 'impact', 0.8); } } return Q; }
+  if (!h0 && h1){   // le drop arrive
+    role(0, 'riser', 0.85); const k = sfRnd(['clap', 'kick', 'roll'].filter(x => x !== SFX.last)); SFX.last = k;
+    if (k === 'clap') claps([0, 2, 4, 5, 6, 6.5, 7, 7.25, 7.5]); else if (k === 'kick'){ [4, 5, 6, 6.5, 7].forEach(o => role(o, 'kick', 0.75)); role(7.5, 'kickroll', 0.7); } else { claps([4, 5, 6]); role(7, 'kickroll', 0.75); role(7.5, 'kickroll', 0.8); }
+    role(8, 'impact', 1); if (sfP(0.45)) role(8, 'sirene', 0.55); return Q; }
+  if (!h0){   // passage calme : on laisse respirer
+    if (q === 0 && sfP(0.6)) role(0, 'impact', 0.6); else if (sfP(0.4)) pad(sfRnd([0, 4]), acc(), 0.55); const L = sfLoops(); if (L.length && q === 16 && sfP(0.6)){ const i = sfRnd(L); if (!VT.run[i]){ Q.push({b, i, v: 1, lp: 1}); Q.push({b: b + 8, i, off: 1}); } } return Q; }
+  if (q === 24){   // fin de phrase : la relance
+    const opt = ['claps', 'cri'].concat(free ? ['roll', 'kill', 'slice', 'rev', 'roll'] : []).filter(x => x !== SFX.last), k = SFX.last = sfRnd(opt);
+    if (k === 'roll'){ dn(4, 'roll', 5, 2); dn(6, 'roll', 4, 1); dn(7, 'roll', 3, 1); } else if (k === 'kill'){ dn(4, 'perf', PERF.findIndex(x => x[0] === 'kkill'), 4); claps([4, 5, 6, 6.5, 7, 7.25, 7.5, 7.75]); }
+    else if (k === 'slice'){ const p = sfRnd([[4, 4, 6, 7], [0, 2, 0, 7], [4, 5, 4, 5]]); p.forEach((s, n) => dn(4 + n, 'slicer', s, 1)); } else if (k === 'rev'){ dn(6, 'perf', PERF.findIndex(x => x[0] === 'rev'), 2); role(4, 'screech', 0.6); }
+    else if (k === 'claps') claps([4, 5, 6, 6.5, 7, 7.25, 7.5, 7.75]); else { const a = acc(); [4, 6, 7].forEach(o => pad(o, a, 0.65)); }
+    if (h1 && sfP(0.75)) role(8, 'impact', 0.85); return Q; }
+  if (q === 8 && sfP(0.6)){ const a = acc(); pad(6, a, 0.6); if (sfP(0.5)) pad(7, a, 0.6); }
+  else if (q === 16 && sfP(0.55)){ if (free && sfP(0.45)) dn(7, 'roll', 3, 1); else pad(0, acc(), 0.6); }
+  else if (q === 0 && sfP(0.35)) claps([1, 3, 5, 7], 0.45);
+  return Q; }
+function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.currentTime;
+  if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); S.d = null; S.nb = null; } sfText('lance un son'); sfBar(0); return; }
+  const bl = d.beatLen, fb = d.firstBeat || 0, sr = d.slipRef || d.slRef, p = sr && sr.p != null ? sr.p + (now - sr.t) * d.rate : d.revS ? d.revS.p0 + (now - d.revS.t) * d.rate : d.pos(), x = (p - fb) / bl;   // place « normale » du son, même pendant un roll
+  if (S.d !== d || Math.abs(x - S.x) > 1.5){ const od = S.d, dt = now - (S.tx || now), keep = od && od !== d ? S.q.filter(e => e.i != null).map(e => ({...e, b: Math.round((x + (e.b - S.x - dt * (S.vx || 0)) * d.rate / bl / (S.vx || d.rate / bl)) * 4) / 4})).filter(e => e.b > x && e.b < x + 8) : [];   // en plein mix, le son de référence change : l'impact prévu tombe quand même au bon moment
+    sfClear(); S.q = keep; S.d = d; S.nb = null; } S.x = x; S.tx = now; S.vx = d.rate / bl;
+  let D = 0; try { const st = structureOf(d.item); if (st && st.drop != null) D = Math.round((st.drop - fb) / bl); } catch(e){}
+  if (S.nb == null) S.nb = D + Math.ceil((x - D + 0.5) / 8) * 8;
+  if (x > S.nb - 1.2){ const b = S.nb; S.nb += 8; if (b * bl + fb < d.duration - 4 * bl) S.q = S.q.concat(sfPlan(d, b, D)).sort((a, c) => a.b - c.b || (c.up || 0) - (a.up || 0)); }
+  for (let n = 0; n < S.q.length; n++){ const e = S.q[n], w = (e.b - x) * bl / d.rate;
+    if (e.i != null){ if (w > 0.09) continue; S.q.splice(n--, 1); if (w < -0.06) continue; if (e.off){ const r = VT.run[e.i]; if (r && r.sf && !r.dead){ const t = Math.max(now + 0.01, now + w); vFade(r, t, 0.01); r.dead = t; } continue; }
+      if (performance.now() >= S.man) sfTab('samp'); const r = vPlay(e.i, now + Math.max(0.005, w), e.v); if (r){ r.sf = 1; S.runs.add(r); if (S.runs.size > 24) S.runs.delete(S.runs.values().next().value); S.log.push([e.b, e.i, r.t0]); if (S.log.length > 400) S.log.shift(); if (VT.mode === 'samp') setTimeout(() => sfLit(e.i, 110), Math.max(0, w * 1000)); S.say = sfName(e.i); S.sayT = now + 0.9; } }
+    else if (e.up){ if (w > 0.045) continue; S.q.splice(n--, 1); sfUp(); }
+    else { if (w > (e.m === 'perf' ? 0.012 : 0.065)) continue; S.q.splice(n--, 1); if (w < (e.m === 'perf' ? -0.12 : e.m === 'slicer' ? 0.022 : -0.01)) continue; sfDown(d, e.m, e.k); if (S.hold){ S.log.push([e.b, e.m + e.k, e.m === 'slicer' ? d.t0 : e.m === 'roll' ? now + (fb + e.b * bl - p) / d.rate + (d.loop ? (d.loop.a - fb - e.b * bl) : 9) : now]); S.say = e.m === 'roll' ? 'ROLL ' + fmtB(ROLL_B[e.k]) : e.m === 'slicer' ? 'SLICER ' + (e.k + 1) : PERF[e.k][1]; S.sayT = now + 0.9; } } }
+  if (S.sayT > now) sfText(S.say); else { const H = sfHot(d); let k = 0; for (let j = 1; j <= 8 && !k; j++) if (!H(x) && H(x + 4 * j)) k = Math.ceil(Math.floor(x / 4 + j) * 4 - x); sfText(plan && plan.scheduled ? 'mix en cours' : k ? `drop dans ${k}` : 'à l\'écoute'); }
+  sfBar(mod(x - D, 32) / 32); }
+function sfBar(v){ v = Math.round(v * 32); if (v === SFX.bar) return; SFX.bar = v; $('vsfx').style.setProperty('--sf', v / 32); }
+$('vsfx').addEventListener('click', () => { if (ctx.state !== 'running') ctx.resume(); sfSet(!SFX.on); });
 window.__vMode = vMode; fitStage();
 
 /* ---------- Démarrage : samples + trois pistes démo ---------- */

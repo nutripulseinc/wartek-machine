@@ -1759,7 +1759,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 231</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 232</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2051,7 +2051,7 @@ registerProcessor('wlim', WLim);
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WLIM_SRC], {type: 'application/javascript'})));
   const w = new AudioWorkletNode(ctx, 'wlim', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2]});
   w.parameters.get('ceil').value = Math.pow(10, -1 / 20);   // plafond -1 dB : jamais dans le rouge
-  w.port.onmessage = e => { LIMGR = e.data[0]; LVLGR = e.data[1]; LVLMS = e.data[2]; try { levelTick(); } catch(_){} try { bgTick(); } catch(_){} };
+  w.port.onmessage = e => { LIMGR = e.data[0]; LVLGR = e.data[1]; LVLMS = e.data[2]; try { levelTick(); } catch(er){ if (!LVS.err){ LVS.err = er.message; console.warn('niveleur', er); } } try { bgTick(); } catch(_){} };
   try { limiter.disconnect(); } catch(e){} limOut.gain.value = 1; w.connect(limOut);
   try { glueOut.disconnect(); alPush.disconnect(); } catch(e){} alPush.connect(w); wlim = w; setAutoLevel(autoLevel);   // le niveleur remplace la « colle » : plus de compression permanente
 } catch(e){} })();
@@ -4508,7 +4508,7 @@ function levelTick(){ if (!wlim || !autoLevel) return; const now = ctx.currentTi
     const tr = 20 * Math.log10((t.gainTrim ?? 1) * (t.mixTrim ?? 1) * LV_PATH) + PU, x = clamp((d.pos() + 0.25 * d.rate) / LB, 0, C.g.length - 1), i = Math.floor(x), g = C.g[i] + ((C.g[i + 1] ?? C.g[i]) - C.g[i]) * (x - i) - tr;
     const gp = 20 * Math.log10(1.26 / C.pk) - tr, G = clamp(Math.min(g, Math.max(gp, C.gd - tr - 3)), -14, 7);   // jamais plus de ~3 dB de travail pour le limiteur
     mn = Math.min(mn, G); sum += f * f * (d.ctl.lo.value < -5 ? 0.5 : 1) / Math.pow(10, G / 10); }
-  if (!any){ if (LVS.au){ const pc = wlim.parameters.get('cap'), v = Math.min(LVS.last || 1, 0.8); pc.cancelScheduledValues(0); pc.setTargetAtTime(v, now, 0.3); } LVS.au = false; return; }   // plus rien ne joue : gain prudent pour les pads let w = mn > 90 ? 1 : Math.min(mn, -10 * Math.log10(sum)); if (miss) w = Math.min(w, 1);
+  if (!any){ if (LVS.au){ const pc = wlim.parameters.get('cap'), v = Math.min(LVS.last || 1, 0.8); pc.cancelScheduledValues(0); pc.setTargetAtTime(v, now, 0.3); } LVS.au = false; return; } let w = mn > 90 ? 1 : Math.min(mn, -10 * Math.log10(sum)); if (miss) w = Math.min(w, 1);
   if (!LVS.au) LVS.cur = w; else if (w > LVS.cur) LVS.cur = Math.min(w, LVS.cur + 2.2 * dt); else LVS.cur = Math.max(w, LVS.cur - 9 * dt);
   const pc = wlim.parameters.get('cap'), v = Math.pow(10, LVS.cur / 20); pc.cancelScheduledValues(0); if (!LVS.au) pc.setValueAtTime(v, now); else { pc.setValueAtTime(LVS.last || v, now); pc.linearRampToValueAtTime(v, now + 0.14); } LVS.last = v; LVS.au = true; }
 // Écran éteint, autre appli devant ou visuel lourd : l'affichage s'arrête, mais le mix doit continuer. Ce battement vient du moteur de son.

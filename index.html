@@ -1759,7 +1759,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 224</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 225</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1836,6 +1836,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
 <style>
 #vis{position:fixed;inset:0;z-index:9999;background:#000;cursor:pointer;touch-action:none}
 #vis[hidden]{display:none!important}
+body.visfull .viewport{visibility:hidden}
 #vismode{position:absolute;top:3%;right:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .4s;touch-action:manipulation}
 #visauto{position:absolute;top:3%;left:2.5%;z-index:2;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:600 13px var(--font-ui,sans-serif);letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .4s;touch-action:manipulation}
 #visauto[aria-pressed="true"]{background:#fff;color:#000}
@@ -5817,11 +5818,11 @@ async function visExtOpen(){
 $('visopen').addEventListener('click', visOpen);
 $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; return; } if (!$('vis').classList.contains('ui')){ $('vishint').textContent = 'Touche encore pour revenir à la console'; $('vishint').style.opacity = .8; setTimeout(() => { $('vishint').style.opacity = 0; }, 2500); visShow(); return; } visClose(); });
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
-// ===== v224 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
+// ===== v225 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
 const VS_HEAD = `#version 300 es
 precision highp float; precision highp int; out vec4 o;
-uniform vec2 R; uniform float T, Z, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform sampler2D S, L;
+uniform vec2 R; uniform float T, Z, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform vec3 Q; uniform sampler2D S, L, WV;
 #define PI 3.14159265
 float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); }
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -5839,7 +5840,6 @@ orbe: `vec3 scene(vec2 u){ float r = length(u), a = atan(u.x, u.y); vec3 c = vec
   vec2 q = u * rot(T * .03); float f = fbm(q * 1.4 + vec2(T * .06, -T * .04) + fbm(q * 2.2 - T * .05)); c += pal(.5 + .5 * sin(a + T * .2)) * pow(f, 3.6) * (.5 + .6 * E) * smoothstep(.2, 1., r);
   float x = abs(a) / PI, ry = 0.; for (int i = 0; i < 3; i++){ float k = float(i), aa = a + (k - 1.) * T * .07; ry += pow(ns(vec2(cos(aa), sin(aa)) * (3.5 + k * 3.) + k * 9. + T * .22), 5.); }
   c += pal(1. - x) * ry * (.25 + 1.3 * K * E + .5 * sp(x, 0.)) * smoothstep(.45, .7, r) * exp(-r * .75) * 1.4;
-  float w = r - .5 - P * 2.2; c += pal(.5 + .5 * sin(N * 2.4)) * (exp(-w * w * 1500.) * 1.5 + exp(-abs(w) * 22.) * .25) * (1. - P) * (1. - P) * E;
   c += pal(.5) * exp(-abs(r - .45) * 5.) * (.10 + .35 * K * E); return c + F * pal(.5) * exp(-r * 1.2) * 1.5; }`,
 // --- SKYLINE : le spectre en ville de barres 3D, l'historique du son part vers l'horizon
 sky: `float hh(vec2 c){ float x = abs(c.x + .5) / 17., a = c.y; if (x > 1. || a < 0. || a > 62.) return 0.; return .06 + 3.1 * pow(sp(x, a), 1.35) * (1. - .45 * x) * exp(-a * .012); }
@@ -5863,7 +5863,7 @@ vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); float sw = sin(T * .13)
       if (y1 < 0. || ce.y > 64.) break; if (tm.x < tm.y){ ce.x += sg.x; t0 = tm.x; tm.x += 1. / abs(rd.x); } else { ce.y += sg.y; t0 = tm.y; tm.y += 1. / abs(rd.z); } }
   }
   if (!hit){ c = bg; if (rd.y < 0.){ float tg = -ro.y / rd.y; vec3 g = ro + rd * tg; float fo = exp(-max(tg - 9., 0.) * .06); vec2 gr = abs(fract(g.xz) - .5); float ln = smoothstep(.06, 0., min(gr.x, gr.y)) ; float x = abs(g.x) / 17.;
-      vec3 fl = pal(1. - x) * (.015 + ln * .03 + .28 * sp(x, max(g.z, 0.)) * step(-0.5, g.z) * step(x, 1.)); float rp = length(g.xz - vec2(0, -1.)) - P * 26.; fl += pal(.5) * exp(-rp * rp * .5) * (1. - P) * .35 * E; c = mix(bg, fl, fo); } }
+      vec3 fl = pal(1. - x) * (.015 + ln * .03 + .28 * sp(x, max(g.z, 0.)) * step(-0.5, g.z) * step(x, 1.)); c = mix(bg, fl, fo); } }
   return c + F * pal(.6) * exp(-abs(hz) * 3.) * 1.4; }`,
 // --- TUNNEL : gaine technique à LED, on fonce dedans, une vague de lumière part à chaque temps
 tun: `vec2 pa(float z){ return vec2(sin(z * .11) * 1.5 + sin(z * .053) * 1.8, cos(z * .087) * 1.2); }
@@ -5880,72 +5880,103 @@ vec3 scene(vec2 u){ float zz = Z * 7.; vec3 ro = vec3(pa(zz), zz), ta = vec3(pa(
     float lit = .35 / (.35 + abs(abs(zc) - .22) * 2.); vec3 lc = pal(.5 + .5 * sin(id * 1.3)); c = lc * (.035 + .16 * pn) * seam * lit * (.5 + 2.4 * pul + .6 * BA) ; 
     float led = step(.80, pn) * smoothstep(.16, .10, gf.x) * smoothstep(.34, .28, gf.y) * step(oc, 1.9) * step(1.6, oc); c += pal(fract(pn * 7.)) * led * (.15 + 2.6 * sp(fract(pn * 13.), 0.) * (.4 + K)); c *= exp(-t * .075); }
   c += gl; c += pal(.55) * exp(-pow(length(u - vec2(dot(ta - ro, s), dot(ta - ro, v)) * 0.), 1.) * 5.) * (.10 + .55 * K * E + .8 * F); return c; }`,
-// --- HYPERESPACE : saut dans un vortex de nébuleuse, étoiles étirées, accélération sur le kick
-hyp: `vec3 scene(vec2 u){ vec2 c0 = vec2(sin(T * .23) * .16, cos(T * .19) * .1); u -= c0; u *= rot(T * .04); float r = length(u) + 1e-4, a = atan(u.y, u.x); vec3 c = vec3(0); float dz = 1. / r;
-  float zt = Z * 2.6; vec2 q = vec2(cos(a), sin(a)) * 1.6; float sw = a + .55 * log(r) + T * .06; vec2 cs = vec2(cos(sw), sin(sw)); float lr = log(r) * 1.3 - Z * .95;
-  float n1 = fbm(cs * 1.9 + vec2(lr, lr * .7)), n2 = fbm(cs * 3.1 + vec2(-lr * 1.1, lr) + n1 * 1.6); float neb = pow(max(n2 * 1.5 - .32, 0.), 2.2);
-  c += mix(B, A, smoothstep(.3, .75, n1)) * neb * (.40 + .55 * E) * smoothstep(.02, .5, r) * (1. + .8 * K * E); c += vec3(1) * pow(max(n2 - .7, 0.) * 2.4, 3.) * .3;
-  for (int i = 0; i < 4; i++){ float k = float(i), na = 46. + k * 34., id = floor((a / (2. * PI) + .5) * na), fa = fract((a / (2. * PI) + .5) * na) - .5, hs = h1(id + k * 71.); float off = hs * 13., z = dz * (.32 + .1 * k) + zt * (.8 + hs * .7) + off, cel = floor(z), ff = fract(z); float hb = h1(id * 3.7 + cel * 1.9 + k * 5.);
-    if (hb > .62){ float ln = .16 + .34 * E + .4 * K * E, ss = smoothstep(0., ln, ff) * smoothstep(ln + .05, ln, ff); float wd = fa * r * 2. * PI / na, wi = .0010 + .0042 * r; ss *= exp(-wd * wd / (wi * wi)); float br = smoothstep(.05, .55, r) * (hb - .5) * 2.4; c += mix(pal(h1(hb * 77.)), vec3(1), .04 + .42 * smoothstep(.0, ln, ff)) * ss * br * (1.1 + 1.3 * K * E); } }
-  float w = r - P * 2.4; c += pal(.4) * exp(-w * w * 70.) * (1. - P) * (1. - P) * E * .7; c += (pal(.5) * .5 + .5) * (.006 + .012 * K * E + .006 * BA) / (r * r + .008); c += pal(.8) * exp(-abs(u.y) * 46.) * exp(-abs(u.x) * 1.5) * (.12 + .8 * K * E); return c + F * (pal(.5) * .6 + .4) * exp(-r * 1.4) * 2.; }`,
-// --- SYNTHWAVE : relief en fil de fer qui suit le spectre, route brillante, soleil rétro et son reflet
-syn: `float hgt(vec2 p, float zw){ float x = abs(p.x); float side = smoothstep(1.7, 6.5, x); if (side <= 0.) return 0.; vec2 g = vec2(p.x, zw); vec2 i = floor(g), f = fract(g); float a = h2(i), b = h2(i + vec2(1, 0)), c = h2(i + vec2(0, 1)), d = h2(i + vec2(1, 1)); float n = f.x + f.y < 1. ? a + (b - a) * f.x + (c - a) * f.y : d + (c - d) * (1. - f.x) + (b - d) * (1. - f.y);
-  float s = sp(clamp((x - 1.7) / 9., 0., 1.) * .8, floor(max(p.y, 0.) * .5) + .5); return side * (n * 1.5 + (.25 + n) * s * 1.5) * (1. + .05 * x); }
-vec3 skyc(vec3 rd, float por){ vec3 c; float y = rd.y; c = mix(B * .55 + .02, A * .05, smoothstep(0., .42, y)) * (.55 + .25 * E) * exp(-max(y, 0.) * 2.2); vec2 q = rd.xy / rd.z; vec2 sg = q * 30.; float st = h2(floor(sg)); c += step(.975, st) * smoothstep(.35, 0., length(fract(sg) - .5)) * smoothstep(.12, .4, y) * (.5 + .5 * sin(T * 2.5 + st * 200.)) * 1.2;
-  vec2 sp0 = q - vec2(0, .255); float Rr = .235 * (1. + .035 * K * E), d = length(sp0), yy = sp0.y / Rr; vec3 su = mix(B * 1.3, B * .35 + vec3(1.15, .62, .16), smoothstep(-.65, .85, yy)); float bd = fract(yy * 5.2 + T * .22), wd = clamp((.35 - yy) * .42, 0., .62); float cut = yy < .35 ? smoothstep(wd - .03, wd + .03, bd) : 1.;
-  float in0 = smoothstep(Rr + .003, Rr - .003, d); c = mix(c, su * .95 * (1. + .35 * K * E), in0 * cut); c += B * exp(-max(d - Rr, 0.) * 7.) * (1. - in0) * (.28 + .35 * K * E); return c; }
-vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); float zz = Z * 4.; vec3 ro = vec3(sin(T * .2) * .55, 1.15 + .12 * sin(T * .3), 0.); u.y -= .10 + por * .12; u.x -= 0.; u *= rot(sin(T * .2) * .035); vec3 rd = normalize(vec3(u, 1.55)); vec3 c = skyc(rd, por); 
-  float t = .4, h = 0.; bool hit = false; vec3 p; for (int i = 0; i < 96; i++){ p = ro + rd * t; h = p.y - hgt(p.xz, p.z + zz); if (h < .004 * t){ hit = true; break; } if (t > 46. || p.y > 7.) break; t += max(h * .34, .008 * t); }
-  if (hit){ float zw = p.z + zz, side = smoothstep(1.7, 2.1, abs(p.x)); vec2 g = vec2(p.x, zw), gf = abs(fract(g + .5) - .5); vec2 fw = vec2(.012 + .0032 * t, .012 + .010 * t * t * .12 + .004 * t); float lx = exp(-gf.x * gf.x / (fw.x * fw.x)), lz = exp(-gf.y * gf.y / (fw.y * fw.y)) * min(1., 3.5 / t + .25); float fo = exp(-t * .052);
-    float pw = p.z - P * 40.; float wav = exp(-pw * pw * .03) * E * (1. - P * .6); vec3 lc = mix(B, A, smoothstep(.2, 3., p.y)); vec3 g0 = lc * max(lx, lz) * (.8 * exp(-max(p.y, 0.) * .25) + 2.2 * wav + .4 * BA) + lc * .012; 
-    if (side < 1.){ vec3 rf = normalize(vec3(rd.x + (ns(vec2(p.x * 14., zw * 5.)) - .5) * .05 * min(1., 6. / t), abs(rd.y), rd.z)); vec3 rr = skyc(rf, por) * .55; float ed = exp(-pow((abs(p.x) - 1.55) / (.03 + .004 * t), 2.)); float mid = exp(-pow(p.x / (.028 + .003 * t), 2.)) * step(.45, fract(zw * .35)); vec3 rc = rr * (.55 + .45 * smoothstep(6., 30., t)) + A * ed * (1.4 + 2. * wav) + vec3(1) * mid * (.5 + wav); g0 = mix(rc, g0, side); }
-    c = mix(skyc(normalize(vec3(rd.x, .015, rd.z)), por) * .8, g0, fo); }
+// --- HYPERESPACE : un vrai ciel d'espace (voie lactée, nébuleuse, étoiles, planète) et le saut par-dessus
+hyp: `float stars(vec2 p, float sc, float dn, float sz){ vec2 g = p * sc, i = floor(g), f = fract(g) - .5; float h = h2(i); if (h > dn) return 0.; vec2 o0 = (vec2(h2(i + 7.1), h2(i + 3.7)) - .5) * .7; float d = length(f - o0) / sc, m = pow(h2(i + 1.3), 6.); float px = max(sz, .9 / min(R.x, R.y) * 2.); return exp(-d * d / (px * px)) * (.18 + 2.6 * m) * (.75 + .25 * sin(T * (1. + 4. * h2(i + 9.)) + h * 99.)); }
+vec3 space(vec2 p){ vec2 q = p * rot(.42); float w1 = fbm(q * 1.3 + 4.), w2 = fbm(q * 2.6 - 2. + w1 * 1.4), w3 = fbm(q * 6. + w2 * 2.2); float band = exp(-pow(q.y + .10 + (w1 - .5) * .55, 2.) * 5.5); float dust = smoothstep(.34, .72, w2 * .62 + w3 * .42); vec3 c = vec3(.0035, .005, .011);
+  c += (mix(vec3(.55, .62, .85), vec3(1., .80, .58), smoothstep(-.8, .9, q.x + w1 - .5)) * .30 + pal(.5) * .06) * band * band * (1. - dust * .92) * (.35 + w3); float n0 = pow(max(fbm(q * 1.7 + vec2(8., 1.) + w2) - .42, 0.) * 2.6, 2.2), n1 = pow(max(fbm(q * 1.5 + vec2(-3., 6.) + w1 * 1.5) - .44, 0.) * 2.6, 2.2); c += A * n0 * .32 * (.45 + w3) * (1. + .5 * Q.y) + B * n1 * .34 * (.45 + w3) * (1. + .5 * Q.x);
+  float st = stars(p, 46., .42 + .5 * band, .0016) * .5 + stars(p + 3., 24., .3, .0022) + stars(p - 5., 9., .22, .0036) * 1.6; float h = h2(floor(p * 9.)); return c + st * mix(vec3(.72, .84, 1.), vec3(1., .86, .7), h) * (1. - .8 * dust * band); }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); vec2 u0 = u; vec2 dr = vec2(sin(T * .021), cos(T * .017)) * .10; vec3 c = space(u * (1.02 - .02 * sin(T * .05)) * rot(T * .006) + dr);
+  // planète
+  vec2 pc = vec2(min(R.x / R.y, 1.5) * .80 - por * .25, -.42 - por * .5) + dr * .5; float pr = .46; vec2 pd = (u - pc) / pr; float pl = length(pd); vec3 L0 = normalize(vec3(-.75, .55, .25)); if (pl < 1.){ vec3 n = vec3(pd, sqrt(max(1. - pl * pl, 0.))); vec3 m = n; m.xy *= rot(.38); m.xz *= rot(T * .02); float bd = m.y * 5. + (fbm(vec2(atan(m.x, m.z) * 1.6, m.y * 7.)) - .5) * 1.5; float g0 = .5 + .5 * sin(bd * 2.3) * .7 + (fbm(vec2(atan(m.x, m.z) * 4., m.y * 22.)) - .5) * .55; float li = max(dot(n, L0), 0.); vec3 su = mix(B * .35 + .03, A * .30 + vec3(.42, .38, .40), g0); vec3 pcx = su * (pow(li, .8) * 1.15 + .004); float rim = pow(1. - n.z, 3.); pcx += pal(.7) * rim * (.04 + 1.6 * pow(max(dot(n, L0) + .25, 0.), 1.5)); c = mix(c, pcx, smoothstep(1., 1. - 3. / (pr * min(R.x, R.y)), pl)); } else c += pal(.7) * exp(-(pl - 1.) * 11.) * .55 * pow(max(dot(normalize(vec3(pd, .0)), L0) + .15, 0.), 1.3);
+  // anneau
+  vec2 rg = pd * rot(-.38); rg.y *= 4.6; float rr = length(rg); float rn = smoothstep(1.32, 1.36, rr) * smoothstep(2.15, 2.05, rr) * (.35 + .65 * ns(vec2(rr * 26., 3.))) * smoothstep(.02, .06, abs(rr - 1.78)); if (pl > 1. || rg.y < 0.){ float sh = smoothstep(.9, 1.15, length(pd - dot(pd, -L0.xy) * -L0.xy * step(0., dot(pd, -L0.xy)))); c = mix(c, mix(A, vec3(1), .55) * .42 * (.25 + .75 * sh), rn * .62); }
+  // le saut : traînées fines, plus longues et plus rapides sur le kick
+  u = u0 - vec2(sin(T * .23) * .10, .06 + cos(T * .19) * .06); float r = length(u) + 1e-4, a = atan(u.y, u.x), dz = 1. / r, zt = Z * 2.6; for (int i = 0; i < 3; i++){ float k = float(i), na = 34. + k * 30., an = (a / (2. * PI) + .5) * na, id = floor(an), fa = fract(an) - .5, hs = h1(id + k * 71.); float z = dz * (.32 + .1 * k) + zt * (.8 + hs * .7) + hs * 13., cel = floor(z), ff = fract(z), hb = h1(id * 3.7 + cel * 1.9 + k * 5.);
+    if (hb > .74){ float ln = .10 + .36 * E + .42 * K * E, ss = smoothstep(0., ln, ff) * smoothstep(ln + .04, ln, ff), wd = fa * r * 2. * PI / na, wi = .0011 + .0036 * r; ss *= exp(-wd * wd / (wi * wi)); c += mix(pal(h1(hb * 77.)), vec3(1), .02 + .45 * smoothstep(.0, ln, ff)) * ss * smoothstep(.06, .6, r) * (hb - .5) * 3. * (.5 + .7 * E + 1.4 * K * E); } }
+  c += (pal(.5) * .4 + .6) * (.0008 + .0030 * K * E + .0014 * Q.x) / (r * r + .003); c += pal(.6) * exp(-abs(u.y) * 90.) * exp(-abs(u.x) * 2.2) * (.05 + .55 * K * E); return c + F * (pal(.5) * .6 + .4) * exp(-r * 1.4) * 2.; }`,
+// --- SYNTHWAVE : vraies montagnes à facettes (calcul exact, arêtes nettes), route brillante, soleil rétro et son reflet
+syn: `float vh(vec2 g, float zz){ float x = abs(g.x); float sd = smoothstep(2., 9., x); if (x < 2.5) return 0.; float a = h2(g + 31.), rg = pow(ns(g * .23 + 7.), 1.4); float n = (.16 + .84 * rg) * (.45 + .75 * a); float s = sp(clamp((x - 2.) / 12., 0., 1.) * .8, max(g.y - zz, 0.) * .8); return (.12 + 6.2 * sd) * n * (1. + .55 * s * E); }
+vec3 skyc(vec3 rd, float st0){ vec3 c; float y = rd.y; c = mix(B * .55 + .02, A * .05, smoothstep(0., .42, y)) * (.55 + .25 * E) * exp(-max(y, 0.) * 2.2); vec2 q = rd.xy / rd.z; float px = 2. / min(R.x, R.y); if (st0 > .5){ vec2 g = q * 34., f = fract(g) - .5; float h = h2(floor(g)); if (h > .90){ vec2 o0 = (vec2(h2(floor(g) + 5.), h2(floor(g) + 9.)) - .5) * .6; float d = length(f - o0) / 34.; c += exp(-d * d / (px * px * .6)) * (.3 + 14. * pow(h - .9, 1.) ) * smoothstep(.10, .35, y) * (.6 + .4 * sin(T * 2.5 + h * 900.)); } }
+  // crêtes lointaines
+  vec2 sp0 = q - vec2(0, .255); float Rr = .235 * (1. + .035 * K * E), d = length(sp0), yy = sp0.y / Rr; vec3 su = mix(B * 1.3, B * .35 + vec3(1.15, .62, .16), smoothstep(-.65, .85, yy)); float aa = px * 5.2 / Rr * .9 + (st0 < .5 ? .05 : 0.), bd = abs(fract(yy * 5.2 + T * .22) - .5) * 2., wd = clamp((.38 - yy) * .42, 0., .62); float cut = mix(1., smoothstep(1. - wd + aa, 1. - wd - aa, bd), step(.001, wd)); 
+  float e = px * 1.2 + (st0 < .5 ? .006 : 0.), in0 = smoothstep(Rr + e, Rr - e, d); c = mix(c, su * .95 * (1. + .35 * K * E), in0 * cut); c += B * exp(-max(d - Rr, 0.) * 7.) * (1. - in0) * (.28 + .35 * K * E);
+  for (int i = 0; i < 2; i++){ float k = float(i), x = q.x * (7. - k * 2.) + k * 17., m = .012 + (.05 - k * .018) * (ns(vec2(x, k)) + .45 * ns(vec2(x * 3.1, k + 4.)) ) * smoothstep(.04, .5, abs(q.x)); c = mix(c, B * (.16 - k * .07) + A * .02 + B * .5 * exp(-abs(q.y - m) * 160.) , smoothstep(m + px, m - px, q.y)); } return c; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), zz = Z * 4.; vec3 ro = vec3(sin(T * .2) * .5, 1.35 + .12 * sin(T * .3), 0.); u.y -= .10 + por * .12; u *= rot(sin(T * .2) * .03); vec3 rd = normalize(vec3(u, 1.55)); vec3 sk = skyc(rd, 1.), c = sk; float pxa = 1.3 / min(R.x, R.y);
+  // on avance de case en case ; dans chaque case, deux triangles : l'intersection est exacte
+  vec2 o0 = vec2(ro.x, zz), dv = rd.xz, sg = sign(dv + 1e-6), inv = 1. / max(abs(dv), vec2(1e-5)); vec2 ce = floor(o0), tm = (ce + max(sg, 0.) - o0) * sg * inv; float t0 = 0., ht = -1.; vec3 nn = vec3(0, 1, 0); vec2 fp; bool ev = false;
+  for (int i = 0; i < 66; i++){ float t1 = min(tm.x, tm.y); if (t1 > .2 && min(ro.y + rd.y * t0, ro.y + rd.y * t1) < 10.){ float a = vh(ce, zz), b = vh(ce + vec2(1, 0), zz), d0 = vh(ce + vec2(0, 1), zz), e = vh(ce + 1., zz); ev = mod(ce.x + ce.y, 2.) > .5; float bt = 1e9; vec2 o1 = o0 - ce;
+      for (int j = 0; j < 2; j++){ vec2 gr; float h0; if (ev){ if (j == 0){ h0 = a; gr = vec2(b - a, d0 - a); } else { gr = vec2(e - d0, e - b); h0 = e - gr.x - gr.y; } } else { if (j == 0){ gr = vec2(b - a, e - b); h0 = a; } else { gr = vec2(e - d0, d0 - a); h0 = a; } }
+        float den = rd.y - dot(gr, dv); if (den > -1e-5 && den < 1e-5) continue; float t = (h0 + dot(gr, o1) - ro.y) / den; if (t < t0 - 1e-3 || t > t1 + 1e-3 || t >= bt) continue; vec2 f = o1 + dv * t; bool lw = ev ? (f.x + f.y <= 1.) : (f.x >= f.y); if (lw != (j == 0)) continue; bt = t; fp = f; nn = normalize(vec3(-gr.x, 1., -gr.y)); }
+      if (bt < 1e8){ ht = bt; break; } } if (t1 > 48. || (rd.y > 0. && ro.y + rd.y * t1 > 10.)) break; t0 = t1; if (tm.x < tm.y){ ce.x += sg.x; tm.x += inv.x; } else { ce.y += sg.y; tm.y += inv.y; } }
+  if (ht > 0.){ vec3 p = ro + rd * ht; float zw = p.z + zz, side = smoothstep(1.62, 1.95, abs(p.x)), fo = exp(-ht * ht * .0016); vec2 gd = min(fp, 1. - fp); float dg = abs(ev ? fp.x + fp.y - 1. : fp.x - fp.y) * .707, fz = max(-dot(nn, rd), .12); vec2 wl = vec2(.0085 + ht * pxa * 1.1, .0085 + ht * pxa * 1.1 / mix(fz, 1., .3)); float lx = smoothstep(wl.x * 1.8, wl.x * .5, gd.x), lz = smoothstep(wl.y * 1.8, wl.y * .5, gd.y), ld = smoothstep(wl.x * 1.5, wl.x * .4, dg) * .38 * smoothstep(.3, 1.4, p.y); float ln = max(max(lx, lz), ld) * min(1., 9. / ht + .12);
+    float pw = p.z - P * 46., wav = exp(-pw * pw * .025) * E * (1. - P * .6), hy = clamp(p.y / 4.6, 0., 1.); vec3 lc = mix(B, A, smoothstep(.12, .75, hy)); vec3 Ls = normalize(vec3(-p.x * .12, .55, 1.)); float bk = pow(max(dot(nn, Ls), 0.), 2.), fr = pow(1. - max(dot(nn, -rd), 0.), 3.), kd = max(dot(nn, normalize(vec3(-sign(p.x) * .8, .5, -.45))), 0.);
+    vec3 fc = mix(B * .035 + A * .008, B * .10 + A * .05, hy) * (.25 + 3.4 * kd) + B * bk * .34 + lc * fr * .10; vec3 g0 = fc * .75 + lc * ln * (.42 + 1.5 * wav + .35 * Q.x) + vec3(1) * smoothstep(.62, 1., hy) * kd * .10;
+    if (side < 1.){ float rp0 = (ns(vec2(p.x * 1.5, zw * 5.)) - .5) * .030 * min(1., 7. / ht); vec3 rf = normalize(vec3(rd.x + rp0, abs(rd.y) + rp0 * .4, rd.z)), rr = skyc(rf, 0.) * .5; float ed = exp(-pow((abs(p.x) - 1.55) / (.028 + ht * pxa * 1.2), 2.)), mid = exp(-pow(p.x / (.026 + ht * pxa), 2.)) * smoothstep(.42, .46, fract(zw * .35)) * smoothstep(1., .97, fract(zw * .35)); g0 = mix(rr * (.55 + .45 * smoothstep(6., 30., ht)) + A * ed * (1.3 + 2. * wav) + vec3(1) * mid * (.45 + wav), g0, side); }
+    c = mix(skyc(normalize(vec3(rd.x, .02, rd.z)), 0.) * .75, g0, fo); }
   return c + F * B * exp(-abs(rd.y) * 4.) * 1.3; }`,
-// --- FRACTALE : cristal de néon sans fin, plié sur lui-même, il s'ouvre et tourne avec le son
-fra: `float ci; float map(vec3 p){ float z0 = p.z; p.xy *= rot(p.z * .09 + T * .05); float cl = .55 - length(p.xy); p.z = mod(p.z, 7.) - 3.5; float a1 = .62 + .28 * sin(T * .11 + floor(z0 / 7.) * 1.7) + .05 * K * E, a2 = .5 + .22 * sin(T * .083); float s = 1.; ci = 0.;
+// --- CRISTAL : une étoile de cristaux qui poussent avec le son (12 gros = basses, 20 moyens = médiums, 30 fins = aigus), dans un couloir de néons
+fra: `float ci, kd; const vec3 nc = vec3(-.5, -.809017, .309017), a5 = vec3(.525731, 0., .850651), a3 = vec3(0., .356822, .934172);
+vec3 fold(vec3 p){ for (int i = 0; i < 5; i++){ p.xy = abs(p.xy); p -= 2. * min(0., dot(p, nc)) * nc; } return p; }
+float gem(vec3 p, vec3 n, float w, float L, float r0){ float x = dot(p, n); vec3 r = p - n * x; vec3 t = normalize(cross(n, vec3(.3, 1., .1))), b = cross(n, t); vec2 q = abs(vec2(dot(r, t), dot(r, b))); float hx = max(q.x * .866 + q.y * .5, q.y); return max(max(hx - w * (.72 + .28 * smoothstep(0., L, x)), (hx + (x - L) * .55) * .876), r0 - x); }
+vec3 cr(vec3 p){ p.xz *= rot(T * .22 + Z * .10); p.xy *= rot(T * .13); return p; }
+float mapc(vec3 p){ p = cr(p); vec3 v = normalize(p); float va = .86 + .14 * sin(v.x * 5. + T * .9) * sin(v.y * 4. - T * .7); vec3 q = fold(p); float g5 = gem(q, a5, .17 + .05 * Q.x, (.52 + .95 * Q.x + .10 * K * E) * va, 0.), g3 = gem(q, a3, .105 + .03 * Q.y, (.46 + .95 * Q.y) * va, 0.), g2 = gem(q, vec3(0, 0, 1), .05 + .02 * Q.z, (.44 + 1.05 * Q.z) * va, 0.); kd = g5 < g3 ? (g5 < g2 ? 0. : 1.) : (g3 < g2 ? .5 : 1.); return min(g5, min(g3, g2)); }
+float map(vec3 p){ float z0 = p.z; p.xy *= rot(p.z * .09 + T * .05); float cl = .55 - length(p.xy); p.z = mod(p.z, 7.) - 3.5; float a1 = .62 + .24 * sin(T * .11 + floor(z0 / 7.) * 1.7) + .20 * Q.x, a2 = .5 + .18 * sin(T * .083) + .16 * Q.y; float s = 1.; ci = 0.;
   for (int i = 0; i < 4; i++){ p = abs(p) - vec3(1.55, 1.25, 1.05) * s; if (p.x < p.y) p.xy = p.yx; p.xy *= rot(a1); p.xz *= rot(a2); s *= .66; ci += step(0., p.z); }
-  vec3 b = abs(p); float d = min(length(max(b.xy - .012, 0.)), min(length(max(b.yz - vec2(.012), 0.)), length(max(b.xz - .012, 0.)))); d = max(d, max(b.x, max(b.y, b.z)) - .75); return max(d, cl); }
-vec3 scene(vec2 u){ float z = Z * 1.9; vec3 ro = vec3(sin(T * .2) * .18, cos(T * .17) * .14, z), rd = normalize(vec3(u, 1.15)); rd.xz *= rot(sin(T * .13) * .22); rd.yz *= rot(sin(T * .1) * .16); vec3 c = vec3(0); float t = .1;
-  for (int i = 0; i < 62; i++){ vec3 p = ro + rd * t; float d = max(map(p), 0.); float w = p.z - z - P * 17.; float pu = exp(-w * w * .16) * E * (1. - P * .5); vec3 cc = pal(.5 + .5 * sin(ci * 1.9 + p.z * .35 + T * .3)); c += cc * (.0011 / (d * d + .0011)) * (.020 + .16 * pu + .05 * K * E) * exp(-t * .16) ; c += (cc * .6 + .4) * exp(-d * 160.) * (.035 + .25 * pu) * exp(-t * .15); t += clamp(d * .62, .028, .5); if (t > 17.) break; }
-  c += pal(.5) * exp(-length(u) * 3.2) * (.05 + .22 * K * E); c *= .55; float lm = max(c.r, max(c.g, c.b)); c *= 1.7 / (1. + .75 * lm); return c + F * pal(.5) * exp(-length(u) * 1.5) * 1.4; }`,
-// --- MÉTAL LIQUIDE : goutte de chrome qui réagit au spectre, studio de néons autour
-liq: `float dsp(vec3 p){ vec3 q = normalize(p); float a = 0.; a += sin(q.x * 3.2 + T * 1.1 + sin(q.y * 2.7 - T * .7) * 1.3) * sin(q.y * 3.6 - T * .9) * sin(q.z * 3.1 + T * .8) * (.10 + .30 * sp(.04, 0.) * E); a += sin(q.x * 8. - T * 1.7) * sin(q.y * 9. + T * 1.3) * sin(q.z * 8.5 + T * 1.5) * (.012 + .065 * sp(.35, 0.) * E); a += sin(q.x * 21. + T * 2.) * sin(q.y * 23.) * sin(q.z * 22. - T * 2.) * .012 * sp(.75, 0.) * E; return a; }
-float map(vec3 p){ float d = length(p) - .86 - .10 * K * E - dsp(p); for (int i = 0; i < 4; i++){ float k = float(i), an = T * (.5 + .13 * k) + k * 1.57; vec3 c = vec3(cos(an) * (1.45 + .25 * sin(T * .7 + k)), sin(T * .9 + k * 2.1) * .55, sin(an) * 1.35); float b = length(p - c) - .17 - .07 * sp(.1 + k * .2, 0.); float h = clamp(.5 + .5 * (b - d) / .34, 0., 1.); d = mix(b, d, h) - .34 * h * (1. - h); } return d; }
-vec3 env(vec3 r){ float a = atan(r.x, r.z), y = r.y; vec3 c = pal(.5 + .5 * sin(a)) * .035; float x = abs(a) / PI; float b = abs(fract(a * 14. / (2. * PI)) - .5); float id = floor(a * 14. / (2. * PI)); float hh = .12 + .75 * sp(fract(h1(id) * 3.) * .9, 0.); c += pal(.5 + .5 * sin(id * 1.7)) * smoothstep(.34, .22, b) * smoothstep(hh + .05, hh - .03, abs(y)) * (1.3 + 1.6 * K * E); c += vec3(1) * smoothstep(.86, .93, y) * 1.6 + pal(.8) * exp(-abs(y + .55) * 22.) * 1.1; return c; }
-vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); vec3 ro = vec3(0, .15, -4.6), rd = normalize(vec3(u * (1. + por * .22), 2.75)); float an = T * .16; ro.xz *= rot(an); rd.xz *= rot(an); 
-  float r = length(u); vec3 bg = pal(.5 + .5 * sin(atan(rd.x, rd.z) * 2.)) * pow(fbm(rd.xy * 3. + T * .08), 3.) * .5 * smoothstep(.3, 1.5, r) + pal(.5 + .5 * sin(T * .3)) * exp(-r * 1.5) * (.10 + .35 * K * E); float w = r - .75 - P * 1.9; bg += pal(.5 + .5 * sin(N)) * (exp(-w * w * 2200.) * 1.2 + exp(-abs(w) * 20.) * .16) * (1. - P) * E; vec3 c = bg; 
-  float b = dot(ro, rd), dd = dot(ro, ro) - 4.6; float dc = b * b - dd; float mn = 9.; if (dc > 0.){ float t = -b - sqrt(dc), te = -b + sqrt(dc); bool hit = false; vec3 p; for (int i = 0; i < 56; i++){ p = ro + rd * t; float d = map(p); mn = min(mn, d); if (d < .0025){ hit = true; break; } t += d * .62; if (t > te) break; }
-    if (hit){ vec2 e = vec2(.004, 0); float m = map(p); vec3 n = normalize(vec3(map(p + e.xyy), map(p + e.yxy), map(p + e.yyx)) - m); float fr = pow(1. - max(dot(n, -rd), 0.), 4.); vec3 rf = reflect(rd, n); c = env(rf) * (.80 + fr) * mix(vec3(1), pal(.5 + .5 * n.y), .35); c += pal(.5 + .5 * n.x) * fr * 1.3; c += pal(.5 + .5 * n.y) * .05; } else c += pal(.6) * .012 / (mn + .02) * (.5 + K * E); }
+  vec3 b = abs(p); float d = min(length(max(b.xy - .012, 0.)), min(length(max(b.yz - vec2(.012), 0.)), length(max(b.xz - .012, 0.)))); return max(max(d, max(b.x, max(b.y, b.z)) - .75), cl); }
+vec3 lat(vec3 ro, vec3 rd, float z){ vec3 c = vec3(0); float t = .1; for (int i = 0; i < 36; i++){ vec3 p = ro + rd * t; float d = max(map(p), 0.), w = p.z - z - P * 17., pu = exp(-w * w * .16) * E * (1. - P * .5), bd = sp(.12 + .2 * ci, 0.); vec3 cc = pal(.5 + .5 * sin(ci * 1.9 + p.z * .35 + T * .3)); c += cc * (.0011 / (d * d + .0011)) * (.012 + .10 * pu + .09 * bd * bd) * exp(-t * .16) + (cc * .6 + .4) * exp(-d * 160.) * (.02 + .18 * pu + .12 * bd * bd) * exp(-t * .15); t += clamp(d * .78, .05, .7); if (t > 14.) break; } c *= .40; float lm = max(c.r, max(c.g, c.b)); return c * 1.1 / (1. + 1.1 * lm); }
+vec3 env(vec3 r){ float y = r.y, a = atan(r.x, r.z); vec3 c = pal(.5 + .5 * sin(a * 2. + y * 3.)) * (.05 + .10 * pow(.5 + .5 * sin(a * 3. - y * 5.), 3.)); c += pal(.15) * smoothstep(.55, .75, sin(a * 2. + 1.)) * smoothstep(.7, .2, abs(y)) * 1.1 + pal(.9) * smoothstep(.6, .8, sin(a * 3. + 4.)) * smoothstep(.8, .3, abs(y - .2)) * 1.1; return c + vec3(1) * smoothstep(.80, .93, y) * 1.5; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), z = Z * 1.9; vec3 ro = vec3(sin(T * .2) * .18, cos(T * .17) * .14, z), rd = normalize(vec3(u, 1.15)); rd.xz *= rot(sin(T * .13) * .22); rd.yz *= rot(sin(T * .1) * .16);
+  vec3 co = vec3(0, 0, -4.6), cd = normalize(vec3(u * (1. + por * .35), 3.9)); float b = dot(co, cd), ds = b * b - dot(co, co) + 2.9, mn = 9., t = 0.; bool hit = false; vec3 p; if (ds > 0.){ t = -b - sqrt(ds); float te = -b + sqrt(ds); for (int i = 0; i < 52; i++){ p = co + cd * t; float d = mapc(p); mn = min(mn, d); if (d < .0022){ hit = true; break; } t += d * .8; if (t > te) break; } }
+  vec3 c; if (hit){ float k0 = kd; vec2 e = vec2(.0025, 0); float m = mapc(p); vec3 n = normalize(vec3(mapc(p + e.xyy), mapc(p + e.yxy), mapc(p + e.yyx)) - m); float nv = max(dot(n, -cd), 0.), fr = pow(1. - nv, 3.), rr = length(p), lv = k0 < .25 ? Q.x : k0 < .75 ? Q.y : Q.z; vec3 bc = pal(k0 < .25 ? .05 : k0 < .75 ? .5 : .97); vec3 rf = reflect(cd, n), rt = refract(cd, n, .66); 
+    c = env(rf) * (.30 + .9 * fr) + env(rt * vec3(-1, 1, 1)) * bc * 1.3 + bc * (.02 + .30 * lv * (.35 + nv) * smoothstep(.3, 1.5, rr) + .8 * exp(-rr * 3.2) * (.5 + 1.6 * K * E)); float n2 = mapc(p + n * .03) ; float ed = 1. - clamp(n2 / .03, 0., 1.); vec3 na = normalize(vec3(mapc(p + vec3(.018, 0, 0)), mapc(p + vec3(0, .018, 0)), mapc(p + vec3(0, 0, .018))) - m); float eg = smoothstep(.02, .30, 1. - dot(na, n)); c += (bc * .6 + .5) * eg * (.45 + 1.2 * lv); }
+  else { c = lat(ro, rd, z) * mix(1., smoothstep(.0, .5, mn + .12), smoothstep(0., .6, ds)); c += pal(.4) * .010 / (mn + .03) * (.4 + 1.3 * K * E) * smoothstep(0., .9, ds); }
+  return c + F * pal(.5) * exp(-length(u) * 1.5) * 1.4; }`,
+// --- MÉTAL LIQUIDE : basses = boule ronde qui gonfle, médiums = elle devient cube, aigus = des pointes sortent
+liq: `const vec3 nc = vec3(-.5, -.809017, .309017), a5 = vec3(.525731, 0., .850651), a3 = vec3(0., .356822, .934172);
+vec3 tw(vec3 p){ p.xz *= rot(T * .45 + Z * .08); p.xy *= rot(T * .31); return p; }
+float map(vec3 p0){ vec3 p = tw(p0); float l = length(p); vec3 q = p / max(l, 1e-3); float cu = smoothstep(.12, .62, Q.y) * (1. - .75 * smoothstep(.45, .95, Q.x)), sk = smoothstep(.10, .75, Q.z);
+  float wo = sin(q.x * 3.2 + T * 1.1 + sin(q.y * 2.7 - T * .7) * 1.3) * sin(q.y * 3.6 - T * .9) * sin(q.z * 3.1 + T * .8) * (.03 + .06 * Q.x) * (1. - cu); float d0 = l - .80 - .26 * Q.x * (1. - .5 * cu) - wo; vec3 b = abs(p) - (.60 + .10 * Q.y); float d1 = length(max(b, 0.)) + min(max(b.x, max(b.y, b.z)), 0.) - .075; float d = mix(d0, d1, cu);
+  if (sk > .01){ vec3 f = q; for (int i = 0; i < 5; i++){ f.xy = abs(f.xy); f -= 2. * min(0., dot(f, nc)) * nc; } f *= l; float h5 = .30 + 1.50 * sk, h3 = .30 + 1.16 * sk; float x5 = dot(f, a5), x3 = dot(f, a3), c5 = (length(f - a5 * x5) - (h5 - x5) * .20) * .97, c3 = (length(f - a3 * x3) - (h3 - x3) * .17) * .97; float s0 = min(c5, c3), bl = .02 + .14 * min(1., sk * 2.), h = clamp(.5 + .5 * (d - s0) / bl, 0., 1.); d = mix(d, s0, h) - bl * h * (1. - h); }
+  for (int i = 0; i < 3; i++){ float k = float(i), an = T * (.5 + .13 * k) + k * 2.1; vec3 c = vec3(cos(an) * (1.62 + .2 * sin(T * .7 + k)), sin(T * .9 + k * 2.1) * .6, sin(an) * 1.5); float s1 = length(p0 - c) - .13 - .10 * Q.x, h = clamp(.5 + .5 * (s1 - d) / .30, 0., 1.); d = mix(s1, d, h) - .30 * h * (1. - h); } return d; }
+vec3 env(vec3 r){ float a = atan(r.x, r.z), y = r.y; vec3 c = pal(.5 + .5 * sin(a)) * .035; float b = abs(fract(a * 14. / (2. * PI)) - .5); float id = floor(a * 14. / (2. * PI)); float hh = .12 + .75 * sp(fract(h1(id) * 3.) * .9, 0.); c += pal(.5 + .5 * sin(id * 1.7)) * smoothstep(.34, .22, b) * smoothstep(hh + .05, hh - .03, abs(y)) * (1.3 + 1.6 * K * E); c += vec3(1) * smoothstep(.86, .93, y) * 1.4 + pal(.8) * exp(-abs(y + .55) * 22.) * 1.1; return c; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.); vec3 ro = vec3(0, .15, -4.6), rd = normalize(vec3(u * (1. + por * .22), 2.45)); float an = T * .12; ro.xz *= rot(an); rd.xz *= rot(an); 
+  float r = length(u); vec3 bg = pal(.5 + .5 * sin(atan(u.x, u.y) + T * .2)) * pow(fbm(u * 1.6 + T * .08), 3.) * .55 * smoothstep(.2, 1.5, r) + pal(.5 + .5 * sin(T * .3)) * exp(-r * 1.5) * (.08 + .30 * K * E); vec3 c = bg; 
+  float b = dot(ro, rd), dc = b * b - dot(ro, ro) + 4.4, mn = 9.; if (dc > 0.){ float t = -b - sqrt(dc), te = -b + sqrt(dc); bool hit = false; vec3 p; for (int i = 0; i < 60; i++){ p = ro + rd * t; float d = map(p); mn = min(mn, d); if (d < .0025){ hit = true; break; } t += d * .7; if (t > te) break; }
+    if (hit){ vec2 e = vec2(.004, 0); float m = map(p); vec3 n = normalize(vec3(map(p + e.xyy), map(p + e.yxy), map(p + e.yyx)) - m); float fr = pow(1. - max(dot(n, -rd), 0.), 4.); vec3 rf = reflect(rd, n); c = env(rf) * (.80 + fr) * mix(vec3(1), pal(.5 + .5 * n.y), .35); c += pal(.5 + .5 * n.x) * fr * 1.3 + pal(.5 + .5 * n.y) * .05; c += (pal(.9) * .7 + .3) * smoothstep(1.15, 1.75, length(p)) * Q.z * .9; } else c += pal(.6) * .012 / (mn + .02) * (.5 + K * E) * smoothstep(0., 1.2, dc); }
   return c + F * pal(.5) * exp(-r) * 1.2; }`,
-// --- RAVE : la scène, le logo sur l'écran LED, les lasers et le public qui saute sur les temps
-rav: `float seg(vec2 p, vec2 a, vec2 b, float r0, float r1){ vec2 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
-float crowd(vec2 u, float s, float k, float base){ float x = u.x * s + k * 7.3, id = floor(x); float d = 9.; for (int j = -1; j <= 1; j++){ float i = id + float(j), h = h1(i + k * 31.), jm = abs(sin((P + N) * PI + h * .5 * (1. - E))) ; float jp = (.10 + .16 * h) * E * pow(jm, .7) ; vec2 p = vec2((x - i - .5 - (h - .5) * .45), (u.y - base) * s - (h - .5) * .35 - jp); float sw = sin((N + P) * PI * .5 + h * 6.) * .10;
-    float b = length((p - vec2(sw * .3, .0)) * vec2(1., .84)) - .175; b = min(b, length(max(abs(p - vec2(0, -5.42)) - vec2(.17 , 5.), 0.)) - .15); b = min(b, max(abs(p.x - sw * .15) - .085, max(p.y, -.4 - p.y))); if (h > .42){ vec2 sh = vec2(.27, -.34), el = vec2(.36 + sw, .06), ha = vec2(.24 + sw * 2., .50 + .12 * h); b = min(b, seg(p, sh, el, .075, .06)); b = min(b, seg(p, el, ha, .055, .045)); b = min(b, length(p - ha) - .065); if (h > .72){ sh.x = -sh.x; el.x = -.36 + sw; ha.x = -.2 + sw * 2.; b = min(b, seg(p, sh, el, .075, .06)); b = min(b, seg(p, el, ha, .055, .045)); b = min(b, length(p - ha) - .065); } } d = min(d, b); } return d / s; }
-vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.); vec3 c = vec3(0); vec2 q = u; float sm = fbm(u * 1.7 + vec2(T * .13, -T * .05)) * .75 + .35 * fbm(u * 4. - T * .1); 
-  // écran LED + logo
-  vec2 lc = vec2(0, .28); vec2 l = (u - lc) / (.50 * (1. + .035 * K * E)); float lr = length(l); 
-  vec2 pn = abs(u - vec2(0, .24)); float sw = min(W * .80, 1.55); float sc = step(pn.x, sw) * step(pn.y, .60); if (sc > .5){ vec2 g = vec2(floor(u.x / .062), floor((u.y - .24) / .062)); vec2 gf = abs(fract(vec2(u.x, u.y - .24) / .062) - .5); float x = abs(g.x + .5) * .062 / sw; float e = sp(x, 0.); float lvl = step(abs(g.y + .5) * .062 / .56, e * .95); float pat = .10 + .10 * sin(g.x * .5 + g.y * .7 - T * 3.); c += pal(1. - x) * smoothstep(.46, .36, max(gf.x, gf.y)) * (lvl * (.40 + .5 * K * E) + pat * .35) * smoothstep(.95, 1.25, lr); }
-  float fr = max(pn.x - sw, pn.y - .60); c += pal(.5 + .5 * sin(u.x * 2. + T)) * exp(-abs(fr) * 70.) * .8; 
-  if (lr < 1.){ vec4 tx = texture(L, vec2(l.x, l.y) * .5 + .5); c = mix(c, pow(tx.rgb, vec3(1.9)) * (1.05 + .9 * K * E), smoothstep(1., .97, lr)); } c += pal(.5) * exp(-abs(lr - 1.03) * 26.) * (.7 + 1.1 * K * E);
-  // structure de scène
-  float tr = abs(u.y - .98); vec2 tg = vec2(fract(u.x * 6.) - .5, (u.y - .98) / .07); if (tr < .07){ float x = min(abs(abs(tg.y) - .85) , abs(abs(tg.x * 2.) - abs(tg.y * .5 + .5) * 1.) * .7); c = mix(c, pal(.5) * .16, smoothstep(.16, .08, x)); }
-  // projecteurs
-  for (int i = 0; i < 6; i++){ float k = float(i) - 2.5; vec2 o0 = vec2(k * .62 * min(W, 1.7) * .62, .95); float an = sin(T * .7 + k * 1.1 + N * 1.7 * step(.5, E)) * .55 - k * .10; vec2 d = u - o0; vec2 dr = vec2(sin(an), -cos(an)); float al = dot(d, dr), ac = dot(d, vec2(dr.y, -dr.x)); float wd = .015 + .13 * max(al, 0.); if (al > 0.) c += pal(fract(k * .37 + .1)) * exp(-ac * ac / (wd * wd)) * .75 / (1. + al * 1.1) * (sm * 1.5) * (.35 + .9 * K * E); c += (pal(fract(k * .37 + .1)) * .5 + .5) * .0022 / (dot(d, d) + .0012) * (.4 + K * E); }
-  // lasers
-  for (int s = -1; s <= 1; s += 2){ float S1 = float(s); vec2 o0 = vec2(S1 * min(W * .92, 1.75), -.16); vec2 d = u - o0; float a = atan(d.y, -S1 * d.x), r = length(d); float nb = 7., op = .16 + .11 * sin(T * .8 + N * 2.1); float ca = .52 + .34 * sin(T * .55 + N * 1.3 * S1), id = clamp(floor((a - ca) / op + .5), -nb, nb); float da = (a - ca) - id * op; float g = exp(-pow(da * r / .0065, 2.)) + .22 * exp(-abs(da * r) * 34.); float on = step(.25, h1(id * 3. + N * 7. * step(.6, E) + S1)); c += (s > 0 ? A : B) * g * on * (.28 + 1.25 * sm * sm) * (.25 + 1.25 * E * (.35 + K)) * step(0., -S1 * d.x) * (lr < 1.05 ? .22 : 1.); }
-  c += pal(.5 + u.x * .4) * pow(sm, 2.) * (.05 + .10 * E + .12 * K * E) * smoothstep(-1., .4, u.y);
-  // public : trois rangs, contre-jour
-  float yb = -.52 - por * .25; for (int i = 0; i < 3; i++){ float k = float(i); float s = 7.5 - k * 2.1, b0 = yb - k * .17 ; float d = crowd(u, s, k, b0); float m = smoothstep(.006, -.006, d); vec3 rim = pal(.5 + u.x * .5 + k * .2) * exp(-max(-d, 0.) * (150. - k * 25.)) * (.16 - k * .045) * (.35 + 1.5 * K * E) * smoothstep(b0 - .16, b0 + .06, u.y); c = mix(c, rim + pal(.4) * .006, m); c += pal(.5) * .035 * (1. - m) * smoothstep(b0 + .35, b0 - .1, u.y) * (2. - k) * (.4 + K * E); }
-  return c + F * pal(.5) * .8 * exp(-length(u - lc)); }`};
+// --- HOLOGRAMME : le logo en panneau holographique, les lasers, et l'onde du son en hologramme au sol
+rav: `float wvf(float x){ return texture(WV, vec2(clamp(x, .004, .996), .5)).r * 2. - 1.; }
+vec3 logo(vec2 l){ vec3 t = texture(L, l * .5 + .5).rgb; return t * t; }
+vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.), px = 2. / min(R.x, R.y); vec3 c = vec3(0); float sm = fbm(u * 1.7 + vec2(T * .13, -T * .05)) * .75 + .35 * fbm(u * 4. - T * .1);
+  c += pal(.5 + u.x * .35) * pow(sm, 3.) * (.05 + .10 * E); float hz = -.36 - por * .12, cy0 = .27;
+  // panneau : il flotte et pivote doucement dans l'espace
+  float ay = sin(T * .37) * .30, ax = sin(T * .29) * .07; vec2 q = u - vec2(0, cy0 + .015 * sin(T * .9)); float ps = 1. + q.x * sin(ay) * .32 + q.y * ax; vec2 v = vec2(q.x / cos(ay), q.y) / ps; float gl0 = step(.93, h2(vec2(floor(v.y * 22.), floor(T * 14.)))) * K * E * .035; v.x += gl0 * (h2(vec2(floor(v.y * 22.), 3.)) - .5) * 2.;
+  float sw = min(W * .84, 1.62), sh = .60; vec2 an = abs(v); float ins = smoothstep(px, -px, max(an.x - sw, an.y - sh)), scan = .78 + .22 * sin(v.y * 190. - T * 5.), sweep = exp(-pow((fract(v.y * .4 + .5 - T * .11) - .5) * 9., 2.));
+  if (ins > 0.){ vec3 h0 = pal(.5 + .5 * sin(v.x * 1.4 + T * .25)) * (.030 + .06 * sweep); vec2 gr = abs(fract(v / .115) - .5); h0 += pal(.7) * smoothstep(.47, .5, max(gr.x, gr.y)) * .035; float cx = v.x / .042, x = abs(floor(cx) + .5) * .042 / sw, e = sp(x, 0.), bx = smoothstep(.46, .38, abs(fract(cx) - .5)), yy = abs(v.y) / (sh * .84); float sg = smoothstep(.46, .30, abs(fract(v.y / .028) - .5)); vec3 bc = pal(1. - x * 1.1); float cut = smoothstep(.60, .72, length(v)); h0 += bc * bx * sg * smoothstep(e + .02, e - .02, yy) * (.34 + .9 * yy) * (.8 + .8 * K * E) * cut; h0 += (bc * .5 + .5) * bx * exp(-pow((yy - e - .03) * 40., 2.)) * .8 * cut; c += h0 * ins * scan; }
+  vec2 co = vec2(sw, sh) - an; float fr = max(-co.x, -co.y); c += pal(.5 + .5 * sin(v.x * 2. + T)) * (exp(-abs(fr) * 160.) * .55 + exp(-abs(fr) * 18.) * .07); float cr = step(min(co.x, co.y), .012) * step(-.012, min(co.x, co.y)) * step(max(co.x, co.y), .16) ; c += (pal(.5) * .4 + .7) * cr * 1.1;
+  // logo : net, contrasté, avec un léger décalage de couleurs sur le kick
+  float lr0 = .50 * (1. + .045 * K * E); vec2 l = v / lr0; float lr = length(l); if (lr < 1.35){ float dk = smoothstep(1.3, .85, lr); c *= 1. - .88 * dk; } if (lr < 1.){ float ab = .006 + .030 * K * E; vec3 g = vec3(logo(l + vec2(ab, 0)).r, logo(l).g, logo(l - vec2(ab, 0)).b), gh = logo(l * .93) * .10; c += (g * 2.1 * (1. + .7 * K * E) + gh * pal(.6)) * mix(1., scan, .45) * smoothstep(1., .96, lr); }
+  float la = atan(l.y, l.x), tk = smoothstep(.35, .5, abs(fract(la * 36. / PI + T * .4) - .5)); c += pal(.5 + .5 * sin(la + T * .6)) * (exp(-abs(lr - 1.03) * 70.) * 1.2 + exp(-abs(lr - 1.03) * 12.) * .14 * (1. + 2. * K * E) + tk * smoothstep(.022, .012, abs(lr - 1.12)) * .8); float ar = smoothstep(.02, .012, abs(lr - 1.20)) * step(.35, sin(la * 3. - T * 1.3)); c += pal(.8) * ar * .7;
+  // cône de projection entre le sol et le panneau
+  float cb = (u.y - (hz - .10)) / (cy0 - sh - hz + .10); if (cb > 0. && cb < 1.6){ float wd = mix(.10, sw * .9, clamp(cb, 0., 1.)); c += pal(.5 + u.x * .5) * smoothstep(wd, wd * .55, abs(u.x)) * (.5 + .5 * ns(vec2(u.x / wd * 9., T * .7))) * .10 * smoothstep(1.6, .0, cb) * (.6 + 1.2 * K * E); }
+  // lasers : partent du sol, de chaque côté
+  for (int s = -1; s <= 1; s += 2){ float S1 = float(s); vec2 o0 = vec2(S1 * min(W * .95, 1.95), hz + .04), d = u - o0; float a = atan(d.y, -S1 * d.x), r = length(d), nb = 6., op = .15 + .10 * sin(T * .8 + N * 2.1), ca = .72 + .30 * sin(T * .55 + N * 1.3 * S1), id = clamp(floor((a - ca) / op + .5), -nb, nb), da = (a - ca) - id * op, wl = max(.0048, px * .8); float g = exp(-pow(da * r / wl, 2.)) + .20 * exp(-abs(da * r) * 36.); float on = step(.25, h1(id * 3. + N * 7. * step(.6, E) + S1)); c += (s > 0 ? A : B) * g * on * (.30 + 1.2 * sm * sm) * (.25 + 1.25 * E * (.35 + K)) * step(hz, u.y + .5) * (lr < 1.2 ? .10 : ins > .5 ? .55 : 1.) * smoothstep(hz - .02, hz + .06, u.y + step(a, -9.)); c += ((s > 0 ? A : B) * .6 + .4) * .0016 / (dot(d, d) + .0008) * (.5 + K * E); }
+  // sol : l'onde du son en hologramme 3D, une ligne par instant passé, qui s'éloigne vers l'horizon
+  if (u.y < hz + .40){ float occ = 0.; vec3 w0 = vec3(0); for (int i = 0; i < 22; i++){ float k = float(i) + fract(RW * .5) , z = 1. + k * .30, y0 = hz - (.62 + por * .5) / z, xx = u.x * z / (1.25 + por * .2); if (abs(xx) > 1.9) continue; float ax0 = abs(xx) / 1.9, e = sp(ax0 * .9, k * 2.); float am = (.05 + .46 * e * e) * (1. - ax0 * .55) / z * (.55 + .6 * E); float wy = i == 0 ? wvf(xx / 3.8 + .5) * .16 * (.5 + E) : sin(xx * 42. + k * 1.7 + T * 2.) * .18 * am; float yy = y0 + am + wy; float dy = u.y - yy, lw = max(.0040 / sqrt(z), px * .7); float fa = exp(-k * .115) * smoothstep(1.9, 1.3, abs(xx)) * min(1., k + .25); vec3 cc = pal(1. - ax0 * 1.1 + .1 * sin(k)); w0 += (1. - occ) * cc * fa * (exp(-dy * dy / (lw * lw)) * (.55 + 1.6 * e) + exp(-abs(dy) * 34.) * .10 * (1. + 2. * e)); float un = smoothstep(px, -px, dy) * smoothstep(y0 - .10 / z, yy, u.y); w0 += (1. - occ) * cc * un * fa * (.05 + .22 * e) * (.6 + .4 * sin(u.y * 260.)); occ = min(1., occ + .55 * smoothstep(px, -px, dy) * smoothstep(1.9, 1.7, abs(xx))); } 
+    c = c * (1. - .75 * occ) + w0 * 1.9; c += pal(.5) * exp(-abs(u.y - hz) * 40.) * .10; }
+  return c + F * pal(.5) * .8 * exp(-length(q)); }`};
 const VS_V = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
 const VS_BL = `#version 300 es
 precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
 void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
 const VS_CO = `#version 300 es
-precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R; uniform float K, T, F, BL;
+precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R, RS; uniform float K, T, F, BL;
 vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
-void main(){ vec2 u = gl_FragCoord.xy / R, d = u - .5; float ab = (.0012 + .0045 * K + .01 * F) * dot(d, d) * 4.; vec3 c = vec3(q(S, u - d * ab).r, q(S, u).g, q(S, u + d * ab).b); c += (q(S1, u) * .75 + q(S2, u) * .9) * BL;
+float lu(vec3 c){ return dot(c, vec3(.35, .45, .2)); }
+vec3 fx(vec2 u){ vec2 p = 1. / RS; vec3 m = texture(S, u).rgb; float a = lu(texture(S, u + p * vec2(-.5, -.5)).rgb), b = lu(texture(S, u + p * vec2(.5, -.5)).rgb), c = lu(texture(S, u + p * vec2(-.5, .5)).rgb), d = lu(texture(S, u + p * .5).rgb), l = lu(m), mi = min(l, min(min(a, b), min(c, d))), ma = max(l, max(max(a, b), max(c, d))); if (ma - mi < max(.03, ma * .10)) return m * m * 4.;
+  vec2 di = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); di = clamp(di / (min(abs(di.x), abs(di.y)) + max((a + b + c + d) * .031, .008)), -6., 6.) * p; vec3 A0 = .5 * (texture(S, u - di / 6.).rgb + texture(S, u + di / 6.).rgb), B0 = A0 * .5 + .25 * (texture(S, u - di * .5).rgb + texture(S, u + di * .5).rgb); float lb = lu(B0); A0 = lb < mi || lb > ma ? A0 : B0; return A0 * A0 * 4.; }
+void main(){ vec2 u = gl_FragCoord.xy / R, d = u - .5; float ab = (.0012 + .0045 * K + .01 * F) * dot(d, d) * 4.; vec3 c = vec3(q(S, u - d * ab).r, 0., q(S, u + d * ab).b), f0 = fx(u); c.g = f0.g; c.rb = mix(f0.rb, c.rb, .35); c += (q(S1, u) * .75 + q(S2, u) * .9) * BL;
   c *= (1. - 1.1 * dot(d, d)) * .62; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(.4545)); float n = fract(sin(dot(gl_FragCoord.xy + fract(T) * 91., vec2(12.9898, 78.233))) * 43758.5453); o = vec4(c + (n - .5) * .022, 1); }`;
 function vglInit(){ if (VGL.ok !== null) return VGL.ok; VGL.ok = false; try {
   const c = VGL.c = document.createElement('canvas'), gl = VGL.gl = c.getContext('webgl2', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'}); if (!gl) return false;
@@ -5955,32 +5986,36 @@ function vglInit(){ if (VGL.ok !== null) return VGL.ok; VGL.ok = false; try {
   VGL.sT = tex(gl.LINEAR, gl.REPEAT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, VGL.H);
   VGL.lT = tex(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
   const im = $('vislogo'), up = () => { try { gl.bindTexture(gl.TEXTURE_2D, VGL.lT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); } catch(e){} }; if (im.complete && im.naturalWidth) up(); else im.addEventListener('load', up, {once: true});
+  VGL.wT = tex(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 1, 0, gl.RED, gl.UNSIGNED_BYTE, VGL.WB = new Uint8Array(256).fill(128));
   VGL.bl = vglProg(VS_BL); VGL.co = vglProg(VS_CO); VGL.ok = !!(VGL.bl && VGL.co); } catch(e){ VGL.ok = false; } return VGL.ok; }
 function vglProg(fs){ const gl = VGL.gl, p = gl.createProgram(), S = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }; S(gl.VERTEX_SHADER, VS_V); const f = S(gl.FRAGMENT_SHADER, fs); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)){ console.warn('visuel', gl.getShaderInfoLog(f)); return null; } const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i).name; U[a] = gl.getUniformLocation(p, a); } return {p, U}; }
-function vglSize(W, H){ const gl = VGL.gl, cap = (LITE ? 0.22e6 : 0.95e6) * VGL.sc, k = Math.min(1, Math.sqrt(cap / (W * H))), w = Math.max(64, Math.round(W * k / 8) * 8), h = Math.max(64, Math.round(H * k / 8) * 8); if (w === VGL.w && h === VGL.h) return; VGL.w = VGL.c.width = w; VGL.h = VGL.c.height = h;
+function vglSize(W, H){ const gl = VGL.gl, cap = (LITE ? 0.22e6 : 0.95e6) * VGL.sc * (VGL.km || 1), k = Math.min(1, Math.sqrt(cap / (W * H))), w = Math.max(64, Math.round(W * k / 8) * 8), h = Math.max(64, Math.round(H * k / 8) * 8); if (w === VGL.w && h === VGL.h) return; VGL.w = w; VGL.h = h; const k2 = Math.min(1, Math.sqrt((LITE ? 0.4e6 : 1.3e6) / (W * H))); VGL.ow = Math.max(w, Math.round(W * k2)); VGL.oh = Math.max(h, Math.round(H * k2)); if (VGL.c.width !== VGL.ow || VGL.c.height !== VGL.oh){ VGL.c.width = VGL.ow; VGL.c.height = VGL.oh; }
   (VGL.fb || []).forEach(f => { gl.deleteFramebuffer(f.f); gl.deleteTexture(f.t); }); VGL.fb = [1, 4, 4, 14, 14].map(d => { const t = VGL.tex(gl.LINEAR), fw = Math.max(8, w / d | 0), fh = Math.max(8, h / d | 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {f, t, w: fw, h: fh}; }); }
 // Ce que le visuel entend : place exacte dans le temps (grille du son), présence du kick, énergie, « drop » quand le kick revient après un break
-function vglHear(e, now){ const V = VGL, dt = Math.min(0.1, (now - (V.tl || now)) / 1000); V.dt += (Math.min(100, now - (V.tl || now - 16)) - V.dt) * 0.06; V.tl = now;
+function vglHear(e, now){ const V = VGL; V.raw = Math.min(100, now - (V.tl || now - 16)); const dt = Math.min(0.1, (now - (V.tl || now)) / 1000); V.dt += (Math.min(100, now - (V.tl || now - 16)) - V.dt) * 0.06; V.tl = now;
   const ds = Object.values(decks), d = ds.find(x => x.playing && x.beatLen && isPublic(x)) || ds.find(x => x.playing && x.beatLen); let ph = 0, n = 0;
   if (d){ const x = (d.pos() - (d.firstBeat || 0)) / d.beatLen; n = Math.floor(x); ph = x - n; } else { const x = now / 500; n = Math.floor(x); ph = x - n; }
   V.bm = Math.max(e.bass, (V.bm || 0.5) * (1 - dt * 0.02), 0.35); const lv = d ? clamp((e.bass / V.bm - 0.45) / 0.4, 0, 1) : 0; V.pres += (lv - V.pres) * Math.min(1, dt * (lv > V.pres ? 5 : 1.6));
   if (V.pres < 0.45) V.calm += dt; else { if (V.calm > 3 && V.pres > 0.6){ V.fl = 1; V.calm = 0; } if (V.pres > 0.6) V.calm = 0; } V.fl *= Math.exp(-dt * 2.6);
   const tg = d ? 0.18 + 0.82 * V.pres : 0.12; V.en += (tg - V.en) * Math.min(1, dt * 3); const K = d ? Math.exp(-ph * 4.2) : 0; V.z += dt * (0.12 + 0.75 * V.en + 1.15 * K * V.en); if (V.z > 900) V.z -= 900;
+  // trois jauges séparées : basses, médiums, aigus (chacune par rapport à son propre niveau moyen → chacune a son tour)
+  { const Q = V.Q || (V.Q = [0, 0, 0]), M = V.QM || (V.QM = [0.3, 0.3, 0.3]), X = V.QX || (V.QX = [0.6, 0.6, 0.6]), n0 = e.N; [[0, 0.14], [0.25, 0.6], [0.66, 0.97]].forEach(([a, b], i) => { let s = 0, c = 0; for (let k = Math.floor(a * n0); k < b * n0; k++){ s += VIS.sm[k]; c++; } s /= c; M[i] += (s - M[i]) * Math.min(1, dt * 0.8); X[i] = Math.max(s, X[i] - dt * 0.05, 0.25); const t = d ? clamp((s - M[i] * 0.72) / Math.max(0.08, X[i] - M[i] * 0.72), 0, 1) * (0.35 + 0.65 * V.en) : 0; Q[i] += (t - Q[i]) * Math.min(1, dt * (t > Q[i] ? 22 : i === 1 ? 4.5 : 6)); }); }
   V.rt += dt * 26; while (V.rt >= 1){ V.rt -= 1; V.row = (V.row + 1) % 64; const o = V.row * 64; for (let i = 0; i < 64; i++){ const x = i / 63 * (e.N - 1), a = Math.floor(x), f = x - a; V.H[o + i] = 255 * Math.min(1, VIS.sm[a] * (1 - f) + VIS.sm[Math.min(e.N - 1, a + 1)] * f); } }
   { const o = V.row * 64; for (let i = 0; i < 64; i++){ const x = i / 63 * (e.N - 1), a = Math.floor(x), f = x - a; V.H[o + i] = 255 * Math.min(1, VIS.sm[a] * (1 - f) + VIS.sm[Math.min(e.N - 1, a + 1)] * f); } }
   V.d = d; V.nb = n; return {P: ph, N: ((n % 64) + 64) % 64, K}; }
-function vglDraw(k, e, now){ if (!vglInit()) return false; const V = VGL, gl = V.gl; let pr = V.P[k]; if (pr === undefined) pr = V.P[k] = vglProg(VS_HEAD + VSH[k] + VS_TAIL); if (!pr) return false;
-  // la finesse s'adapte toute seule : le visuel reste fluide sur tous les téléphones
-  if (!V.hold || now > V.hold){ if (V.dt > 21 && V.sc > 0.16){ V.sc = Math.max(0.16, V.sc * 0.8); V.hold = now + 900; V.top = V.sc; } else if (V.dt < 17.4 && V.sc < (V.top ? Math.min(1, V.top * 1.0) : 1)){ V.sc = Math.min(1, V.sc * 1.12); V.hold = now + 2500; } }
+function vglDraw(k, e, now){ if (!vglInit()) return false; const V = VGL, gl = V.gl; if (V.ck !== k){ V.ck = k; V.km = {fra: 0.55, syn: 0.8, tun: 0.85}[k] || 1; V.fn = V.fs = 0; V.hold = now + 1200; V.wait = 0; } let pr = V.P[k]; if (pr === undefined) pr = V.P[k] = vglProg(VS_HEAD + VSH[k] + VS_TAIL); if (!pr) return false;
+  // la finesse s'adapte toute seule : elle ne baisse que si la majorité des images traînent, et elle remonte dès que ça va mieux
+  V.fn = (V.fn || 0) + 1; if (V.raw > 22) V.fs = (V.fs || 0) + 1; if (V.fn >= 50 && !(V.hold > now)){ const sl = V.fs / V.fn; V.fn = V.fs = 0;
+    if (sl > 0.5 && V.sc > 0.22){ if (V.up && now - V.up < 6000){ V.wait = Math.min(120000, (V.wait || 8000) * 2); } V.sc = Math.max(0.22, V.sc * 0.78); V.dn = now; } else if (sl < 0.12 && V.sc < 1 && now - (V.dn || 0) > (V.wait || 8000)){ V.sc = Math.min(1, V.sc * 1.22); V.up = V.dn = now; } }
   vglSize(e.W, e.H); const h = vglHear(e, now), lin = a => a.map(v => Math.pow(v / 255, 2.2)), U = pr.U, cA = lin(e.cA), cB = lin(e.cB);
-  gl.bindVertexArray(V.vao); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, V.lT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, V.sT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 64, gl.RED, gl.UNSIGNED_BYTE, V.H);
+  gl.bindVertexArray(V.vao); if (typeof visWave !== 'undefined'){ let i0 = 0; for (let i = 1; i < 500; i++) if (visWave[i - 1] < 128 && visWave[i] >= 128){ i0 = i; break; } for (let i = 0; i < 256; i++) V.WB[i] = visWave[i0 + i * 2]; } gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, V.wT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RED, gl.UNSIGNED_BYTE, V.WB); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, V.lT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, V.sT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 64, gl.RED, gl.UNSIGNED_BYTE, V.H);
   const f = V.fb, to = (b, w, hh) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.viewport(0, 0, w, hh); }; to(f[0].f, f[0].w, f[0].h); gl.useProgram(pr.p);
-  const u1 = (n, v) => U[n] && gl.uniform1f(U[n], v); U.R && gl.uniform2f(U.R, V.w, V.h); u1('T', ((now - V.t0) / 1000) % 3600); u1('Z', V.z); u1('P', h.P); u1('N', h.N); u1('K', h.K); u1('E', V.en); u1('BA', e.bass); u1('MI', e.mid); u1('HI', e.hi); u1('F', V.fl); u1('RW', V.row + 1); U.A && gl.uniform3fv(U.A, cA); U.B && gl.uniform3fv(U.B, cB); U.S && gl.uniform1i(U.S, 0); U.L && gl.uniform1i(U.L, 1);
+  const u1 = (n, v) => U[n] && gl.uniform1f(U[n], v); U.R && gl.uniform2f(U.R, V.w, V.h); u1('T', ((now - V.t0) / 1000) % 3600); u1('Z', V.z); u1('P', h.P); u1('N', h.N); u1('K', h.K); u1('E', V.en); u1('BA', e.bass); u1('MI', e.mid); u1('HI', e.hi); u1('F', V.fl); u1('RW', V.row + V.rt); U.Q && gl.uniform3fv(U.Q, V.Q); U.WV && gl.uniform1i(U.WV, 2); U.A && gl.uniform3fv(U.A, cA); U.B && gl.uniform3fv(U.B, cB); U.S && gl.uniform1i(U.S, 0); U.L && gl.uniform1i(U.L, 1);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.useProgram(V.bl.p); const B = V.bl.U, blur = (src, dst, dx, dy, g) => { to(dst.f, dst.w, dst.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(B.S, 0); gl.uniform2f(B.R, dst.w, dst.h); gl.uniform2f(B.D, dx, dy); gl.uniform1f(B.G, g); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   blur(f[0], f[1], 1 / f[1].w, 0, 1); blur(f[1], f[2], 0, 1 / f[1].h, 0); blur(f[2], f[3], 1.2 / f[3].w, 0, 0); blur(f[3], f[4], 0, 1.2 / f[3].h, 0);
-  to(null, V.w, V.h); gl.useProgram(V.co.p); const O = V.co.U; [[f[0], 'S'], [f[2], 'S1'], [f[4], 'S2']].forEach(([x, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(O[n], i); }); gl.uniform2f(O.R, V.w, V.h); gl.uniform1f(O.K, h.K * V.en); gl.uniform1f(O.T, now / 1000 % 60); gl.uniform1f(O.F, V.fl); gl.uniform1f(O.BL, k === 'orbe' ? 0.6 : 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+  to(null, V.ow, V.oh); gl.useProgram(V.co.p); const O = V.co.U; [[f[0], 'S'], [f[2], 'S1'], [f[4], 'S2']].forEach(([x, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(O[n], i); }); gl.uniform2f(O.R, V.ow, V.oh); gl.uniform2f(O.RS, V.w, V.h); gl.uniform1f(O.K, h.K * V.en); gl.uniform1f(O.T, now / 1000 % 60); gl.uniform1f(O.F, V.fl); gl.uniform1f(O.BL, k === 'orbe' ? 0.6 : 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
   const g = e.g; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(V.c, 0, 0, e.W, e.H); return true; }
 const visFreq = new Uint8Array(1024), visWave = new Uint8Array(1024);
 // ===== Les visuels (tous aux couleurs du thème : C.a / C.b) =====
@@ -6033,7 +6068,7 @@ const VIS_MODES = [
       g.strokeStyle = q.c; g.globalAlpha = clamp(1.1 - q.z, 0, 1); g.lineWidth = (1 + (1 - q.z) * 2.5) * dpr; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
     const gl = g.createRadialGradient(cx, cy, 0, cx, cy, F * 0.5); gl.addColorStop(0, mixc(0.5, 0.35 + bass * 0.4)); gl.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalAlpha = 0.5 + hi; g.fillStyle = gl; g.fillRect(0, 0, W, H); } },
-  {n: 'CRISTAL', k: 'fra'}, {n: 'MÉTAL LIQUIDE', k: 'liq'}, {n: 'RAVE', k: 'rav'},
+  {n: 'CRISTAL', k: 'fra'}, {n: 'MÉTAL LIQUIDE', k: 'liq'}, {n: 'HOLOGRAMME', k: 'rav'},
   {n: 'SYNTHWAVE', k: 'syn', f: e => {   // soleil rétro à bandes, montagnes = spectre, sol en grille qui défile au tempo
     const {g, W, H, cx, dpr, bass, mid, kick, ca, cb, mixc, N} = e;
     const hz = H * 0.58; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -6114,10 +6149,6 @@ function visFrame(ts){
   // sillage : l'image précédente s'efface doucement
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; if (!glOk){ g.fillStyle = `rgba(0,0,0,${0.18 + 0.1 * (1 - bass)})`; g.fillRect(0, 0, W, H); }
   g.globalCompositeOperation = 'lighter';
-  // à chaque kick, un anneau part vers l'extérieur (effet tunnel)
-  if (kick > 0.06 && !glOk) VIS.rings.push({r: R0 * 0.9, a: Math.min(1, kick * 4), c: Math.random() < 0.5 ? ca : cb});
-  VIS.rings = VIS.rings.filter(k => k.a > 0.02);
-  for (const k of VIS.rings){ k.r *= 1.035 + bass * 0.03; k.a *= 0.94; g.strokeStyle = k.c; g.globalAlpha = k.a; g.lineWidth = 3 * dpr + k.a * 8 * dpr; g.beginPath(); g.arc(cx, cy, k.r, 0, Math.PI * 2); g.stroke(); }
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   const bw = Math.max(1.6, (Math.PI * Rs / N) * 0.6);
   // l'anneau du spectre s'efface plus vite que le reste (barres nettes, pas de traînée)
@@ -7528,8 +7559,9 @@ function frame(now){
   lastDraw = now;
   autoTick();
   phaseLock();
+  const hid = !$('vis').hidden; if (hid !== frame.h){ frame.h = hid; document.body.classList.toggle('visfull', hid); }   // visuel plein écran : la console cachée n'est plus dessinée, tout va au visuel
   for (const d of Object.values(decks)){
-    drawZoom(d); drawOver(d);
+    if (!hid){ drawZoom(d); drawOver(d); }
     const has = !!d.buffer;
     d.ui.empty.hidden = has && !d.loading;
     setText(d.ui.empty, d.loading ? 'ANALYSE…' : 'LOAD AUDIO HERE');
@@ -7549,11 +7581,11 @@ function frame(now){
     const label = pub ? 'EN PUBLIC' : (d.cueOn && d.playing ? 'CASQUE SEUL' : (d.cueOn ? 'CASQUE' : ''));
     setText(air, label); air.classList.toggle('pub', pub); air.classList.toggle('hp', !pub && d.cueOn);
     d.level = Math.max(peakOf(d.an, d.anBuf), d.level * 0.9);
-    drawVMeter($(`${d.id}-meter`), d.level);
+    if (!hid) drawVMeter($(`${d.id}-meter`), d.level);
   }
   mLevel = Math.max(peakOf(masterAn, mBuf), mLevel * 0.9);
   hLevel = Math.max(peakOf(hpAn, hBuf), hLevel * 0.9);
-  drawMasterMeters(mLevel, hLevel); smartFx(); vTick();
+  if (!hid){ drawMasterMeters(mLevel, hLevel); smartFx(); } vTick();
   updateLcd();
   requestAnimationFrame(frame);
 }

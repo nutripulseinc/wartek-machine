@@ -1,0 +1,1 @@
+{"redirects":[{"source":"/carte","destination":"/","permanent":false},{"source":"/carte/:p*","destination":"/","permanent":false}]}

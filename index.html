@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WARTEK">
-<meta property="og:type" content="website"><meta property="og:site_name" content="WARTEK MACHINE"><meta property="og:title" content="WARTEK MACHINE · console DJ"><meta property="og:description" content="Mixe tes propres sons sur ton téléphone, ta tablette ou ton ordi. Smart Mix automatique."><meta property="og:url" content="https://www.wartekmachine.com/"><meta property="og:image" content="https://www.wartekmachine.com/carte/carte.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="WARTEK MACHINE"><meta property="og:title" content="WARTEK MACHINE · console DJ"><meta property="og:description" content="Mixe tes propres sons sur téléphone, tablette ou ordi. Smart Mix, Smart FX, visuels. Gratuit, sans inscription."><meta property="og:url" content="https://www.wartekmachine.com/"><meta property="og:image" content="https://www.wartekmachine.com/partage/wartek.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=166" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=166">
@@ -20,10 +20,14 @@ html,body{margin:0;overscroll-behavior:none}
 body{font:14px system-ui,sans-serif}
 img{max-width:100%}
 [hidden]{display:none!important}
-#welcome{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(340px,86vw);box-sizing:border-box;padding:20px 22px 22px;border-radius:12px;background:#071013;color:#dff6f7;border:1px solid #20e6e8;box-shadow:0 0 0 1px #000,0 18px 60px #000c;text-align:center;font-family:"Exo 2",system-ui,sans-serif}
-#welcome b{display:block;font-size:19px;margin:2px 18px 8px}#welcome p{margin:0 0 16px;font-size:14px;line-height:1.45;color:#a9c4c6}
-#welcome .wel-go{display:block;padding:13px;border-radius:8px;background:#20e6e8;color:#021012;font-weight:700;font-size:16px;cursor:pointer}
-#wel-x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:#a9c4c6;font-size:24px;cursor:pointer}
+#tuto{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;padding:18px 20px 20px;border-radius:12px;background:#071013;color:#dff6f7;border:1px solid #20e6e8;box-shadow:0 0 0 1px #000,0 0 0 100vmax #000a;font:500 15px/1.42 "Exo 2",system-ui,sans-serif}
+#tuto .th{display:flex;justify-content:space-between;align-items:center;margin:-6px -8px 2px 0;color:#8fb3b6;font-size:14px}#tuto .tx{border:0;background:none;color:#a9c4c6;font:600 15px "Exo 2",system-ui,sans-serif;min-height:44px;padding:0 10px;cursor:pointer}
+#tuto h2{margin:0 0 8px;font-size:21px;line-height:1.2;color:#fff}#tuto p{margin:0 0 12px;color:#bcd3d5}
+#tuto .go{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:50px;margin-top:14px;border:0;border-radius:8px;background:#20e6e8;color:#021012;font:700 17px "Exo 2",system-ui,sans-serif;cursor:pointer}#tuto .go[aria-disabled]{background:#17383b;color:#a9d6d8;pointer-events:none}
+#tuto .g2{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#ff9ae8;font:600 15px "Exo 2",system-ui,sans-serif;cursor:pointer}
+#tuto svg{display:block;width:100%;height:auto;margin:2px 0 10px}#tuto dl{margin:0;display:grid;grid-template-columns:34px 1fr;gap:7px 10px}#tuto dt{font:700 15px "Share Tech Mono",ui-monospace,monospace;color:#000;background:var(--c);border-radius:4px;text-align:center;height:22px;line-height:22px}#tuto dd{margin:0;color:#dff6f7}
+@media (orientation:landscape) and (max-height:560px){#tuto{width:min(760px,96vw);padding:10px 20px 14px}#tuto .c2{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:center}#tuto .go{min-height:46px;margin-top:8px}}
+#editor.guide #ed-title{text-transform:none!important;letter-spacing:0!important;font-size:19px!important;line-height:1.25;white-space:normal!important}#editor.guide #ed-save{outline:3px solid #3dffb0;outline-offset:3px}
 </style>
 <script>
 // SECOURS AU DÉMARRAGE : si l'appli ne démarre pas, on affiche l'erreur à l'écran (pour me l'envoyer en capture)
@@ -51,7 +55,7 @@ img{max-width:100%}
 </script>
 </head>
 <body>
-<div id="welcome" hidden><button id="wel-x" aria-label="Fermer">×</button><b>Ajoute tes sons pour mixer</b><p>Choisis au moins deux morceaux sur ton appareil. Ils restent chez toi, rien n'est envoyé sur internet.</p><label class="wel-go" for="lib-file">Choisir mes sons</label></div>
+<div id="tuto" role="dialog" aria-label="Guide de démarrage" hidden></div>
 <div id="wkIntro" aria-hidden="true"><div class="wk-in">
 <img class="wk-logo" alt="" src="assets/a8512ce8f31b.png">
 <div class="wk-row"><i class="wk-l"></i><b class="wk-m">MACHINE</b><i class="wk-r"></i></div></div></div>
@@ -1537,6 +1541,28 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
 @keyframes sfFlow{to{background-position:-200% 0}}
 body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:400;font-size:17px}
 @media (max-height:690px) and (orientation:portrait){.vtabs .vk,.vfoot .vk,.vfoot{min-height:32px}#vert{gap:4px}.vbody{padding:12px 13px}#vgrid{gap:4px}.vp small,.vp.vide small{display:none}.vp i{left:9px;top:6px}.vp b{font-size:11.5px}.vp.vide b{font-size:16px}.vdk{height:50px}#vsmart{width:60px;height:60px}#vsfx{height:36px}.vdecks{grid-template-columns:1fr 60px 1fr}.vplay{width:38px;height:38px}.vdk{grid-template-columns:38px 1fr}}
+
+/* ===== v238 — pads en caoutchouc éclairé (table de base) ===== */
+body.vert[data-skin="neon"] .vp{border:0;border-image:none;border-radius:10px;padding:2px 5px;color:#fff;background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff2e,#ffffff08 16%,#0000 40%),radial-gradient(115% 105% at 50% 112%,color-mix(in srgb,var(--pc) 86%,#fff),color-mix(in srgb,var(--pc) 82%,#0b0d10) 45%,color-mix(in srgb,var(--pc) 52%,#0b0d10) 100%);box-shadow:0 0 0 1px #000,0 0 0 3px #04060a,0 0 13px 3px color-mix(in srgb,var(--pc) 55%,transparent),inset 0 1px 0 #ffffff59,inset 0 -4px 7px #0008}
+body.vert[data-skin="neon"] #vgrid{gap:10px}
+body.vert[data-skin="neon"] .vp::before{inset:0;border:0;border-radius:inherit;box-shadow:none;opacity:1;background:none}
+body.vert[data-skin="neon"] .vp b{font-size:13px;text-shadow:0 1px 2px #000,0 0 4px #000c}
+body.vert[data-skin="neon"] .vp i{left:7px;top:4px;color:#fff;opacity:.65}
+body.vert[data-skin="neon"] .vp u{left:9px;right:9px;bottom:6px;background:#fff}
+body.vert[data-skin="neon"] .vp.vide{background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff1c,#ffffff05 16%,#0000 40%),#1a1f24;box-shadow:0 0 0 1px #000,0 0 0 3px #04060a,inset 0 1px 0 #ffffff33,inset 0 -4px 7px #0008}
+body.vert[data-skin="neon"] .vp.vide::before{opacity:0}
+body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(.set,.cur,.hit,.vide){background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff24,#ffffff06 16%,#0000 40%),radial-gradient(115% 105% at 50% 118%,color-mix(in srgb,var(--pc) 78%,#0b0d10),color-mix(in srgb,var(--pc) 38%,#0f1216) 60%,color-mix(in srgb,var(--pc) 14%,#14181c))}
+body.vert[data-skin="neon"] .vp.set::before,body.vert[data-skin="neon"] .vp.run::before,body.vert[data-skin="neon"] .vp.cur::before{background:color-mix(in srgb,var(--pc) 45%,#ffffff40);box-shadow:0 0 16px 2px var(--pc)}
+body.vert[data-skin="neon"] .vp.hit{transform:translateY(1px) scale(.985)}
+body.vert[data-skin="neon"] .vp.hit::before{background:color-mix(in srgb,var(--pc) 62%,#fff)!important;box-shadow:0 0 26px 4px var(--pc)!important}
+.vcol{flex:1;height:44px;border:2px solid #000;border-radius:7px;background:linear-gradient(#fff3,#0000 45%),var(--c);touch-action:manipulation}.vcol.on{outline:2px solid #fff;outline-offset:1px}
+/* éditeur en vertical : tout tient à l'écran, « Enregistrer » toujours visible */
+body.vert #editor .dpanel{height:calc(100% - 40px)!important;grid-template-columns:minmax(0,1fr)}
+body.vert #editor .dhead{flex-wrap:wrap;gap:10px}body.vert #editor #ed-title{flex:1 1 100%;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.vert #editor .dhead .dbtn{flex:1 1 auto;padding:0 10px;min-height:56px;white-space:nowrap;font-size:16px}
+body.vert #editor .edbody{grid-template-columns:minmax(0,1fr);grid-template-rows:130px minmax(230px,1fr) auto auto auto;overflow-y:auto;overflow-x:hidden}
+body.vert #editor .edbar{gap:12px}body.vert #editor .edgrp{flex-wrap:wrap;gap:8px}body.vert #editor .edgrp button{height:52px}body.vert #editor .edlbl{flex:1 1 100%}body.vert #editor .edinfo{flex:1 1 100%}
+body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(:nth-child(4n+1)) i{display:none}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1721,6 +1747,10 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
       <div class="dhead"><h2>Réglages</h2><button class="dbtn" data-close>Fermer</button></div>
       <div class="sbody">
         <div class="sgroup">
+          <h3>Guide de démarrage</h3>
+          <button class="dbtn" id="tuto-go" style="width:100%">Revoir le guide</button>
+        </div>
+        <div class="sgroup">
           <h3>Sens de l'écran (téléphone)</h3>
           <p style="margin:0 0 8px;opacity:.8;font-size:15px">À l'horizontale : la console en grand. À la verticale : la console en haut et 16 gros pads dessous.</p>
           <div class="seg" style="display:flex;gap:8px"><button class="dbtn" data-orient="auto">Suit le téléphone</button><button class="dbtn" data-orient="land">Horizontal</button><button class="dbtn" data-orient="port">Vertical</button></div>
@@ -1770,7 +1800,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 237</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 238</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3412,7 +3442,7 @@ function padDown(d, i, btn){
     if (i <= 4){ const k = STEM_TR[i - 1]; mk[k] = mk[k] ? 0 : 1; if (!STEM_TR.some(x => mk[x])) mk[k] = 1; }
     else if (i === 5) Object.assign(mk, {drums: 1, bass: 1, other: 1, vocals: 0}); else if (i === 6) Object.assign(mk, {drums: 0, bass: 0, other: 0, vocals: 1}); else Object.assign(mk, {drums: 1, bass: 1, other: 1, vocals: 1});
     d.stemSet(mk); return; }
-  const k = PERF[i][0];
+  const k = PERF[i][0]; if (!d.playing && k !== 'vstart' && k[0] !== 'k'){ toast(`Lance d'abord la platine ${d.id}.`, 1500); return; }
   if (k === 'brake') d.brake(); else if (k === 'spin') d.spinback(); else if (k === 'rev') d.revStart(); else if (k === 'dive') d.diveStart();
   else if (k === 'echo') d.echoOut(); else if (k === 'vstart') d.vinylStart();
   else if (k === 'kkill') d.kickMode(d.kkMode === 'kill' ? null : 'kill'); else if (k === 'konly') d.kickMode(d.kkMode === 'only' ? null : 'only');
@@ -3973,8 +4003,8 @@ function sampleBpm(buf, start, ref, name){
   for (const n of [2, 4, 8, 16, 32, 64, 128]){ const b = n * 60 / dur; if (b < 70 || b > 260) continue;
     const sc = Math.abs(Math.log2(b / ref)) + (b < 110 || b > 230 ? 0.6 : 0); if (sc < bs){ bs = sc; best = b; } }
   if (!best) return null; best = Math.round(best * 10) / 10; if (Math.abs(best - Math.round(best)) <= 0.35) best = Math.round(best); return best; }
-const smpRec = sm => ({name: sm.name, label: sm.label || null, end: sm.end ?? null, blob: sm.blob, bpm: sm.bpm, start: sm.start, k: sm.k ?? null, q: sm.q, vol: sm.vol || 0, loop: !!sm.loop, cap: !!sm.cap, ph: sm.ph || 0});
-const recSmp = async rec => ({name: rec.name, blob: rec.blob, custom: true, bpm: rec.bpm ?? null, start: rec.start ?? 0, k: rec.k ?? null, q: rec.q ?? 'now', label: rec.label || null, end: rec.end ?? null, vol: rec.vol || 0, loop: !!rec.loop, cap: !!rec.cap, ph: rec.ph || 0, buffer: await decode(await rec.blob.arrayBuffer())});
+const smpRec = sm => ({name: sm.name, label: sm.label || null, end: sm.end ?? null, blob: sm.blob, bpm: sm.bpm, start: sm.start, k: sm.k ?? null, q: sm.q, vol: sm.vol || 0, loop: !!sm.loop, cap: !!sm.cap, ph: sm.ph || 0, col: sm.col || null, bi: !!sm.builtin});
+const recSmp = async rec => ({name: rec.name, blob: rec.blob, custom: true, bpm: rec.bpm ?? null, start: rec.start ?? 0, k: rec.k ?? null, q: rec.q ?? 'now', label: rec.label || null, end: rec.end ?? null, vol: rec.vol || 0, loop: !!rec.loop, cap: !!rec.cap, ph: rec.ph || 0, col: rec.col || null, builtin: !!rec.bi, buffer: await decode(await rec.blob.arrayBuffer())});
 async function sampleSave(d, i, sm = d.samples[i]){ if (!sm || !sm.blob) return;
   try { await idb('samples', 'readwrite', st => st.put(smpRec(sm), `${d.id}${i}`)); }
   catch(err){ toast('Pas de place pour garder ce sample : il sera à remettre la prochaine fois.'); } }
@@ -7019,10 +7049,27 @@ $('qp-ok').addEventListener('click', () => {
   if (auto && endOfList){ const cur = Object.values(decks).find(x => x.playing); if (cur){ endOfList = false; queueNext(cur, other(cur)); } }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-qpick]'); if (b) openQPick(b.dataset.qpick); });
-function welcome(){ const w = $('welcome'); if (w) w.hidden = !welcome.ready || welcome.off || lib.length > 0; }
-$('wel-x').addEventListener('click', () => { welcome.off = true; welcome(); }); setInterval(() => { if (welcome.ready && !$('welcome').hidden) welcome(); }, 700);
-$('lib-file').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length){ const vide = !decks.A.item && !decks.B.item, i0 = addFiles(files), L = addFiles.last.slice(0, 2); renderLib(); welcome();
-  if (vide && i0 >= 0) for (const [k, t] of L.entries()){ const d = k ? 'B' : 'A'; if (!decks[d].item && !decks[d].playing) await loadItem(lib.indexOf(t), d); } } });
+// ===================== v238 — GUIDE DE DÉMARRAGE (1re visite) : charger, vérifier les points, enregistrer, lancer le mix =====================
+const TU = {step: 0, solo: false, key: '', ed: null, ok: {}}; const tuSeen = v => { try { if (v) localStorage.setItem('wm-tuto', '1'); return localStorage.getItem('wm-tuto') === '1'; } catch(e){ return true; } };
+const TU_SVG = `<svg viewBox="0 0 360 92" aria-hidden="true"><g fill="#4d8f94">${Array.from({length: 88}, (_, i) => { const x = i / 88, h = (x < 0.05 ? 10 : x < 0.3 ? 14 + 40 * (x - 0.05) : x < 0.5 ? 52 : x < 0.64 ? 14 : x < 0.88 ? 54 : 10) * (0.82 + 0.18 * Math.abs(Math.sin(i * 2.3))); return `<rect x="${(4 + i * 4).toFixed(0)}" y="${(58 - h / 2).toFixed(1)}" width="2.6" height="${h.toFixed(1)}"/>`; }).join('')}</g>${[['S1', 10, '#20e6e8'], ['B1', 108, '#3dffb0'], ['B2', 230, '#e6ff3a'], ['C', 292, '#ffb13d'], ['F', 322, '#ff5a78']].map(([n, x, c]) => `<path d="M${x} 20V90" stroke="${c}" stroke-width="2.4"/><rect x="${x - 1}" y="4" width="${n.length > 1 ? 24 : 15}" height="17" rx="3" fill="${c}"/><text x="${x + (n.length > 1 ? 11 : 6.5)}" y="17" font-size="12.5" font-weight="700" text-anchor="middle" fill="#000" font-family="ui-monospace,monospace">${n}</text>`).join('')}</svg>`;
+function tuGo(n, solo){ TU.step = n; TU.solo = !!solo; TU.key = ''; $('tuto').hidden = !n; tuDraw(); }
+function tuEnd(){ tuSeen(true); TU.ed = null; $('editor').classList.remove('guide'); tuGo(0); }
+function tuDraw(){ if (!TU.step) return; const el = $('tuto'), n = Object.values(decks).filter(d => d.item && d.buffer && d.item.struct).length, load = Object.values(decks).some(d => d.loading) || PREP_N > 0, st = TU.step, k = [st, n, load, TU.solo, TU.ok.A, TU.ok.B].join(); if (k === TU.key) return; TU.key = k;
+  if (TU.solo && n) return tuEnd(); if (st === 1 && n >= 2) return tuGo(2);
+  const hd = `<div class="th"><span>${TU.solo ? '' : `Étape ${st} sur 4`}</span><button class="tx" data-tu="x">${TU.solo ? 'Fermer' : 'Passer le guide'}</button></div>`;
+  el.innerHTML = hd + (st === 1 ? `<h2>${TU.solo ? 'Ajoute tes sons pour mixer' : n ? 'Encore un son' : 'Bienvenue ! Charge tes sons'}</h2><p>${n && !TU.solo ? 'Il en faut deux : un par platine.' : 'Choisis au moins deux morceaux sur ton appareil. Ils restent chez toi, rien n\'est envoyé sur internet.'}</p>${load ? '<div class="go" aria-disabled="true">Analyse en cours…</div>' : '<label class="go" for="lib-file">Choisir mes sons</label>'}`
+    : st === 2 ? `<h2>Vérifie les points</h2><div class="c2"><div>${TU_SVG}<p>L'appli les a placés toute seule. Un coup d'œil suffit pour être sûr que le mix tombe pile.</p></div><div><dl><dt style="--c:#20e6e8">S1</dt><dd>Le début du son.</dd><dt style="--c:#3dffb0">B1</dt><dd>La première grosse basse, le drop.</dd><dt style="--c:#e6ff3a">B2</dt><dd>La dernière grosse basse. Le B1 du son suivant tombe pile dessus.</dd><dt style="--c:#ffb13d">C</dt><dd>La coupure, si tu veux couper le son net. Facultatif.</dd><dt style="--c:#ff5a78">F</dt><dd>La fin : le son est sorti du mix.</dd></dl></div></div><button class="go" data-tu="A">Voir les points du 1er son</button><button class="g2" data-tu="mix">C'est bon, passer au mix</button>`
+    : st === 3 ? `<h2>${TU.ok.B ? 'Tes deux sons sont prêts' : 'Son 1 enregistré'}</h2><p>${TU.ok.B ? 'Tes réglages sont gardés pour toutes les prochaines fois.' : 'Il a maintenant un ✓ dans ta bibliothèque et ses réglages sont gardés. Fais pareil avec le deuxième.'}</p>${TU.ok.B ? '<button class="go" data-tu="mix">Passer au mix</button>' : '<button class="go" data-tu="B">Voir les points du 2e son</button><button class="g2" data-tu="mix">Passer au mix</button>'}`
+    : `<h2>Lance le Smart Mix</h2><p>La platine A démarre, puis le deuxième son entre tout seul, kicks calés, son B1 pile sur le B2 du premier. Ajoute d'autres sons dans « À suivre » et ça ne s'arrête plus.</p><p>En tenant le téléphone à la verticale, tu as aussi les 16 pads et SMART FX, qui joue les effets tout seul.</p><button class="go" data-tu="start">Lancer le Smart Mix</button>`); el.scrollTop = 0; }
+$('tuto').addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const a = b.dataset.tu;
+  if (a === 'x') tuEnd(); else if (a === 'mix') tuGo(4); else if (a === 'start'){ tuEnd(); if (!auto) $('auto').click(); toast('C\'est parti ! Le deuxième son entrera tout seul.', 4000); }
+  else { const d = decks[a]; TU.ed = a; $('tuto').hidden = true; openEditor(d); if ($('editor').hidden){ TU.ed = null; $('tuto').hidden = false; return; } $('editor').classList.add('guide'); document.querySelector('#editor [data-go="bass"]').click(); $('ed-title').textContent = 'Voici le B1. Touche Écouter : la grosse basse doit arriver pile dessus. C\'est bon ? Enregistre.'; } });
+$('ed-save').addEventListener('click', () => { if (TU.ed) TU.ok[TU.ed] = true; }, true);
+setInterval(() => { if (TU.ed && $('editor').hidden){ const a = TU.ed; TU.ed = null; $('editor').classList.remove('guide'); tuGo(TU.ok[a] ? 3 : a === 'A' ? 2 : 3); } else if (TU.step && !$('tuto').hidden) tuDraw(); }, 400);
+function welcome(){ if (lib.length) return; TU.ok = {}; tuGo(1, tuSeen()); }
+$('tuto-go').addEventListener('click', () => { $('settings').hidden = true; TU.ok = {}; tuGo(1); });
+$('lib-file').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length){ addFiles(files); const L = addFiles.last.slice(); renderLib();
+  for (const id of ['A', 'B']){ const o = decks[id === 'A' ? 'B' : 'A'], t = L.find(t => t !== o.item && lib.includes(t)); if (t && !decks[id].item && !decks[id].playing){ L.splice(L.indexOf(t), 1); await loadItem(lib.indexOf(t), id); } } } });
 let STORE_EST = null;
 $('diag-copy').addEventListener('click', async () => {
   try { const e = await navigator.storage.estimate(), p = navigator.storage.persisted ? await navigator.storage.persisted() : null; STORE_EST = {utilise_mo: Math.round(e.usage / 1e6), max_mo: Math.round(e.quota / 1e6), protege: p}; } catch(e){}
@@ -7932,7 +7979,7 @@ VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['clap', 'CLAP'], ['impact', 'IMPACT'], ['screech', 'SCREECH'], ['hoover', 'HOOVER'], ['sirene', 'SIRÈNE'], ['riser', 'RISER', 160]];
 const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', clap: 'assets/hc_clap.flac', impact: 'assets/hc_impact.flac', screech: 'assets/hc_screech.flac', hoover: 'assets/hc_hoover.flac', sirene: 'assets/hc_sirene.flac', riser: 'assets/hc_riser.flac'};
-const VCOL = ['#ff4f6d', '#ff4f6d', '#ff9a3d', '#ff9a3d', '#ffe23a', '#ffe23a', '#43ffa0', '#43ffa0'];
+const VCOL = ['#ff2f4e', '#ff6b1a', '#ffb321', '#f0f03c', '#39f07d', '#1fe0e6', '#4c86ff', '#b65cff', '#ff4fc3'];
 const VMODES = [['samp', 'SAMPLER'], ['hot', 'HOT CUE'], ['roll', 'ROLL'], ['slicer', 'SLICER'], ['perf', 'FX']];
 async function vLoad(){
   if (VT.loaded) return; VT.loaded = true;
@@ -7989,10 +8036,37 @@ $('vfile').addEventListener('change', async e => { const f = e.target.files[0], 
   } catch(err){ toast('Ce son n\'a pas pu être lu. Essaie un MP3, WAV ou M4A.'); } });
 // ---- affichage ----
 const vDeck = i => i < 8 ? decks.A : decks.B;
+// v238 — PADS FX : tu tiens = l'effet, tu lâches = le son revient pile où il en serait (la platine ne s'arrête plus jamais).
+// Un simple coup joue l'effet en entier (frein, spin, écho), puis le son revient sur un temps.
+const VPERF = [['brake', 'BRAKE'], ['spin', 'SPIN BACK'], ['rev', 'REVERSE'], ['dive', 'DIVE'], ['echo', 'ECHO OUT'], ['gate', 'GATE'], ['kkill', 'KICK KILL'], ['konly', 'KICK ONLY']];
+function vfxDown(d, i){ const q = VPERF[i][0], now = ctx.currentTime; if (!d.playing || !d.src) return;
+  if (q === 'kkill' || q === 'konly'){ clearTimeout(d._kkT); d._kk0 = now; d.kickMode(q === 'kkill' ? 'kill' : 'only'); return; }
+  if (d.vfx) vfxEnd(d, now + 0.02); if (d.perfBusy && !(d.vfxT > now)) return; proTake(d); if (!d.src) return;
+  const t = Math.max(now + 0.015, (d.vfxT || 0) + 0.012), p0 = d.posAt(t), s = d.src, k = d.rate / (s._k || 1), T = d.beatLen ? d.beatLen / d.rate : 0.4, G = s._g.gain; if (d.loop){ d.loop = null; s.loop = false; } d.slipRef = null;
+  const v = d.vfx = {q, s, t, p0, min: T}; d.perfBusy = true; clearTimeout(d._vfT);
+  const cut = (at, len) => { G.setValueAtTime(1, at); G.linearRampToValueAtTime(0, at + len); };
+  if (q === 'brake'){ const B = clamp(2 * T, 0.55, 1.1); s.playbackRate.cancelScheduledValues(now); s.playbackRate.setValueAtTime(k, t); s.playbackRate.linearRampToValueAtTime(0.0005, t + B); cut(t + B * 0.8, B * 0.2); v.min = B; }
+  else if (q === 'dive'){ s.playbackRate.cancelScheduledValues(now); s.playbackRate.setValueAtTime(k, t); s.playbackRate.exponentialRampToValueAtTime(k * 0.5, t + 0.45); }
+  else if (q === 'spin' || q === 'rev'){ const sp = q === 'spin', r = ctx.createBufferSource(), g = gain(0); r.buffer = d.revBuf(Math.max(0.05, p0), sp ? 5 : 24); r.connect(g); g.connect(d.input);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.005); cut(t, 0.005);
+    if (sp){ r.playbackRate.setValueAtTime(3 * d.rate, t); r.playbackRate.exponentialRampToValueAtTime(0.05, t + 1); g.gain.setValueAtTime(1, t + 0.6); g.gain.linearRampToValueAtTime(0, t + 1); v.min = 1; } else { r.playbackRate.value = d.rate; v.min = T; }
+    r.start(t); v.r = r; v.g = g; }
+  else if (q === 'echo'){ clearTimeout(d._eoT); d.fxHold = d.fxHold || {}; d.fxHold.echo = true; d.fxGate('echo', true); d.perfEcho = true; d.ecD.delayTime.setTargetAtTime(clamp(0.75 * T, 0.05, 3.9), now, 0.01); d.ecFb.gain.setTargetAtTime(0.72, now, 0.02); d.ecWet.gain.cancelScheduledValues(now); d.ecWet.gain.setTargetAtTime(0.95, now, 0.01);
+    const c = t + T / 2; cut(c, 0.015); v.min = 2.5 * T; }
+  else if (q === 'gate'){ const st = T / 4, fb = d.firstBeat || 0, bl = d.beatLen || T, ph = (p0 - fb) / (bl / 4); let g0 = t + (Math.ceil(ph - 1e-6) - ph) * st; for (let j = 0; j < 160; j++){ const a = g0 + j * st, on = j % 2 === 1; G.setValueAtTime(on ? 0 : 1, a); G.linearRampToValueAtTime(on ? 1 : 0, a + 0.004); } v.min = 2 * T; } }
+function vfxUp(d, i){ const q = VPERF[i][0]; if (q === 'kkill' || q === 'konly'){ const m = q === 'kkill' ? 'kill' : 'only', w = (d._kk0 || 0) + 2 * (d.beatLen || 0.4) / d.rate - ctx.currentTime, off = () => { if (d.kkMode === m) d.kickMode(null); }; if (w > 0.02) d._kkT = setTimeout(off, w * 1000); else off(); return; }
+  const v = d.vfx; if (!v || v.q !== q) return; let tR = Math.max(ctx.currentTime + 0.02, v.t + v.min); if (d.beatLen && /brake|spin|echo/.test(q)){ const fb = d.firstBeat || 0, p = v.p0 + (tR - v.t) * d.rate; tR += (fb + Math.ceil((p - fb) / d.beatLen - 1e-6) * d.beatLen - p) / d.rate; } vfxEnd(d, tR); }
+function vfxEnd(d, tR){ const v = d.vfx; if (!v) return; d.vfx = null; const now = ctx.currentTime, G = v.s._g.gain, done = () => { d.perfBusy = false; };
+  if (v.g){ try { v.g.gain.cancelScheduledValues(tR); if (v.q === 'rev') v.g.gain.setValueAtTime(1, tR); v.g.gain.linearRampToValueAtTime(0, tR + 0.006); v.r.stop(tR + 0.01); } catch(e){} }
+  if (v.q === 'echo'){ d.ecWet.gain.setTargetAtTime(0, tR, 0.3); clearTimeout(d._eoT); d._eoT = setTimeout(() => { d.perfEcho = false; if (d.fxHold) d.fxHold.echo = false; d.applyFx(); }, (tR - now) * 1000 + 1800); }
+  if (!d.playing || d.src !== v.s){ done(); return; }
+  if (v.q === 'gate'){ G.cancelScheduledValues(tR); G.setTargetAtTime(1, tR, 0.004); d.vfxT = tR; d._vfT = setTimeout(done, Math.max(0, tR - now) * 1000 + 15); return; }
+  d.relaunch(tR, v.p0 + (tR - v.t) * d.rate); if (v.q !== 'dive') G.cancelScheduledValues(tR);
+  d.vfxT = tR; d._vfT = setTimeout(done, Math.max(0, tR - now) * 1000 + 15); }
 function vPads(){ if (!VT.on) return; const g = $('vgrid'), m = VT.mode; g.dataset.m = m;
   g.innerHTML = Array.from({length: 16}, (_, i) => { const k = i % 8, D = i < 8 ? 'A' : 'B', dc = `var(--${D.toLowerCase()})`;
-    if (m === 'samp'){ const s = VT.pads[i], c = !s ? '#5b6a6e' : s.cap ? '#b46bff' : VCOL[i] || '#20e6e8'; return `<button class="vp${s ? '' : ' vide'}" data-v="${i}" style="--pc:${c}"><i>${i + 1}</i><b>${s ? esc(s.label || s.name) : '+'}</b><small>${s ? (s.loop ? '↻ boucle' : s.bpm ? Math.round(s.bpm) + ' BPM' : '') : 'vide'}</small><u></u></button>`; }
-    const [t, s] = m === 'hot' ? ['ABCDEFGH'[k], ''] : m === 'roll' ? [['1/32', '1/16', '1/8', '1/4', '1/2', '1', '2', '4'][k], k > 4 ? 'temps' : 'temps'] : m === 'slicer' ? [k + 1, 'tranche'] : [PERF[k][1], /rev|dive/.test(PERF[k][0]) ? 'tenir' : ''];
+    if (m === 'samp'){ const s = VT.pads[i], c = !s ? '#5b6a6e' : s.col || VCOL[i % 8]; return `<button class="vp${s ? '' : ' vide'}" data-v="${i}" style="--pc:${c}"><i>${s ? '' : i + 1}</i><b>${s ? esc(s.label || s.name) : '+'}</b><small>${s ? (s.loop ? '↻ boucle' : s.bpm ? Math.round(s.bpm) + ' BPM' : '') : ''}</small><u></u></button>`; }
+    const [t, s] = m === 'hot' ? ['ABCDEFGH'[k], ''] : m === 'roll' ? [['1/32', '1/16', '1/8', '1/4', '1/2', '1', '2', '4'][k], k > 4 ? 'temps' : 'temps'] : m === 'slicer' ? [k + 1, 'tranche'] : [VPERF[k][1], 'tenir'];
     return `<button class="vp" data-v="${i}" style="--pc:${dc}"><i>${D}</i><b>${t}</b><small>${s}</small><u></u></button>`; }).join('');
   document.querySelectorAll('[data-vm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vm === m))); document.querySelectorAll('[data-vq]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vq === VT.q)));
   $('vedit').setAttribute('aria-pressed', String(VT.edit)); $('vert').classList.toggle('edit', VT.edit); VT.els = [...g.children]; VT.tk = 0; }
@@ -8001,9 +8075,10 @@ function vDown(i, el){ if (ctx.state !== 'running') ctx.resume(); const m = VT.m
   if (m === 'samp'){ if (VT.edit || !VT.pads[i]){ vSheet(i); return; } vPlay(i); return; }
   const d = vDeck(i), k = i % 8; if (!d.buffer){ toast(`Pas de son sur la platine ${d.id}.`, 1600); return; }
   if (m === 'hot'){ const had = d.item && d.item.hot && d.item.hot[k] != null; if (VT.edit){ if (had){ d.hotDel(k); toast(`Hot cue ${'ABCDEFGH'[k]} effacé.`, 1400); } return; } if (d.hotCue(k) === 'set') toast(`Hot cue ${'ABCDEFGH'[k]} posé sur la platine ${d.id}.`, 1400); return; }
-  if (m !== 'perf' && !d.playing){ toast(`Lance d'abord la platine ${d.id}.`, 1500); return; }
+  if (!d.playing){ toast(`Lance d'abord la platine ${d.id} (${d.id === 'A' ? '2 rangées du haut' : '2 rangées du bas'}).`, 1700); return; }
+  if (m === 'perf'){ vfxDown(d, k); return; }
   vWith(d, m, () => padDown(d, k)); return 1; }
-function vUp(i, m){ if (m === 'samp' || m === 'hot') return; const d = vDeck(i), sl = d.slip; if (m === 'perf') d.slip = true; vWith(d, m, () => padUp(d, i % 8)); d.slip = sl; }   // après REVERSE le son reprend là où il en serait
+function vUp(i, m){ if (m === 'samp' || m === 'hot') return; const d = vDeck(i); if (m === 'perf'){ vfxUp(d, i % 8); return; } vWith(d, m, () => padUp(d, i % 8)); }   // après REVERSE le son reprend là où il en serait
 { const g = $('vgrid'); g.addEventListener('pointerdown', e => { const b = e.target.closest('[data-v]'); if (!b) return; e.preventDefault(); if (SFX.hold) sfUp(); const i = +b.dataset.v; b.classList.add('hit'); VT.ptr.set(e.pointerId, {i, m: VT.mode, b}); vDown(i, b); });
   const up = e => { const p = VT.ptr.get(e.pointerId); if (!p) return; VT.ptr.delete(e.pointerId); p.b.classList.remove('hit'); vUp(p.i, p.m); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up); g.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -8020,13 +8095,14 @@ $('vsmart').addEventListener('click', () => $('auto').click());
 // fiche d'un pad : mettre un son, capturer ce qui joue, nom, volume, coup / boucle, réglage fin, vider
 function vSheet(i){ const el = $('vsheet'); VT.sheet = i; el.hidden = i < 0; if (i < 0) return; const s = VT.pads[i], d = vRef() || (decks.A.buffer ? decks.A : decks.B), nm = d && d.item ? d.item.name : null, B = (a, t, c = '') => `<button class="vk ${c}" data-vs="${a}">${t}</button>`;
   el.innerHTML = `<div class="vsh"><b>Pad ${i + 1}${s ? ' · ' + esc(s.label || s.name) : ' · vide'}</b>${B('x', 'Fermer')}</div>`
-    + (s ? `<div class="vsr"><span>Nom</span><input id="vname" maxlength="18" value="${esc(s.label || s.name.slice(0, 18))}" autocomplete="off" spellcheck="false"></div><div class="vsr"><span>Volume</span>${B('v-', '−')}<b class="vsv">${s.vol > 0 ? '+' : ''}${s.vol || 0} dB</b>${B('v+', '+')}</div>`
+    + (s ? `<div class="vsr"><span>Nom</span><input id="vname" maxlength="18" value="${esc(s.label || s.name.slice(0, 18))}" autocomplete="off" spellcheck="false"></div><div class="vsr"><span>Volume</span>${B('v-', '−')}<b class="vsv">${s.vol > 0 ? '+' : ''}${s.vol || 0} dB</b>${B('v+', '+')}</div><div class="vsr"><span>Couleur</span>${VCOL.map((c, n) => `<button class="vcol${(s.col || VCOL[i % 8]) === c ? ' on' : ''}" data-vs="k${n}" style="--c:${c}" aria-label="Couleur ${n + 1}"></button>`).join('')}</div>`
       + (s.bpm ? `<div class="vsr"><span>Jeu</span>${B('one', 'Un coup', s.loop ? '' : 'on')}${B('loop', '↻ En boucle', s.loop ? 'on' : '')}</div>` : '') : '')
     + `<div class="vsr"><span>Capturer</span>${B('c1', '1 mesure')}${B('c2', '2 mesures')}${B('c4', '4 mesures')}</div><p>${nm ? `Prend ce qui joue sur la platine ${d.id}${d.loop ? ' (la boucle en cours)' : ''} : ${esc(nm)}` : 'Charge un son sur une platine pour pouvoir capturer.'}</p>`
     + `<div class="vsr">${B('file', s ? 'Remplacer par un son' : '+ Mettre un son')}${s ? B('fine', 'Réglage fin') + B('del', 'Vider') : ''}</div>`; 
   const n = $('vname'); if (n) n.addEventListener('change', () => { s.label = n.value.trim().slice(0, 18) || null; vSave(i); }); }
 $('vsheet').addEventListener('click', e => { const b = e.target.closest('[data-vs]'); if (!b) return; const i = VT.sheet, a = b.dataset.vs, s = VT.pads[i], d = vRef() || (decks.A.buffer ? decks.A : decks.B);
   if (a === 'x') vSheet(-1); else if (a[0] === 'c') vCapture(i, d, +a[1]); else if (a === 'file') vFile(i);
+  else if (/^k\d$/.test(a)){ s.col = VCOL[+a[1]]; vSave(i); vSheet(i); }
   else if (a === 'fine'){ vSheet(-1); seOpen(VD, i); }
   else if (a === 'del'){ if (VT.run[i]) vFade(VT.run[i], ctx.currentTime + 0.01); VT.run[i] = null; VT.pads[i] = null; vSave(i); vSheet(-1); toast(`Pad ${i + 1} vidé.`, 1300); }
   else if (a === 'v-' || a === 'v+'){ s.vol = clamp((s.vol || 0) + (a === 'v+' ? 2 : -2), -24, 9); vSave(i); vSheet(i); }
@@ -8040,7 +8116,7 @@ function vTick(){ if (!VT.on) return; const n = ++VT.tk, now = ctx.currentTime; 
     else if (m === 'roll') s = !!(d.loop && d.beatLen && Math.abs((d.loop.b - d.loop.a) / d.beatLen - ROLL_B[k]) < 1e-3); else if (m === 'slicer'){ s = d.slHeld === k; c = d.playing && d.sliceNow() === k; }
     else { const q = PERF[k][0]; s = (q === 'kkill' && d.kkMode === 'kill') || (q === 'konly' && d.kkMode === 'only'); }
     e.classList.toggle('set', s); e.classList.toggle('cur', c); e.classList.toggle('vide', !d.buffer); }
-  for (const id of ['A', 'B']){ const d = decks[id], E = VT.dk[id], nm = d.item ? d.item.name : 'Touche pour charger', p = d.buffer ? d.pos() / d.duration : 0, inf = d.buffer ? `${d.bpm ? vBpm(d).toFixed(1) : '—'} -${fmt(d.duration - d.pos(), 0)}` : '';
+  for (const id of ['A', 'B']){ const d = decks[id], E = VT.dk[id], nm = d.item ? d.item.name : 'Charger', p = d.buffer ? d.pos() / d.duration : 0, inf = d.buffer ? `${d.bpm ? vBpm(d).toFixed(1) : '—'} -${fmt(d.duration - d.pos(), 0)}` : d.item ? '' : 'un son';
     if (E.n !== nm) E.t.firstChild.textContent = E.n = nm; if (E.i !== inf) E.t.children[1].textContent = E.i = inf; const w = p.toFixed(3); if (E.w !== w){ E.w = w; E.b.style.transform = `scaleX(${w})`; }
     if (E.p !== d.playing){ E.p = d.playing; E.pl.classList.toggle('on', d.playing); E.pl.textContent = d.playing ? '❚❚' : '▶'; } const pb = isPublic(d); if (E.pub !== pb){ E.pub = pb; E.root.classList.toggle('pub', pb); } }
   if (VT.au !== auto){ VT.au = auto; $('vsmart').classList.toggle('on', !!auto); } }

@@ -1818,7 +1818,7 @@ body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:nth-child(n+9){grid-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 241</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 242</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8217,17 +8217,19 @@ function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.cur
   sfBar(mod(x - D, 32) / 32); }
 function sfBar(v){ v = Math.round(v * 40); if (v === SFX.bar) return; SFX.bar = v; $('vsfx').style.setProperty('--sf', v / 40); }
 // v241 — TUBE À PLASMA : les filaments ondulent avec la basse et les aigus, cognent sur chaque temps, et une décharge de la couleur du pad traverse le tube à chaque effet joué
-const SFV = {n: 0, t: 0, k: 0, a: 0, burst: [], skin: '', c: ['#20e6e8', '#ff4fd8']};
+const SFV = {n: 0, t: 0, k: 0, a: 0, sp: 0.3, dt: 0, hot: 0, burst: [], skin: '', c: ['#20e6e8', '#ff4fd8']};
 function sfFire(col, x){ const m = /^var\((--[\w-]+)\)$/.exec(col || ''); if (m) col = getComputedStyle($('vsfx')).getPropertyValue(m[1]).trim(); if (VT.on && col && CSS.supports('color', col) && col.indexOf('var(') < 0) { SFV.burst.push({c: col, t: performance.now(), x: x == null ? Math.random() : x}); if (SFV.burst.length > 5) SFV.burst.shift(); } }
-function sfDraw(now){ const V = SFV, on = SFX.on; if (++V.n % (on ? 2 : 5)) return; const cv = V.cv || (V.cv = $('vsfxc')), r = V.w && V.n % 120 ? null : cv.getBoundingClientRect(); if (r && r.width){ const W = Math.round(r.width * 2), H = Math.round(r.height * 2); if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } V.w = W; V.h = H; V.sx = 0; }
+function sfDraw(now){ const V = SFV, on = SFX.on; if (++V.n % (on ? 1 : 3)) return; const cv = V.cv || (V.cv = $('vsfxc')), r = V.w && V.n % 180 ? null : cv.getBoundingClientRect(); if (r && r.width){ const W = Math.round(r.width * 2), H = Math.round(r.height * 2); if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } V.w = W; V.h = H; V.sx = 0; }
   if (!V.w) return; const g = V.g || (V.g = cv.getContext('2d')), W = V.w, H = V.h, sk = document.body.dataset.skin || ''; if (sk !== V.skin || !V.sx){ V.skin = sk; V.sx = 1; const cs = getComputedStyle($('vsfx')); V.c = ['--c1', '--c2'].map((n, i) => cs.getPropertyValue(n).trim() || V.c[i]); const m = V.gr = g.createLinearGradient(0, 0, W, 0); m.addColorStop(0, V.c[0]); m.addColorStop(0.42, V.c[0]); m.addColorStop(0.58, V.c[1]); m.addColorStop(1, V.c[1]); }
-  const d = Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing); let k = 0; if (d && d.beatLen){ const x = (d.pos() - (d.firstBeat || 0)) / d.beatLen; k = Math.exp(-(x - Math.floor(x)) * 4.5); } V.k = k;
-  const gl = Math.round((on ? 0.3 + 0.7 * k : 0) * 25) / 25; if (gl !== V.gl){ V.gl = gl; (V.ge || (V.ge = $('vsfx').querySelector('.sfg'))).style.opacity = gl; }
-  const dt = Math.min(0.1, (now - (V.last || now)) / 1000); V.last = now; V.t += dt * (on ? (d ? 1.5 : 0.7) : 0.35); const amp = H * (on ? 0.15 + (d ? 0.26 * k : 0.05) : 0.09); V.a += (amp - V.a) * (amp > V.a ? 0.7 : 0.25);
+  const d = Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing); let k = 0; if (d && d.beatLen){ const x = (d.pos() - (d.firstBeat || 0)) / d.beatLen; k = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * x), 1.6); } V.k += (k - V.k) * 0.35; k = V.k;   // le temps se voit dans la lumière, en douceur : jamais dans la forme des ondes
+  const gl = Math.round((on ? 0.5 + 0.4 * k : 0) * 50) / 50; if (gl !== V.gl){ V.gl = gl; (V.ge || (V.ge = $('vsfx').querySelector('.sfg'))).style.opacity = gl; }
+  // défilement continu : vitesse et ampleur ne changent que lentement (selon l'intensité du passage), une image en retard ne fait pas sauter les ondes
+  const raw = Math.min(0.12, (now - (V.last || now)) / 1000); V.last = now; V.dt = V.dt ? V.dt + (raw - V.dt) * 0.12 : raw; const dt = V.dt; if (V.n % 15 === 0){ V.hot = 0; if (d && d.beatLen) try { V.hot = sfHot(d)((d.pos() - (d.firstBeat || 0)) / d.beatLen) ? 1 : 0.45; } catch(e){} }
+  const sl = 1 - Math.exp(-dt / 0.9), sp = on ? (d ? 0.75 + 0.55 * (V.hot || 0) : 0.55) : 0.3, amp = H * (on ? 0.24 + 0.14 * (V.hot || 0) : 0.09); V.sp += (sp - V.sp) * sl; V.a += (amp - V.a) * sl; V.t += dt * V.sp;
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; const mid = H / 2, T = V.t;
-  const line = (i, a, lw, st, al) => { g.beginPath(); for (let x = 0; x <= W; x += 7){ const u = x / W, e = Math.sin(Math.PI * u), y = mid + a * (0.35 + 0.65 * e) * (Math.sin(u * (9 + i * 2.7) - T * (2.6 + i * 0.7) + i * 1.9) * 0.62 + Math.sin(u * (23 + i * 5.3) + T * (4.1 - i * 0.6) + i) * 0.38); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = st; g.lineWidth = lw; g.globalAlpha = al; g.stroke(); };
-  if (on){ g.fillStyle = V.gr; g.globalAlpha = 0.10 + 0.20 * k; g.fillRect(0, 0, W, H); }
-  const L = on ? 4 : 2; for (let i = 0; i < L; i++){ const a = V.a * (1 + 0.35 * Math.sin(i * 2.1)); line(i, a, on ? 11 : 6, V.gr, on ? 0.16 : 0.08); line(i, a, on ? 2.6 : 1.8, V.gr, on ? 0.95 : 0.34); } if (on) line(1, V.a * 1.05, 1.1, '#fff', 0.35 + 0.6 * k);
+  const line = (i, a, lw, st, al) => { g.beginPath(); for (let x = 0; x <= W + 5; x += 5){ const u = x / W, e = Math.sin(Math.PI * u), y = mid + a * (0.4 + 0.6 * e) * (0.78 + 0.22 * Math.sin(T * 0.7 + i * 1.7)) * (Math.sin(u * (7.5 + i * 1.6) - T * (2.3 + i * 0.35) + i * 1.571) * 0.8 + Math.sin(u * (13 + i * 2.3) - T * (3.1 + i * 0.3) + i * 2.4) * 0.2); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = st; g.lineWidth = lw; g.globalAlpha = al; g.stroke(); };
+  if (on){ g.fillStyle = V.gr; g.globalAlpha = 0.14 + 0.10 * k; g.fillRect(0, 0, W, H); }
+  const L = on ? 4 : 2; for (let i = 0; i < L; i++){ const a = V.a * (1 + 0.35 * Math.sin(i * 2.1)); line(i, a, on ? 11 : 6, V.gr, on ? 0.16 : 0.08); line(i, a, on ? 2.6 : 1.8, V.gr, on ? 0.95 : 0.34); } if (on) line(1, V.a * 1.05, 1.1, '#fff', 0.45 + 0.3 * k);
   const pn = performance.now(); V.burst = V.burst.filter(b => pn - b.t < 520); for (const b of V.burst){ const p = (pn - b.t) / 520, cx = b.x * W, rr = W * (0.10 + 0.95 * p), q = g.createLinearGradient(cx - rr, 0, cx + rr, 0), f = (1 - p) * (1 - p); q.addColorStop(0, 'transparent'); q.addColorStop(0.5 - 0.42 * p, b.c); q.addColorStop(0.5, p < 0.25 ? '#fff' : b.c); q.addColorStop(0.5 + 0.42 * p, b.c); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.globalAlpha = 0.85 * f; g.fillRect(0, 0, W, H); line(3, H * 0.42 * f, 3, b.c, f); }
   g.globalAlpha = 1; }
 $('vsfx').addEventListener('click', () => { if (ctx.state !== 'running') ctx.resume(); sfSet(!SFX.on); });

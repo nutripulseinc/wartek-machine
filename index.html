@@ -1542,20 +1542,21 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
 body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:400;font-size:17px}
 @media (max-height:690px) and (orientation:portrait){.vtabs .vk,.vfoot .vk,.vfoot{min-height:32px}#vert{gap:4px}.vbody{padding:12px 13px}#vgrid{gap:4px}.vp small,.vp.vide small{display:none}.vp i{left:9px;top:6px}.vp b{font-size:11.5px}.vp.vide b{font-size:16px}.vdk{height:50px}#vsmart{width:60px;height:60px}#vsfx{height:36px}.vdecks{grid-template-columns:1fr 60px 1fr}.vplay{width:38px;height:38px}.vdk{grid-template-columns:38px 1fr}}
 
-/* ===== v238 — pads en caoutchouc éclairé (table de base) ===== */
-body.vert[data-skin="neon"] .vp{border:0;border-image:none;border-radius:10px;padding:2px 5px;color:#fff;background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff2e,#ffffff08 16%,#0000 40%),radial-gradient(115% 105% at 50% 112%,color-mix(in srgb,var(--pc) 86%,#fff),color-mix(in srgb,var(--pc) 82%,#0b0d10) 45%,color-mix(in srgb,var(--pc) 52%,#0b0d10) 100%);box-shadow:0 0 0 1px #000,0 0 0 3px #04060a,0 0 13px 3px color-mix(in srgb,var(--pc) 55%,transparent),inset 0 1px 0 #ffffff59,inset 0 -4px 7px #0008}
-body.vert[data-skin="neon"] #vgrid{gap:10px}
-body.vert[data-skin="neon"] .vp::before{inset:0;border:0;border-radius:inherit;box-shadow:none;opacity:1;background:none}
-body.vert[data-skin="neon"] .vp b{font-size:13px;text-shadow:0 1px 2px #000,0 0 4px #000c}
-body.vert[data-skin="neon"] .vp i{left:7px;top:4px;color:#fff;opacity:.65}
-body.vert[data-skin="neon"] .vp u{left:9px;right:9px;bottom:6px;background:#fff}
-body.vert[data-skin="neon"] .vp.vide{background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff1c,#ffffff05 16%,#0000 40%),#1a1f24;box-shadow:0 0 0 1px #000,0 0 0 3px #04060a,inset 0 1px 0 #ffffff33,inset 0 -4px 7px #0008}
-body.vert[data-skin="neon"] .vp.vide::before{opacity:0}
-body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(.set,.cur,.hit,.vide){background:url(assets/padgrain.webp) 0 0/96px,linear-gradient(#ffffff24,#ffffff06 16%,#0000 40%),radial-gradient(115% 105% at 50% 118%,color-mix(in srgb,var(--pc) 78%,#0b0d10),color-mix(in srgb,var(--pc) 38%,#0f1216) 60%,color-mix(in srgb,var(--pc) 14%,#14181c))}
-body.vert[data-skin="neon"] .vp.set::before,body.vert[data-skin="neon"] .vp.run::before,body.vert[data-skin="neon"] .vp.cur::before{background:color-mix(in srgb,var(--pc) 45%,#ffffff40);box-shadow:0 0 16px 2px var(--pc)}
-body.vert[data-skin="neon"] .vp.hit{transform:translateY(1px) scale(.985)}
-body.vert[data-skin="neon"] .vp.hit::before{background:color-mix(in srgb,var(--pc) 62%,#fff)!important;box-shadow:0 0 26px 4px var(--pc)!important}
-.vcol{flex:1;height:44px;border:2px solid #000;border-radius:7px;background:linear-gradient(#fff3,#0000 45%),var(--c);touch-action:manipulation}.vcol.on{outline:2px solid #fff;outline-offset:1px}
+/* ===== v239 — pads lisses et carrés, éclairés de l'intérieur (table de base) ===== */
+body.vert[data-skin="neon"] .vbody{container-type:size;border-image-width:30px;padding:11px 10px}
+body.vert[data-skin="neon"] #vgrid{gap:8px;width:min(100%,122cqh);margin:0 auto}
+body.vert[data-skin="neon"] .vp{--l:62%;border:0;border-image:none;border-radius:5px;padding:2px 4px;color:#07090c;background:radial-gradient(ellipse 62% 62% at 50% 50%,color-mix(in srgb,var(--pc) var(--l),#fff),var(--pc) 100%);box-shadow:0 0 0 2px #020304,0 0 0 3px #2b3035,0 0 14px 2px color-mix(in srgb,var(--pc) 42%,transparent),inset 0 0 0 1px #ffffff59,inset 0 0 10px color-mix(in srgb,var(--pc) 70%,#000)}
+body.vert[data-skin="neon"] .vp::before{inset:0;border:0;border-radius:inherit;background:none;box-shadow:none;opacity:1}
+body.vert[data-skin="neon"] .vp b{font-size:13px;text-shadow:none}body.vert[data-skin="neon"] .vp small{text-shadow:none;opacity:.8;font-weight:700}
+body.vert[data-skin="neon"] .vp i{left:6px;top:4px;color:#07090c;opacity:.6;text-shadow:none}
+body.vert[data-skin="neon"] .vp u{left:7px;right:7px;bottom:5px;background:#07090c}
+body.vert[data-skin="neon"] .vp.vide{color:#d9e3e5;background:radial-gradient(ellipse 70% 70% at 50% 50%,color-mix(in srgb,var(--pc) 30%,#14181c),color-mix(in srgb,var(--pc) 13%,#0d1013));box-shadow:0 0 0 2px #020304,0 0 0 3px #22272b,inset 0 0 0 1px color-mix(in srgb,var(--pc) 34%,transparent)}
+body.vert[data-skin="neon"] .vp.vide i{color:#d9e3e5}
+body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(.vide):not(.set,.cur,.run){--l:78%}
+body.vert[data-skin="neon"] .vp.set::before,body.vert[data-skin="neon"] .vp.run::before,body.vert[data-skin="neon"] .vp.cur::before{background:radial-gradient(ellipse at 50% 50%,#ffffffb8,#fff0 78%);box-shadow:0 0 18px 4px var(--pc)}
+body.vert[data-skin="neon"] .vp.hit{transform:scale(.97)}
+body.vert[data-skin="neon"] .vp.hit::before{background:radial-gradient(ellipse at 50% 50%,#fff 25%,color-mix(in srgb,var(--pc) 45%,#fff))!important;box-shadow:0 0 30px 8px var(--pc)!important}
+.vcols{display:grid;grid-template-columns:66px repeat(8,1fr)}.vcols>span{grid-row:1/3}.vcol{height:44px;padding:0;border:2px solid #000;border-radius:5px;background:radial-gradient(color-mix(in srgb,var(--c) 62%,#fff),var(--c));touch-action:manipulation}.vcol.on{outline:2px solid #fff;outline-offset:1px}
 /* éditeur en vertical : tout tient à l'écran, « Enregistrer » toujours visible */
 body.vert #editor .dpanel{height:calc(100% - 40px)!important;grid-template-columns:minmax(0,1fr)}
 body.vert #editor .dhead{flex-wrap:wrap;gap:10px}body.vert #editor #ed-title{flex:1 1 100%;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1563,6 +1564,8 @@ body.vert #editor .dhead .dbtn{flex:1 1 auto;padding:0 10px;min-height:56px;whit
 body.vert #editor .edbody{grid-template-columns:minmax(0,1fr);grid-template-rows:130px minmax(230px,1fr) auto auto auto;overflow-y:auto;overflow-x:hidden}
 body.vert #editor .edbar{gap:12px}body.vert #editor .edgrp{flex-wrap:wrap;gap:8px}body.vert #editor .edgrp button{height:52px}body.vert #editor .edlbl{flex:1 1 100%}body.vert #editor .edinfo{flex:1 1 100%}
 body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(:nth-child(4n+1)) i{display:none}
+body.vert[data-skin="neon"] #vgrid[data-m="hot"] .vp:not(.set,.hit){color:#d9e3e5;background:radial-gradient(ellipse 70% 70% at 50% 50%,color-mix(in srgb,var(--pc) 30%,#14181c),color-mix(in srgb,var(--pc) 13%,#0d1013));box-shadow:0 0 0 2px #020304,0 0 0 3px #22272b,inset 0 0 0 1px color-mix(in srgb,var(--pc) 34%,transparent)}
+body.vert[data-skin="neon"] #vgrid[data-m="hot"] .vp:not(.set,.hit) i{color:#d9e3e5}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1800,7 +1803,7 @@ body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:not(:nth-child(4n+1)
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 238</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 239</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -7979,7 +7982,7 @@ VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['clap', 'CLAP'], ['impact', 'IMPACT'], ['screech', 'SCREECH'], ['hoover', 'HOOVER'], ['sirene', 'SIRÈNE'], ['riser', 'RISER', 160]];
 const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', clap: 'assets/hc_clap.flac', impact: 'assets/hc_impact.flac', screech: 'assets/hc_screech.flac', hoover: 'assets/hc_hoover.flac', sirene: 'assets/hc_sirene.flac', riser: 'assets/hc_riser.flac'};
-const VCOL = ['#ff2f4e', '#ff6b1a', '#ffb321', '#f0f03c', '#39f07d', '#1fe0e6', '#4c86ff', '#b65cff', '#ff4fc3'];
+const VCOL = ['#ff3b52', '#ff6a3d', '#ff9226', '#ffb81f', '#ffe02e', '#c8ee2c', '#5fe83a', '#2fe594', '#25e3df', '#35bdff', '#4a8dff', '#7a78ff', '#a566ff', '#d058ff', '#ff55dc', '#ff4f96'];
 const VMODES = [['samp', 'SAMPLER'], ['hot', 'HOT CUE'], ['roll', 'ROLL'], ['slicer', 'SLICER'], ['perf', 'FX']];
 async function vLoad(){
   if (VT.loaded) return; VT.loaded = true;
@@ -8065,7 +8068,7 @@ function vfxEnd(d, tR){ const v = d.vfx; if (!v) return; d.vfx = null; const now
   d.vfxT = tR; d._vfT = setTimeout(done, Math.max(0, tR - now) * 1000 + 15); }
 function vPads(){ if (!VT.on) return; const g = $('vgrid'), m = VT.mode; g.dataset.m = m;
   g.innerHTML = Array.from({length: 16}, (_, i) => { const k = i % 8, D = i < 8 ? 'A' : 'B', dc = `var(--${D.toLowerCase()})`;
-    if (m === 'samp'){ const s = VT.pads[i], c = !s ? '#5b6a6e' : s.col || VCOL[i % 8]; return `<button class="vp${s ? '' : ' vide'}" data-v="${i}" style="--pc:${c}"><i>${s ? '' : i + 1}</i><b>${s ? esc(s.label || s.name) : '+'}</b><small>${s ? (s.loop ? '↻ boucle' : s.bpm ? Math.round(s.bpm) + ' BPM' : '') : ''}</small><u></u></button>`; }
+    if (m === 'samp'){ const s = VT.pads[i], c = s && s.col || VCOL[i % 16]; return `<button class="vp${s ? '' : ' vide'}" data-v="${i}" style="--pc:${c}"><i>${s ? '' : i + 1}</i><b>${s ? esc(s.label || s.name) : '+'}</b><small>${s ? (s.loop ? '↻ boucle' : s.bpm ? Math.round(s.bpm) + ' BPM' : '') : ''}</small><u></u></button>`; }
     const [t, s] = m === 'hot' ? ['ABCDEFGH'[k], ''] : m === 'roll' ? [['1/32', '1/16', '1/8', '1/4', '1/2', '1', '2', '4'][k], k > 4 ? 'temps' : 'temps'] : m === 'slicer' ? [k + 1, 'tranche'] : [VPERF[k][1], 'tenir'];
     return `<button class="vp" data-v="${i}" style="--pc:${dc}"><i>${D}</i><b>${t}</b><small>${s}</small><u></u></button>`; }).join('');
   document.querySelectorAll('[data-vm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vm === m))); document.querySelectorAll('[data-vq]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vq === VT.q)));
@@ -8095,14 +8098,14 @@ $('vsmart').addEventListener('click', () => $('auto').click());
 // fiche d'un pad : mettre un son, capturer ce qui joue, nom, volume, coup / boucle, réglage fin, vider
 function vSheet(i){ const el = $('vsheet'); VT.sheet = i; el.hidden = i < 0; if (i < 0) return; const s = VT.pads[i], d = vRef() || (decks.A.buffer ? decks.A : decks.B), nm = d && d.item ? d.item.name : null, B = (a, t, c = '') => `<button class="vk ${c}" data-vs="${a}">${t}</button>`;
   el.innerHTML = `<div class="vsh"><b>Pad ${i + 1}${s ? ' · ' + esc(s.label || s.name) : ' · vide'}</b>${B('x', 'Fermer')}</div>`
-    + (s ? `<div class="vsr"><span>Nom</span><input id="vname" maxlength="18" value="${esc(s.label || s.name.slice(0, 18))}" autocomplete="off" spellcheck="false"></div><div class="vsr"><span>Volume</span>${B('v-', '−')}<b class="vsv">${s.vol > 0 ? '+' : ''}${s.vol || 0} dB</b>${B('v+', '+')}</div><div class="vsr"><span>Couleur</span>${VCOL.map((c, n) => `<button class="vcol${(s.col || VCOL[i % 8]) === c ? ' on' : ''}" data-vs="k${n}" style="--c:${c}" aria-label="Couleur ${n + 1}"></button>`).join('')}</div>`
+    + (s ? `<div class="vsr"><span>Nom</span><input id="vname" maxlength="18" value="${esc(s.label || s.name.slice(0, 18))}" autocomplete="off" spellcheck="false"></div><div class="vsr"><span>Volume</span>${B('v-', '−')}<b class="vsv">${s.vol > 0 ? '+' : ''}${s.vol || 0} dB</b>${B('v+', '+')}</div><div class="vsr vcols"><span>Couleur</span>${VCOL.map((c, n) => `<button class="vcol${(s.col || VCOL[i % 16]) === c ? ' on' : ''}" data-vs="k${n}" style="--c:${c}" aria-label="Couleur ${n + 1}"></button>`).join('')}</div>`
       + (s.bpm ? `<div class="vsr"><span>Jeu</span>${B('one', 'Un coup', s.loop ? '' : 'on')}${B('loop', '↻ En boucle', s.loop ? 'on' : '')}</div>` : '') : '')
     + `<div class="vsr"><span>Capturer</span>${B('c1', '1 mesure')}${B('c2', '2 mesures')}${B('c4', '4 mesures')}</div><p>${nm ? `Prend ce qui joue sur la platine ${d.id}${d.loop ? ' (la boucle en cours)' : ''} : ${esc(nm)}` : 'Charge un son sur une platine pour pouvoir capturer.'}</p>`
     + `<div class="vsr">${B('file', s ? 'Remplacer par un son' : '+ Mettre un son')}${s ? B('fine', 'Réglage fin') + B('del', 'Vider') : ''}</div>`; 
   const n = $('vname'); if (n) n.addEventListener('change', () => { s.label = n.value.trim().slice(0, 18) || null; vSave(i); }); }
 $('vsheet').addEventListener('click', e => { const b = e.target.closest('[data-vs]'); if (!b) return; const i = VT.sheet, a = b.dataset.vs, s = VT.pads[i], d = vRef() || (decks.A.buffer ? decks.A : decks.B);
   if (a === 'x') vSheet(-1); else if (a[0] === 'c') vCapture(i, d, +a[1]); else if (a === 'file') vFile(i);
-  else if (/^k\d$/.test(a)){ s.col = VCOL[+a[1]]; vSave(i); vSheet(i); }
+  else if (/^k\d+$/.test(a)){ s.col = VCOL[+a.slice(1)]; vSave(i); vSheet(i); }
   else if (a === 'fine'){ vSheet(-1); seOpen(VD, i); }
   else if (a === 'del'){ if (VT.run[i]) vFade(VT.run[i], ctx.currentTime + 0.01); VT.run[i] = null; VT.pads[i] = null; vSave(i); vSheet(-1); toast(`Pad ${i + 1} vidé.`, 1300); }
   else if (a === 'v-' || a === 'v+'){ s.vol = clamp((s.vol || 0) + (a === 'v+' ? 2 : -2), -24, 9); vSave(i); vSheet(i); }

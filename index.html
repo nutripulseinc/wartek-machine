@@ -1533,9 +1533,19 @@ body.vert[data-skin="y90"] .vfoot .vlab{background:#000a;padding:4px 6px;border-
 body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:not(.on)::after{display:none}
 #vsfx{position:relative;isolation:isolate;height:60px;margin:1px 0;flex:none;border:0;background:none;color:var(--smc);padding:0;touch-action:manipulation;--sfi:23% 6% 24%}
 #vsfx::before{content:"";position:absolute;inset:0;z-index:-3;border:1px solid transparent;border-image:var(--r-bez) 34/9px/0 stretch;background:#07090b}
-#vsfx i,#vsfx canvas{position:absolute;pointer-events:none}
-#vsfx .sfg{inset:5px 6px;z-index:-4;opacity:0;border-radius:12px;box-shadow:-5px 0 17px 3px var(--c1),5px 0 17px 3px var(--c2);will-change:opacity}
-#vsfx .sfc{inset:var(--sfi);width:88%;height:53%;z-index:-2}
+#vsfx i,#vsfx .sfc{position:absolute;pointer-events:none}
+#vsfx .sfg{inset:9px 13px;z-index:-4;opacity:0;border-radius:12px;box-shadow:-7px 0 18px 8px var(--c1),7px 0 18px 8px var(--c2);will-change:opacity}
+#vsfx .sfc{inset:var(--sfi);z-index:-2;overflow:hidden;isolation:isolate;contain:strict;background:#000;border-radius:2px}
+#vsfx .sfw{inset:0;opacity:.38;transform:scaleY(.42);transition:transform 1.6s ease-in-out,opacity .6s}
+#vsfx.on .sfw{opacity:1;transform:scaleY(.84)}#vsfx.on.sfhot .sfw{transform:scaleY(1)}
+#vsfx .sfh{opacity:0!important}#vsfx.on .sfh{opacity:.6!important}
+#vsfx .sb{inset:0;animation:sfBr 6s ease-in-out infinite alternate;will-change:transform}#vsfx .b2{animation-duration:7.4s;animation-delay:-3s}#vsfx .b3{animation-duration:5.2s;animation-delay:-1.5s}#vsfx .b4{animation-duration:8.6s;animation-delay:-5s}
+#vsfx .ss{top:0;bottom:0;left:0;width:312%;background:0 0/25% 100% repeat-x;animation:sfRun 2.5s linear infinite;will-change:transform}#vsfx .s2{width:264%;animation-duration:2.05s}#vsfx .s3{width:368%;animation-duration:3.2s}#vsfx .s4{width:288%;animation-duration:2.4s}
+@keyframes sfRun{from{transform:translate3d(-25%,0,0)}to{transform:translate3d(0,0,0)}}@keyframes sfBr{from{transform:scaleY(.62)}to{transform:scaleY(1)}}
+#vsfx .sfm{inset:0;mix-blend-mode:multiply;background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 90%,#fff) 42%,color-mix(in srgb,var(--c2) 90%,#fff) 58%)}
+#vsfx .sfk{inset:0;opacity:0;background:linear-gradient(90deg,var(--c1) 42%,var(--c2) 58%);will-change:opacity}
+#vsfx .sfb{top:0;bottom:0;left:50%;width:190%;opacity:0;background:linear-gradient(90deg,transparent,var(--b) 40%,#fff 50%,var(--b) 60%,transparent);will-change:transform,opacity}
+body.lite #vsfx .ss{animation:sfRun 3s linear infinite!important}
 #vsfx .sfl{left:14px;right:14px;top:9px;bottom:9px;z-index:-1;background:linear-gradient(90deg,var(--c1) 42%,var(--c2) 58%);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 100%/100% 3px no-repeat;mask:repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 100%/100% 3px no-repeat;opacity:.25;clip-path:inset(0 calc(100% - var(--sf,0)*100%) 0 0)}
 #vsfx.on .sfl{opacity:1}
 #vsfx .sfv{inset:var(--sfi);z-index:0;background:linear-gradient(#ffffff52,#ffffff14 26%,transparent 44%,transparent 82%,#ffffff1f);box-shadow:inset 0 2px 5px #000b,inset 0 -2px 4px #0009}
@@ -1546,7 +1556,6 @@ body.vert[data-skin="horror"] .vplay::after,body.vert[data-skin="apo"] .vplay:no
 #vsfx:active{filter:brightness(1.25)}
 body.vert[data-skin="neon"] #vsfx{--sfi:30.5% 16.2% 30.5%}
 body.vert[data-skin="neon"] #vsfx::before{border:0;border-image:none;background:var(--r-sfx) 0 0/100% 100% no-repeat}
-body.vert[data-skin="neon"] #vsfx .sfc{width:67.6%;height:39%}
 body.vert[data-skin="neon"] #vsfx .sfl{inset:0;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 27% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 27% no-repeat;mask:linear-gradient(#000 0 0) 0 0/100% 27% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 27% no-repeat;background:var(--r-sfxon) 0 0/100% 100% no-repeat;clip-path:inset(0 calc(88.05% - var(--sf,0)*76.1%) 0 0)}
 body.vert[data-skin="neon"] #vsfx:not(.on) .sfl{opacity:0}
 body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:400;font-size:17px}
@@ -1818,7 +1827,7 @@ body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:nth-child(n+9){grid-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 243</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 244</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1874,7 +1883,7 @@ body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:nth-child(n+9){grid-
 </div>
 <section id="vert" hidden aria-label="Pads">
   <div class="vdecks"><div class="vdk" id="vd-A" style="--deck:var(--a)"><button class="vplay" id="vA-play" aria-label="Lecture platine A">▶</button><button class="vt" id="vA-t" aria-label="Charger un son sur la platine A"><b></b><small></small></button><span class="vbar"><i id="vA-b"></i></span></div><button id="vsmart" aria-label="Smart Mix"><i class="smx smx-gl"></i><i class="smx smx-on"></i><i class="smx smx-pl"></i><i class="smx smx-p2"></i><i class="smx smx-bl"></i><i class="smx smx-ls"></i><span class="smt">SMART<br>MIX</span></button><div class="vdk" id="vd-B" style="--deck:var(--b)"><button class="vplay" id="vB-play" aria-label="Lecture platine B">▶</button><button class="vt" id="vB-t" aria-label="Charger un son sur la platine B"><b></b><small></small></button><span class="vbar"><i id="vB-b"></i></span></div></div>
-  <button id="vsfx" aria-pressed="false" aria-label="Smart FX : les pads jouent tout seuls"><i class="sfg"></i><i class="sfl"></i><canvas class="sfc" id="vsfxc"></canvas><i class="sfv"></i><span class="sft"><b>SMART FX</b><span id="vsfxt"></span></span></button>
+  <button id="vsfx" aria-pressed="false" aria-label="Smart FX : les pads jouent tout seuls"><i class="sfg"></i><i class="sfl"></i><span class="sfc" id="vsfxc" aria-hidden="true"><i class="sfw"><i class="sb b1"><i class="ss s1"></i></i><i class="sb b2"><i class="ss s2"></i></i><i class="sb b3"><i class="ss s3"></i></i><i class="sb b4"><i class="ss s4"></i></i></i><i class="sfm"></i><i class="sfw sfh"><i class="sb b2"><i class="ss s2"></i></i></i><i class="sfk"></i><i class="sfb"></i><i class="sfb"></i><i class="sfb"></i><i class="sfb"></i></span><i class="sfv"></i><span class="sft"><b>SMART FX</b><span id="vsfxt"></span></span></button>
   <div class="vtabs"><button class="vk" data-vm="samp">Sampler</button><button class="vk" data-vm="hot">Hot cue</button><button class="vk" data-vm="roll">Roll</button><button class="vk" data-vm="slicer">Slicer</button><button class="vk" data-vm="perf">FX</button></div>
   <div class="vbody"><div id="vgrid"></div></div>
   <div class="vfoot vhotf"><button class="vk" id="vhdel" aria-pressed="false">Effacer un hot cue</button><button class="vk" data-vhx="A">Vider A</button><button class="vk" data-vhx="B">Vider B</button></div>
@@ -4402,6 +4411,10 @@ function restoreDeck(d){
 // le petit creux de fin de phrase (B2 + 64 temps, sinon +80, sinon +96 temps). Pas de creux trouvé : B2 + 64 temps.
 // Si A coupe avant (F, fin de sa basse), C tombe pile sur cette coupure.
 function autoCutTime(P, beat, F, t){
+  if (!t || !t.peaks) return autoCutTime0(P, beat, F, t);
+  const k = `${P}|${beat}|${F}|${t.buffer ? t.buffer.duration : 0}`, c = t._acM && t._acP === t.peaks ? t._acM : (t._acP = t.peaks, t._acM = new Map()); if (c.has(k)) return c.get(k);
+  if (c.size > 24) c.clear(); const v = autoCutTime0(P, beat, F, t); c.set(k, v); return v; }
+function autoCutTime0(P, beat, F, t){
   // Fin utile du son qui sort : F (fin de sa basse) sinon la fin du morceau
   const dur = t && t.buffer ? t.buffer.duration : Infinity, end = Math.min(F != null && F > P ? F : Infinity, dur - 4 * beat);
   // 64 temps après B2 ; si ça dépasse la fin → 32 temps ; si même 32 ne tient pas → pile sur F
@@ -7403,9 +7416,10 @@ function drawVMeter(c, level){
 }
 function drawMasterMeters(m, h){
   const c = $('mmeter'); fit(c); const g = c.getContext('2d'); const W = c.width, H = c.height;
+  const mk = [W, H, Math.round(meterVal(m) * 24), Math.round(meterVal(h) * 24), autoLevel, autoLevel ? Math.round(Math.max(0, LVLGR) * 10) : 0, autoLevel ? Math.round((wlim ? LIMGR : -limiter.reduction) * 10) : 0, document.body.dataset.skin].join(); if (c._mk === mk && (c._sk = (c._sk || 0) + 1) < 60) return; c._mk = mk; c._sk = 0;
   g.clearRect(0, 0, W, H);
   const rowH = (H - 8) / 3, lab = 30 * dpr();
-  g.font = `${Math.round(rowH * 0.9)}px ${LCD_FONT}`; g.textBaseline = 'middle'; g.fillStyle = '#4fb3b8';
+  if (c._fk !== W + 'x' + H || !(c._fn = ((c._fn || 0) + 1) % 90)){ c._fk = W + 'x' + H; g.font = `${Math.round(rowH * 0.9)}px ${LCD_FONT}`; } g.textBaseline = 'middle'; g.fillStyle = '#4fb3b8';
   [['M', m], ['H', h]].forEach(([t, l], r) => {
     const y = r * (rowH + 4);
     g.fillStyle = r ? C.cue : '#4fb3b8'; g.fillText(t, 0, y + rowH / 2);
@@ -8142,7 +8156,7 @@ function vTick(){ if (!VT.on) return; const n = ++VT.tk, now = ctx.currentTime; 
   for (const id of ['A', 'B']){ const d = decks[id], E = VT.dk[id], nm = d.item ? d.item.name : 'Charger', p = d.buffer ? d.pos() / d.duration : 0, inf = d.buffer ? `${d.bpm ? vBpm(d).toFixed(1) : '—'} -${fmt(d.duration - d.pos(), 0)}` : d.item ? '' : 'un son';
     if (E.n !== nm) E.t.firstChild.textContent = E.n = nm; if (E.i !== inf) E.t.children[1].textContent = E.i = inf; const w = p.toFixed(3); if (E.w !== w){ E.w = w; E.b.style.transform = `scaleX(${w})`; }
     if (E.p !== d.playing){ E.p = d.playing; E.pl.classList.toggle('on', d.playing); E.pl.textContent = d.playing ? '❚❚' : '▶'; } const pb = isPublic(d); if (E.pub !== pb){ E.pub = pb; E.root.classList.toggle('pub', pb); } }
-  try { sfDraw(performance.now()); } catch(e){ SFV.burst = []; SFV.err = e.message; } if (VT.au !== auto){ VT.au = auto; $('vsmart').classList.toggle('on', !!auto); } }
+  try { sfDraw(); } catch(e){ SFV.err = e.message; } if (VT.au !== auto){ VT.au = auto; $('vsmart').classList.toggle('on', !!auto); } }
 VT.dk = Object.fromEntries(['A', 'B'].map(id => [id, {root: $('vd-' + id), t: $('v' + id + '-t'), b: $('v' + id + '-b'), pl: $('v' + id + '-play')}]));
 // Orientation : 'auto' suit le téléphone, 'land' / 'port' forcent un sens (appli installée ou plein écran)
 let ORIENT = 'auto'; try { ORIENT = localStorage.getItem('wm-orient') || 'auto'; } catch(e){}
@@ -8216,22 +8230,22 @@ function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.cur
   if (S.sayT > now) sfText(S.say); else { const H = sfHot(d); let k = 0; for (let j = 1; j <= 8 && !k; j++) if (!H(x) && H(x + 4 * j)) k = Math.ceil(Math.floor(x / 4 + j) * 4 - x); sfText(plan && plan.scheduled ? 'mix en cours' : k ? `drop dans ${k}` : 'à l\'écoute'); }
   sfBar(mod(x - D, 32) / 32); }
 function sfBar(v){ v = Math.round(v * 40); if (v === SFX.bar) return; SFX.bar = v; $('vsfx').style.setProperty('--sf', v / 40); }
-// v241 — TUBE À PLASMA : les filaments ondulent avec la basse et les aigus, cognent sur chaque temps, et une décharge de la couleur du pad traverse le tube à chaque effet joué
-const SFV = {n: 0, t: 0, k: 0, a: 0, sp: 0.3, dt: 0, hot: 0, burst: [], skin: '', c: ['#20e6e8', '#ff4fd8']};
-function sfFire(col, x){ const m = /^var\((--[\w-]+)\)$/.exec(col || ''); if (m) col = getComputedStyle($('vsfx')).getPropertyValue(m[1]).trim(); if (VT.on && col && CSS.supports('color', col) && col.indexOf('var(') < 0) { SFV.burst.push({c: col, t: performance.now(), x: x == null ? Math.random() : x}); if (SFV.burst.length > 5) SFV.burst.shift(); } }
-function sfDraw(now){ const V = SFV, on = SFX.on; if (++V.n % (on ? 1 : 3)) return; const cv = V.cv || (V.cv = $('vsfxc')), r = V.w && V.n % 180 ? null : cv.getBoundingClientRect(); if (r && r.width){ const W = Math.round(r.width * 2), H = Math.round(r.height * 2); if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } V.w = W; V.h = H; V.sx = 0; }
-  if (!V.w) return; const g = V.g || (V.g = cv.getContext('2d')), W = V.w, H = V.h, sk = document.body.dataset.skin || ''; if (sk !== V.skin || !V.sx){ V.skin = sk; V.sx = 1; const cs = getComputedStyle($('vsfx')); V.c = ['--c1', '--c2'].map((n, i) => cs.getPropertyValue(n).trim() || V.c[i]); const m = V.gr = g.createLinearGradient(0, 0, W, 0); m.addColorStop(0, V.c[0]); m.addColorStop(0.42, V.c[0]); m.addColorStop(0.58, V.c[1]); m.addColorStop(1, V.c[1]); }
-  const d = Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing); let k = 0; if (d && d.beatLen){ const x = (d.pos() - (d.firstBeat || 0)) / d.beatLen; k = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * x), 1.6); } V.k += (k - V.k) * 0.35; k = V.k;   // le temps se voit dans la lumière, en douceur : jamais dans la forme des ondes
-  const gl = Math.round((on ? 0.5 + 0.4 * k : 0) * 50) / 50; if (gl !== V.gl){ V.gl = gl; (V.ge || (V.ge = $('vsfx').querySelector('.sfg'))).style.opacity = gl; }
-  // défilement continu : vitesse et ampleur ne changent que lentement (selon l'intensité du passage), une image en retard ne fait pas sauter les ondes
-  const raw = Math.min(0.12, (now - (V.last || now)) / 1000); V.last = now; V.dt = V.dt ? V.dt + (raw - V.dt) * 0.12 : raw; const dt = V.dt; if (V.n % 15 === 0){ V.hot = 0; if (d && d.beatLen) try { V.hot = sfHot(d)((d.pos() - (d.firstBeat || 0)) / d.beatLen) ? 1 : 0.45; } catch(e){} }
-  const sl = 1 - Math.exp(-dt / 0.9), sp = on ? (d ? 0.75 + 0.55 * (V.hot || 0) : 0.55) : 0.3, amp = H * (on ? 0.24 + 0.14 * (V.hot || 0) : 0.09); V.sp += (sp - V.sp) * sl; V.a += (amp - V.a) * sl; V.t += dt * V.sp;
-  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; const mid = H / 2, T = V.t;
-  const line = (i, a, lw, st, al) => { g.beginPath(); for (let x = 0; x <= W + 5; x += 5){ const u = x / W, e = Math.sin(Math.PI * u), y = mid + a * (0.4 + 0.6 * e) * (0.78 + 0.22 * Math.sin(T * 0.7 + i * 1.7)) * (Math.sin((u - 0.5) * (8.5 + i * 0.9) - T * 2.4 + i * 1.571 + 0.45 * Math.sin(T * 0.31 + i * 2)) * 0.82 + Math.sin(u * (14 + i * 2) - T * 3.3 + i * 2.4) * 0.18); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = st; g.lineWidth = lw; g.globalAlpha = al; g.stroke(); };
-  if (on){ g.fillStyle = V.gr; g.globalAlpha = 0.14 + 0.10 * k; g.fillRect(0, 0, W, H); }
-  const L = on ? 4 : 2; for (let i = 0; i < L; i++){ const a = V.a * (1 + 0.35 * Math.sin(i * 2.1)); line(i, a, on ? 11 : 6, V.gr, on ? 0.16 : 0.08); line(i, a, on ? 2.6 : 1.8, V.gr, on ? 0.95 : 0.34); } if (on) line(1, V.a * 1.05, 1.1, '#fff', 0.45 + 0.3 * k);
-  const pn = performance.now(); V.burst = V.burst.filter(b => pn - b.t < 520); for (const b of V.burst){ const p = (pn - b.t) / 520, cx = b.x * W, rr = W * (0.10 + 0.95 * p), q = g.createLinearGradient(cx - rr, 0, cx + rr, 0), f = (1 - p) * (1 - p); q.addColorStop(0, 'transparent'); q.addColorStop(0.5 - 0.42 * p, b.c); q.addColorStop(0.5, p < 0.25 ? '#fff' : b.c); q.addColorStop(0.5 + 0.42 * p, b.c); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.globalAlpha = 0.85 * f; g.fillRect(0, 0, W, H); line(3, H * 0.42 * f, 3, b.c, f); }
-  g.globalAlpha = 1; }
+// v244 — TUBE À PLASMA : quatre filaments en couches, animés par la puce graphique (comme l'anneau du Smart Mix). Le programme principal ne donne que l'ambiance :
+// intensité du passage, lumière calée sur le temps, décharge de la couleur du pad. Même s'il est très occupé, les ondes continuent de couler.
+const SFV = {n: 0, hot: null, rate: 0, b: 0, pu: null, dur: 0};
+{ const S = (ph, m, a, core) => { let p = ''; for (let x = 0; x <= 360; x += 6){ const u = x / 360 * 2 * Math.PI, y = 13 + a * (0.86 * Math.sin(u + ph) + 0.14 * Math.sin(m * u + ph * 2)); p += (x ? 'L' : 'M') + x + ' ' + y.toFixed(2); } const w = core ? [[1, 1]] : [[9, 0.13], [5, 0.2], [2.3, 1]];
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="26" viewBox="0 0 360 26" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-linejoin="round">${w.map(([l, o]) => `<path d="${p}" stroke-width="${l}" stroke-opacity="${o}"/>`).join('')}</g></svg>`)}")`; };
+  const P = [[0, 2, 8.4], [1.7, 3, 7.6], [3.3, 2, 8.8], [4.8, 3, 7]]; P.forEach((p, i) => document.querySelectorAll(`#vsfxc .sfw:not(.sfh) .s${i + 1}`).forEach(e => { e.style.backgroundImage = S(...p); })); document.querySelector('#vsfxc .sfh .ss').style.backgroundImage = S(...P[1], true); }
+function sfFire(col, x){ if (!VT.on || !SFX.on || !col) return; const L = SFV.bs || (SFV.bs = [...document.querySelectorAll('#vsfxc .sfb')]), e = L[SFV.b = (SFV.b + 1) % L.length]; e.style.setProperty('--b', col); e.style.left = ((x == null ? Math.random() : x) * 100).toFixed(1) + '%';
+  e.animate([{opacity: 0.95, transform: 'translateX(-50%) scaleX(.1)'}, {opacity: 0.6, transform: 'translateX(-50%) scaleX(.55)', offset: 0.35}, {opacity: 0, transform: 'translateX(-50%) scaleX(1)'}], {duration: 620, easing: 'cubic-bezier(.2,.6,.35,1)'}); }
+function sfDraw(){ const V = SFV, on = SFX.on, el = V.el || (V.el = $('vsfx')); V.n++; const d = on && (Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing)), beat = d && d.beatLen ? (d.pos() - (d.firstBeat || 0)) / d.beatLen : null;
+  if (V.n % 6 === 1){ let h = false; if (beat != null) try { h = !!sfHot(d)(beat); } catch(e){} if (h !== V.hot){ V.hot = h; el.classList.toggle('sfhot', h); }
+    const r = !on ? 0.45 : h ? 1.15 : 0.85; if (r !== V.rate || V.n % 60 === 1){ V.rate = r; for (const a of $('vsfxc').getAnimations({subtree: true})) if (a.animationName === 'sfRun' && Math.abs(a.playbackRate - r) > 0.01) a.updatePlaybackRate(r); } }
+  // lumière : une respiration par temps, elle aussi animée par la puce graphique ; on la recale seulement si elle s'écarte
+  if (beat == null){ if (V.pu){ V.pu.forEach(a => a.cancel()); V.pu = null; } return; }
+  const T = d.beatLen / d.rate * 1000, ph = (beat - Math.floor(beat)) * T; if (!V.pu){ const o = {duration: T, iterations: Infinity, easing: 'linear'}, k = (a, b) => [{opacity: a, easing: 'ease-in-out'}, {opacity: b, easing: 'ease-in-out', offset: 0.5}, {opacity: a}]; V.pu = [el.querySelector('.sfg').animate(k(0.95, 0.5), o), el.querySelector('.sfk').animate(k(0.3, 0.12), o)]; V.dur = T; V.pu.forEach(a => { a.currentTime = ph; }); return; }
+  if (Math.abs(T - V.dur) > 1){ V.dur = T; V.pu.forEach(a => { a.effect.updateTiming({duration: T}); a.currentTime = ph; }); return; }
+  let e = ((V.pu[0].currentTime || 0) - ph) % T; if (e > T / 2) e -= T; if (e < -T / 2) e += T; if (Math.abs(e) > 60) V.pu.forEach(a => { a.currentTime = ph; }); }
 $('vsfx').addEventListener('click', () => { if (ctx.state !== 'running') ctx.resume(); sfSet(!SFX.on); });
 window.__vMode = vMode; fitStage();
 

@@ -1736,6 +1736,11 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
           <button class="dbtn" id="journal-clr" style="margin-top:8px">Effacer le journal</button>
         </div>
         <div class="sgroup">
+          <h3>Préparer mes sons</h3>
+          <p style="margin:0 0 10px;opacity:.8;font-size:15px">Le Smart Mix choisit mieux quand il connaît d'avance le timing de chaque son : longueur de l'intro, temps entre B1 et la montée, temps entre B2 et la fin, tempo et tonalité. À faire une fois avant une soirée, l'appli ouverte. Les nouveaux sons se préparent aussi tout seuls quand rien ne joue.</p>
+          <button class="dbtn" id="pre-go" style="width:100%">Préparer mes sons</button>
+        </div>
+        <div class="sgroup">
           <h3>Mes sets</h3>
           <p style="margin:0 0 10px;opacity:.8;font-size:15px">Chaque son joué plus de 45 s est noté avec son heure et sa platine. Une pause de plus de 90 min = un nouveau set. Revois tes sets, copie ou partage la tracklist, ou remets un set dans « À suivre ».</p>
           <button class="dbtn" id="sets-open" style="width:100%">📜 Mes sets</button>
@@ -1759,7 +1764,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 233</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 234</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2830,7 +2835,7 @@ class Deck {
     if (item.gainTrim == null && item.buffer){ const lv = levelTrim(item.buffer); item.gainTrim = lv.trim; item.lvlInfo = lv; }
     item.mixTrim = 1; this.trimG.gain.setValueAtTime(item.gainTrim ?? 1, ctx.currentTime);
     if (!item.peaks) item.peaks = computePeaks(item.buffer);
-    this.peaks = item.peaks; structureOf(item); setTimeout(() => levelMap(item), 60);
+    this.peaks = item.peaks; structureOf(item); setTimeout(() => levelMap(item), 60); setTimeout(() => timingSave(item), 400);
     this.offset = 0; this.cue = item.start ?? this.firstBeat; this.rate = 1; this.overDirty = true; this.applyFx();
     setTimeout(() => applyTone(this), 30);   // couleur du son ramenée vers celle de son style (graves / aigus)
   }
@@ -5815,7 +5820,7 @@ $('ed-save').addEventListener('click', () => {
   if (ED.autoB1 != null && nm.bass != null){ const dB = (nm.bass - ED.autoB1) / (240 / ED.bpm);
     if (Math.abs(dB) >= 2) LEARN.n++; }
   t.markers = nm; if (!gridMan){ t.manualGrid = false; }
-  t.struct = null; t.barE = null; t.barR = null; structureOf(t);
+  t.struct = null; t.barE = null; t.barR = null; structureOf(t); timingSave(t);
   for (const x of Object.values(decks)) if (x.item === t){ x.bpm = t.bpm; x.firstBeat = t.firstBeat; x.overDirty = true; }
   if (t.id) saveTrack(t);
   if (plan && !plan.scheduled){ plan = null; replanIfNeeded(); }
@@ -6447,6 +6452,54 @@ function autoTick(){
 // deux codes Camelot vont ensemble : même code, voisin (±1, même lettre) ou même numéro (A↔B)
 function camOk(a, b){ if (!a || !b) return false; const na = parseInt(a), nb = parseInt(b), la = a.slice(-1), lb = b.slice(-1), dn = Math.min((na - nb + 12) % 12, (nb - na + 12) % 12);
   return (la === lb && dn <= 1) || (na === nb); }
+// ---------- v234 — VARIER LES ARTISTES : lus dans le nom du fichier (« Artiste, Artiste2 & Artiste3 - Titre (Untel Remix) ») ----------
+function artistsOf(t){ if (t._art && t._artN === t.name) return t._art; let n = (t.name || '').replace(/\.(mp3|m4a|wav|flac|aac|ogg|opus)$/i, '').replace(/_/g, ' ').replace(/^[0-9a-f]{8}-(?=\S)/i, '').replace(/^\s*\d{1,3}\s*[.)\-–]?\s+/, '');
+  const out = new Set(), cut = x => x.split(/\s*(?:,|;|\/|&|\+|\s(?:x|vs\.?|versus|feat\.?|ft\.?|featuring|with|and|et|presents?|pres\.?)\s)\s*/i).forEach(a => { a = a.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9$]+/g, ' ').trim().replace(/^the /, ''); if (a.length > 1 && !/^(original|extended|radio|pro|official|various artists?|va|dj|mc|unknown)( mix| edit| preview)?$/.test(a)) out.add(a); });
+  const p = n.split(/\s+[-–—]\s+/); if (p.length > 1) cut(p[0].replace(/[(\[].*?[)\]]/g, ' '));
+  for (const m of n.matchAll(/[(\[]([^)\]]+?)\s+(?:remix|rmx|bootleg|flip|rework|refix|edit|kick edit|uptempo edit)[)\]]/gi)) cut(m[1]);
+  for (const m of n.matchAll(/[(\[]\s*(?:feat\.?|ft\.?|featuring)\s+([^)\]]+)[)\]]/gi)) cut(m[1]);
+  t._artN = t.name; return (t._art = [...out]); }
+// Les derniers sons joués (le plus récent d'abord), son en cours compris
+function lastPlayed(item, n){ const at = t => t.plays && t.plays.length ? t.plays[t.plays.length - 1] : 0; return [item, ...lib.filter(t => t !== item && Date.now() - at(t) < 6 * 3600e3).sort((a, b) => at(b) - at(a))].slice(0, n); }
+// 0 = artiste tout neuf ; plus le même artiste est passé récemment, plus c'est grand
+const ART_W = [10, 8, 5.5, 3.5, 2]; function artistHeat(t, recentL){ const A = artistsOf(t); if (!A.length) return 0; for (let i = 0; i < recentL.length && i < ART_W.length; i++) if (artistsOf(recentL[i]).some(a => A.includes(a))) return ART_W[i]; return 0; }
+// Un peu de hasard, mais stable : le son annoncé « à suivre » est bien celui qui partira
+const PICK_SEED = Math.random().toString(36); function pickLuck(a, b){ let h = 2166136261; for (const c of PICK_SEED + a + '|' + b){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; }
+// ---------- v234 — TIMING DE MIX : la fiche de chaque son (en temps), gardée avec son analyse ----------
+//   intro = S1 → B1 · run = B1 → coupure / montée · tail = B2 → fin de la basse. Même lecture que le mix lui-même.
+const TIM_V = 1, timSig = t => JSON.stringify([TIM_V, (t.markers || {}).bass, (t.markers || {}).bass2, (t.markers || {}).out, (t.markers || {}).cut, (t.markers || {}).kick, (t.markers || {}).bpm].map(x => x == null ? 0 : x));
+function mixTiming(t){ if (!t || !t.buffer || !t.peaks || !t.bpm) return null; const st = structureOf(t), T = 60 / t.bpm, E = endOfMusic(t), eB = barEnergy(t), dB = Math.max(0, Math.round((st.drop - t.firstBeat) / (4 * T))), refE = eB.slice(dB, dB + 4).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(4, eB.length - dB)), LIM = 40;
+  let run = null; for (let k = 2; k < LIM && dB + k + 3 < eB.length; k++){ let ok = true; for (let i = 0; i < 4; i++) if (eB[dB + k + i] >= 0.4 * refE){ ok = false; break; } if (ok){ run = k; break; } }
+  if (run != null && run % 4){ const b0 = Math.floor(run / 4) * 4; if (b0 >= 4 && run - b0 <= 2 && eB[dB + b0 + 1] < 0.75 * refE) run = b0; }
+  const lv = []; for (let k = 0; k <= LIM + 2 && st.drop + (k + 1) * 4 * T < t.buffer.duration; k++) lv.push(lowLevel(t, st.drop + k * 4 * T, st.drop + (k + 1) * 4 * T) || 0);
+  const ref = [...lv.slice(0, 8)].sort((a, b) => a - b)[Math.min(4, lv.length - 1)] || 0; if (ref > 0) for (let k = 4; k + 2 < lv.length; k++) if ((lv[k] < 0.4 * ref && lv[k + 1] < 0.4 * ref) || (lv[k] < 0.15 * ref && lv[k + 1] < 0.65 * ref && lv[k + 2] < 0.65 * ref)){ let kk = k; const b0 = Math.floor(k / 4) * 4; if (k % 4 && k - b0 <= 2 && lv[b0 + 1] < 0.6 * ref) kk = b0; if (run == null || kk < run) run = kk; break; }
+  let rb = run == null ? null : run * 4; if (run != null){ try { const bb = breakBeat(t, st.drop, T, run); if (bb != null && bb < run) rb = bb * 4; } catch(e){} }
+  const fin = Math.min(st.outro != null && st.lastBass != null && st.outro > st.lastBass ? st.outro : E, E), mc = t.markers && t.markers.cut, end = mc != null && st.lastBass != null && mc > st.lastBass ? Math.min(mc, fin) : fin, b2 = st.lastBass, r3 = x => x == null ? null : +x.toPrecision(3);
+  return {sig: timSig(t), bpm: +t.bpm.toFixed(2), intro: Math.max(0, Math.round((st.drop - (t.start ?? t.firstBeat)) / T)), run: rb == null ? Math.min(160, Math.round((E - st.drop) / T)) : Math.round(rb), tail: b2 == null ? null : Math.max(0, Math.round((end - b2) / T)), b2s: r3(b2), l1: r3(lowLevel(t, st.drop, st.drop + 16 * T)), l2: b2 == null ? null : r3(lowLevel(t, b2, b2 + 16 * T))}; }
+function timingOf(t){ if (!t) return null; const m = t.ana && t.ana.mt; return m && m.sig === timSig(t) ? m : null; }
+function timingSave(t){ try { if (!t || !t.ana || timingOf(t)) return; const m = mixTiming(t); if (m){ t.ana.mt = m; anaSaveSoon(t); } } catch(e){} }
+// Est-ce que « o → t » tombe bien ? B1 de t arrive sur B2 de o ; ensuite o finit sa basse (tail) pendant que t déroule la sienne (run).
+// L'idéal : o finit pile quand t part en montée, ou un peu avant. Le pire : t coupe ses basses tout de suite après son B1.
+function timingScore(o, t){ const a = timingOf(o), b = timingOf(t); if (!b) return 0; let s = 0; if (a){ const r = Math.abs(Math.log2(b.bpm / a.bpm)); if (r > 0.163) return -2.5;   // plus de 12 % d'écart : pas de vrai mix calé, un rewind
+    if (a.tail != null){ const x = b.run - a.tail; if (Math.abs(x) <= 2) s += 3; else if (x > 0) s += 2.3 - Math.min(0.8, x / 160) - (a.tail % 16 > 2 && a.tail % 16 < 14 ? 0.3 : 0); else s += 1.9 * b.run / a.tail - 0.6; }
+    if (a.l2 && b.l1 && b.l1 < 0.6 * a.l2) s -= 1.2;   // son B1 n'a pas de vraie basse à côté de celle qui joue
+    const d = Object.values(decks).find(d => d.item === o && d.playing); if (d && a.b2s != null){ const room = (a.b2s - d.pos()) * a.bpm / 60 - 6; if (room > 0 && b.intro > room) s -= Math.min(2.5, 0.6 + (b.intro - room) / 24); } }   // plus assez de place pour toute son intro
+  if (b.run < 16) s -= 2.5; else if (b.run < 30) s -= 0.8; if (b.intro < 8) s -= 0.6; return s; }
+// Préparation des sons à l'avance (une copie est analysée, seule la fiche est gardée : la mémoire reste libre)
+const PRE = {on: false, busy: false, touch: performance.now(), bad: new Set()}; ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { PRE.touch = performance.now(); }, {capture: true, passive: true}));
+const preTodo = () => lib.filter(t => t.file && t.id && !timingOf(t) && !PRE.bad.has(t) && !Object.values(decks).some(d => d.item === t));
+async function preOne(t){ PRE.busy = true; try { const c = {name: t.name, file: t.file, markers: {...(t.markers || {})}, ana: t.ana ? {...t.ana} : null, style: t.style, styleSrc: t.styleSrc, genreHint: t.genreHint, key: t.key, _quiet: true}; await prepItem(c); await breathe(); await levelMap(c); await breathe(); const m = mixTiming(c); if (!c.key){ try { await Promise.race([detectKey(c), new Promise(r => setTimeout(r, 15000))]); } catch(e){} }
+    if (lib.includes(t) && c.ana && m){ if (timSig(t) === m.sig || m.sig === timSig(c)){ m.sig = timSig(t); c.ana.mt = m; t.ana = c.ana; if (c.key && !t.key) t.key = c.key; saveTrack(t); } } else if (!m) PRE.bad.add(t); c.buffer = null; c.peaks = null; } catch(e){ PRE.bad.add(t); } PRE.busy = false; preUi(); }
+function preUi(){ const b = $('pre-go'), all = lib.filter(t => t.file && t.id).length, n = preTodo().length; if (!b) return; b.textContent = PRE.on && n ? `Préparation : ${all - n} / ${all} · Arrêter` : n ? `Préparer mes sons (${n} à faire)` : all ? `✓ ${all} sons prêts` : 'Aucun son dans la bibliothèque'; b.disabled = !n; }
+$('pre-go').addEventListener('click', () => { PRE.on = !PRE.on; preUi(); if (PRE.on) toast('Préparation lancée : laisse l\'appli ouverte. Tu peux l\'arrêter quand tu veux, ce qui est fait est gardé.', 4500); });
+setInterval(() => { if (!$('settings').hidden) preUi(); if (PRE.busy || PREP_N > 0 || (plan && plan.scheduled) || mixSoon()) return; const playing = Object.values(decks).some(d => d.playing), quiet = performance.now() - PRE.touch > 25000;
+  if (!PRE.on && !(document.hidden ? !LITE : !playing && quiet && $('vis').hidden && $('editor').hidden)) return;   // tout seul : seulement quand rien ne joue et que tu ne touches à rien, ou écran éteint
+  if (plan && playing && plan.o && plan.trigger != null && (plan.trigger - plan.o.pos()) / (plan.o.rate || 1) < 25) return;   // jamais juste avant un mix
+  const L = preTodo(); if (!L.length){ if (PRE.on){ PRE.on = false; preUi(); toast('Tous tes sons sont prêts pour le Smart Mix ✓', 3500); } return; }
+  const cur = Object.values(decks).find(d => d.playing) || decks.A, st = cur.item && (styleOf(cur.item) || {}).n; preOne(L.find(t => t.pl) || L.find(t => st && (styleOf(t) || {}).n === st) || L[0]); }, 2500);
+function pickVaried(item, L){ const R = lastPlayed(item, 5), k0 = item.key, bo = item.bpm || (timingOf(item) || {}).bpm, sc = t => { const tb = t.bpm || (timingOf(t) || {}).bpm; let v = 1.3 * pickLuck(item.name, t.name) - artistHeat(t, R) + 1.3 * timingScore(item, t); if (k0 && t.key && camOk(k0.cam, t.key.cam)) v += 1.4;
+    if (bo && tb){ const r = Math.abs(Math.log2(tb / bo)); v += r < 0.045 ? 1.6 : r < 0.09 ? 0.9 : r > 0.25 ? -1.2 : 0; } return v; };
+  let b = null, bv = -1e9; for (const t of L){ const v = sc(t); if (v > bv){ bv = v; b = t; } } if (b){ if (k0 && b.key && camOk(k0.cam, b.key.cam)) pickByStyle.why += ' · tonalité ' + b.key.cam; if (L.length > 1 && !artistHeat(b, R) && artistsOf(b).length) pickByStyle.why += ' · autre artiste'; const ts = timingScore(item, b); if (ts >= 1.8) pickByStyle.why += ' · timing idéal'; } return b; }
 function pickByStyle(item){
   const st = item && styleOf(item); if (!st) return -1;
   const onDeck = t => Object.values(decks).some(d => d.item === t), recent = t => !!(t.plays && t.plays.length && Date.now() - t.plays[t.plays.length - 1] < 6 * 3600e3);
@@ -6456,12 +6509,10 @@ function pickByStyle(item){
   for (const fresh of [true]){   // jamais rejouer un son de ce soir : s'il n'y a plus rien de neuf dans le style, on suit la bibliothèque
     const fr = t => !recent(t) && !t._played, bad = t => rateOf(item.name, t.name) < 0, P0 = pool.filter(fr), ok = P0.filter(t => !bad(t)), P = ok.length ? ok : P0;   // 👎 : on évite cet enchaînement, sauf s'il ne reste que ça
     const pl = P.filter(t => t.pl).sort((a, b) => a.pl - b.pl); if (pl.length){ pickByStyle.why = '▶ playlist'; return lib.indexOf(pl[0]); }
-    // HARMONIE : parmi les 4 prochains candidats, on prend d'abord un son dont la tonalité va avec (roue Camelot), sinon l'ordre normal
-    const harm = L => { const k0 = item.key; if (!k0 || L.length < 2) return L[0]; const c = L.slice(0, 4).find(t => camOk(k0.cam, t.key && t.key.cam)); if (c && c !== L[0]) pickByStyle.why += ' · tonalité ' + c.key.cam; return c || L[0]; };
     // 👍 : un enchaînement que tu as aimé passe avant les favoris et le reste du bac (même d'un autre style)
     const lk = lib.filter(t => t !== item && !onDeck(t) && fr(t) && rateOf(item.name, t.name) > 0).sort((a, b) => after(a) - after(b)); if (lk.length){ pickByStyle.why = '👍 mix aimé'; return lib.indexOf(lk[0]); }
-    const fv = P.filter(t => t.fav).sort((a, b) => after(a) - after(b)); if (fv.length){ pickByStyle.why = '★ favori'; return lib.indexOf(harm(fv)); }
-    const rest = P.sort((a, b) => after(a) - after(b)); if (rest.length && fresh){ pickByStyle.why = `bac ${st.n}`; return lib.indexOf(harm(rest)); }
+    const fv = P.filter(t => t.fav); if (fv.length){ pickByStyle.why = '★ favori'; return lib.indexOf(pickVaried(item, fv)); }
+    if (P.length && fresh){ pickByStyle.why = `bac ${st.n}`; return lib.indexOf(pickVaried(item, P)); }   // tout le bac, mélangé : tempo proche, tonalité, et pas deux fois le même artiste de suite
   }
   return -1;
 }
@@ -6493,6 +6544,7 @@ function nextIndexAfter(item){ const i = lib.indexOf(item);
   let keep = false; try { keep = localStorage.getItem('wm-keepstyle') === '1'; } catch(e){}
   const st = keep && item && styleOf(item);
   if (st){ for (let k = 1; k < lib.length; k++){ const j = (i + k) % lib.length; const s2 = styleOf(lib[j]); if (j !== i && s2 && s2.n === st.n && rateOf(item.name, lib[j].name) >= 0 && !(Object.values(decks).some(d => d.item === lib[j]))) return j; } }
+  if (i >= 0){ const R = lastPlayed(item, 3); for (let j = i + 1; j < Math.min(lib.length, i + 25); j++) if (rateOf(item.name, lib[j].name) >= 0 && !artistHeat(lib[j], R) && !lib[j]._played) return j; }   // sons sans style : dans l'ordre, en sautant l'artiste qui vient de passer
   if (i >= 0) for (let j = i + 1; j < lib.length; j++) if (rateOf(item.name, lib[j].name) >= 0) return j;   // 👎 : on saute au suivant
   return i >= 0 && i + 1 < lib.length ? i + 1 : -1; }
 // Prochain son : d'abord la file « À suivre » de la platine libre, puis celle de l'autre, puis l'ordre de la playlist
@@ -7056,7 +7108,9 @@ function dropAhead(){ try { if (plan && plan.events && plan.events.some(ev => ev
 function cancelAhead(d){ const now = ctx.currentTime, hold = p => { try { p.cancelAndHoldAtTime(now); } catch(e){ try { p.cancelScheduledValues(now); } catch(_){} } };
   for (const k in d){ const n = d[k]; if (n instanceof AudioNode && n !== d.src) for (const q of ['gain', 'frequency', 'Q', 'delayTime']) if (n[q] instanceof AudioParam) hold(n[q]); } }
 async function prepItem(t){ freeBuffers(); t._busy = (t._busy || 0) + 1; PREP_N++; try { return await prepItem0(t); } finally { t._busy--; PREP_N--; } }
+const TOAST0 = (...a) => toast(...a);
 async function prepItem0(t){
+    const toast = t._quiet ? () => {} : TOAST0;   // préparation en tâche de fond : pas de messages à l'écran
     if (!t.buffer) t.buffer = await decode(await t.file.arrayBuffer());
     if (t.gainTrim == null){ const lv = levelTrim(t.buffer); t.gainTrim = lv.trim; t.lvlInfo = lv; }
     if (!t.bpm){

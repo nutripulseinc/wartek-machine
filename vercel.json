@@ -1,1 +1,32 @@
-{"redirects":[{"source":"/carte","destination":"/","permanent":false},{"source":"/carte/:p*","destination":"/","permanent":false}]}
+{
+ "routes": [
+  {
+   "src": "^/$",
+   "has": [
+    {
+     "type": "header",
+     "key": "user-agent",
+     "value": ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Discordbot|Slackbot|LinkedInBot|SkypeUriPreview|Snapchat).*"
+    }
+   ],
+   "dest": "/carte/index.html"
+  },
+  {
+   "src": "^/$",
+   "has": [
+    {
+     "type": "query",
+     "key": "apercu"
+    }
+   ],
+   "dest": "/carte/index.html"
+  },
+  {
+   "src": "^/carte/?$",
+   "dest": "/carte/index.html"
+  },
+  {
+   "handle": "filesystem"
+  }
+ ]
+}

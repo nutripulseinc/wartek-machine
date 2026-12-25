@@ -1818,7 +1818,7 @@ body.vert[data-skin="neon"] #vgrid:not([data-m="samp"]) .vp:nth-child(n+9){grid-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 242</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 243</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8227,7 +8227,7 @@ function sfDraw(now){ const V = SFV, on = SFX.on; if (++V.n % (on ? 1 : 3)) retu
   const raw = Math.min(0.12, (now - (V.last || now)) / 1000); V.last = now; V.dt = V.dt ? V.dt + (raw - V.dt) * 0.12 : raw; const dt = V.dt; if (V.n % 15 === 0){ V.hot = 0; if (d && d.beatLen) try { V.hot = sfHot(d)((d.pos() - (d.firstBeat || 0)) / d.beatLen) ? 1 : 0.45; } catch(e){} }
   const sl = 1 - Math.exp(-dt / 0.9), sp = on ? (d ? 0.75 + 0.55 * (V.hot || 0) : 0.55) : 0.3, amp = H * (on ? 0.24 + 0.14 * (V.hot || 0) : 0.09); V.sp += (sp - V.sp) * sl; V.a += (amp - V.a) * sl; V.t += dt * V.sp;
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; const mid = H / 2, T = V.t;
-  const line = (i, a, lw, st, al) => { g.beginPath(); for (let x = 0; x <= W + 5; x += 5){ const u = x / W, e = Math.sin(Math.PI * u), y = mid + a * (0.4 + 0.6 * e) * (0.78 + 0.22 * Math.sin(T * 0.7 + i * 1.7)) * (Math.sin(u * (7.5 + i * 1.6) - T * (2.3 + i * 0.35) + i * 1.571) * 0.8 + Math.sin(u * (13 + i * 2.3) - T * (3.1 + i * 0.3) + i * 2.4) * 0.2); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = st; g.lineWidth = lw; g.globalAlpha = al; g.stroke(); };
+  const line = (i, a, lw, st, al) => { g.beginPath(); for (let x = 0; x <= W + 5; x += 5){ const u = x / W, e = Math.sin(Math.PI * u), y = mid + a * (0.4 + 0.6 * e) * (0.78 + 0.22 * Math.sin(T * 0.7 + i * 1.7)) * (Math.sin((u - 0.5) * (8.5 + i * 0.9) - T * 2.4 + i * 1.571 + 0.45 * Math.sin(T * 0.31 + i * 2)) * 0.82 + Math.sin(u * (14 + i * 2) - T * 3.3 + i * 2.4) * 0.18); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = st; g.lineWidth = lw; g.globalAlpha = al; g.stroke(); };
   if (on){ g.fillStyle = V.gr; g.globalAlpha = 0.14 + 0.10 * k; g.fillRect(0, 0, W, H); }
   const L = on ? 4 : 2; for (let i = 0; i < L; i++){ const a = V.a * (1 + 0.35 * Math.sin(i * 2.1)); line(i, a, on ? 11 : 6, V.gr, on ? 0.16 : 0.08); line(i, a, on ? 2.6 : 1.8, V.gr, on ? 0.95 : 0.34); } if (on) line(1, V.a * 1.05, 1.1, '#fff', 0.45 + 0.3 * k);
   const pn = performance.now(); V.burst = V.burst.filter(b => pn - b.t < 520); for (const b of V.burst){ const p = (pn - b.t) / 520, cx = b.x * W, rr = W * (0.10 + 0.95 * p), q = g.createLinearGradient(cx - rr, 0, cx + rr, 0), f = (1 - p) * (1 - p); q.addColorStop(0, 'transparent'); q.addColorStop(0.5 - 0.42 * p, b.c); q.addColorStop(0.5, p < 0.25 ? '#fff' : b.c); q.addColorStop(0.5 + 0.42 * p, b.c); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.globalAlpha = 0.85 * f; g.fillRect(0, 0, W, H); line(3, H * 0.42 * f, 3, b.c, f); }

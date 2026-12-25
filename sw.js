@@ -2,7 +2,7 @@
 // pour que chaque mise à jour publiée arrive tout de suite.
 // Images / polices des thèmes : fichiers à part (nommés par leur contenu), gardés dans un cache durable
 // qui ne se vide pas à chaque version → téléchargés une seule fois, la page reste légère.
-const CACHE = 'wartek-v236';
+const CACHE = 'wartek-v237';
 const ASSETS_CACHE = 'wartek-assets';
 const SHELL = ['logo-orb.webp', 'y90-bg.jpg', './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const ASSETS = [
@@ -21,6 +21,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(ASSETS_CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
+  if (new URL(req.url).pathname.startsWith('/carte')) return;   // la carte de visite : page à part, toujours en ligne
   if (req.mode === 'navigate' || req.url.endsWith('index.html') || req.url.includes('manifest.webmanifest')){   // page et manifeste : toujours la version en ligne
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req.url.includes('manifest') ? 'manifest.webmanifest' : 'index.html', copy)); return r; }).catch(() => caches.match(req.url.includes('manifest') ? 'manifest.webmanifest' : 'index.html')));
     return;

@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WARTEK">
+<meta property="og:type" content="website"><meta property="og:site_name" content="WARTEK MACHINE"><meta property="og:title" content="WARTEK MACHINE · console DJ"><meta property="og:description" content="Mixe tes propres sons sur ton téléphone, ta tablette ou ton ordi. Smart Mix automatique."><meta property="og:url" content="https://www.wartekmachine.com/"><meta property="og:image" content="https://www.wartekmachine.com/carte/carte.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=166" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=166">
@@ -19,6 +20,10 @@ html,body{margin:0;overscroll-behavior:none}
 body{font:14px system-ui,sans-serif}
 img{max-width:100%}
 [hidden]{display:none!important}
+#welcome{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(340px,86vw);box-sizing:border-box;padding:20px 22px 22px;border-radius:12px;background:#071013;color:#dff6f7;border:1px solid #20e6e8;box-shadow:0 0 0 1px #000,0 18px 60px #000c;text-align:center;font-family:"Exo 2",system-ui,sans-serif}
+#welcome b{display:block;font-size:19px;margin:2px 18px 8px}#welcome p{margin:0 0 16px;font-size:14px;line-height:1.45;color:#a9c4c6}
+#welcome .wel-go{display:block;padding:13px;border-radius:8px;background:#20e6e8;color:#021012;font-weight:700;font-size:16px;cursor:pointer}
+#wel-x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:#a9c4c6;font-size:24px;cursor:pointer}
 </style>
 <script>
 // SECOURS AU DÉMARRAGE : si l'appli ne démarre pas, on affiche l'erreur à l'écran (pour me l'envoyer en capture)
@@ -46,6 +51,7 @@ img{max-width:100%}
 </script>
 </head>
 <body>
+<div id="welcome" hidden><button id="wel-x" aria-label="Fermer">×</button><b>Ajoute tes sons pour mixer</b><p>Choisis au moins deux morceaux sur ton appareil. Ils restent chez toi, rien n'est envoyé sur internet.</p><label class="wel-go" for="lib-file">Choisir mes sons</label></div>
 <div id="wkIntro" aria-hidden="true"><div class="wk-in">
 <img class="wk-logo" alt="" src="assets/a8512ce8f31b.png">
 <div class="wk-row"><i class="wk-l"></i><b class="wk-m">MACHINE</b><i class="wk-r"></i></div></div></div>
@@ -1764,7 +1770,7 @@ body.vert[data-skin="horror"] #vsfx b{font-family:"WK Creep",serif;font-weight:4
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 236</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 237</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2608,19 +2614,6 @@ function refineAtk(t){
 
 /* ---------- Pistes démo et samples synthétisés ---------- */
 // Rendu rapide : une boucle de 4 mesures (intro et pleine), recopiée sur 48 mesures
-async function makeDemo(spec){
-  const sr = 44100, beat = 60 / spec.bpm;
-  const [intro, full] = await Promise.all([renderLoop(spec, false), renderLoop(spec, true)]);
-  const out = ctx.createBuffer(2, Math.ceil((48 * 4 * beat + 1) * sr), sr);
-  for (let seg = 0; seg < 12; seg++){
-    const src = seg >= 2 && seg < 10 ? full : intro, off = Math.round(seg * 16 * beat * sr);
-    for (let ch = 0; ch < 2; ch++){
-      const o = out.getChannelData(ch), si = src.getChannelData(ch), n = Math.min(si.length, o.length - off);
-      for (let i = 0; i < n; i++) o[off + i] += si[i];
-    }
-  }
-  return out;
-}
 async function renderLoop(spec, isFull){
   const sr = 44100, beat = 60 / spec.bpm, bars = 4, dur = bars * 4 * beat + 1;
   const oc = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
@@ -7026,7 +7019,10 @@ $('qp-ok').addEventListener('click', () => {
   if (auto && endOfList){ const cur = Object.values(decks).find(x => x.playing); if (cur){ endOfList = false; queueNext(cur, other(cur)); } }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-qpick]'); if (b) openQPick(b.dataset.qpick); });
-$('lib-file').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length){ addFiles(files); renderLib(); } });
+function welcome(){ const w = $('welcome'); if (w) w.hidden = !welcome.ready || welcome.off || lib.length > 0; }
+$('wel-x').addEventListener('click', () => { welcome.off = true; welcome(); }); setInterval(() => { if (welcome.ready && !$('welcome').hidden) welcome(); }, 700);
+$('lib-file').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length){ const vide = !decks.A.item && !decks.B.item, i0 = addFiles(files), L = addFiles.last.slice(0, 2); renderLib(); welcome();
+  if (vide && i0 >= 0) for (const [k, t] of L.entries()){ const d = k ? 'B' : 'A'; if (!decks[d].item && !decks[d].playing) await loadItem(lib.indexOf(t), d); } } });
 let STORE_EST = null;
 $('diag-copy').addEventListener('click', async () => {
   try { const e = await navigator.storage.estimate(), p = navigator.storage.persisted ? await navigator.storage.persisted() : null; STORE_EST = {utilise_mo: Math.round(e.usage / 1e6), max_mo: Math.round(e.quota / 1e6), protege: p}; } catch(e){}
@@ -8124,7 +8120,7 @@ function sfBar(v){ v = Math.round(v * 32); if (v === SFX.bar) return; SFX.bar = 
 $('vsfx').addEventListener('click', () => { if (ctx.state !== 'running') ctx.resume(); sfSet(!SFX.on); });
 window.__vMode = vMode; fitStage();
 
-/* ---------- Démarrage : samples + trois pistes démo ---------- */
+/* ---------- Démarrage : samples + bibliothèque ---------- */
 (async () => {
   try {
     const samples = await makeSamples();
@@ -8156,20 +8152,7 @@ window.__vMode = vMode; fitStage();
     saved = recs.filter(r => kept.has(r.id)).map(r => ({id: r.id, name: r.name, file: r.blob, buffer: null, bpm: 0, markers: r.markers || null, style: r.style || null, styleSrc: r.styleSrc || null, genreHint: r.genreHint || null, key: r.key || null, hot: r.hot || null, fav: !!r.fav, pl: r.pl || null, genreTried: !!r.genreTried, ana: r.ana || null, plays: r.plays || null}));
     saved.alias = alias;
   } catch(e){}
-  const specs = [
-    {name: 'Démo · Nuit Chaude', bpm: 122, style: 1, notes: [55, 55, 65.41, 49]},
-    {name: 'Démo · Ligne Bleue', bpm: 126, style: 2},
-    {name: 'Démo · Quai 9', bpm: 124, style: 3, notes: [61.74, 61.74, 73.42, 55]}
-  ];
   try {
-    const bufs = await Promise.all(specs.map(makeDemo));
-    specs.forEach((s, i) => {
-      const t = {name: s.name, buffer: bufs[i], bpm: s.bpm, firstBeat: 0};
-      t.peaks = computePeaks(t.buffer);
-      const bar = 240 / s.bpm;
-      t.struct = {drop: 8 * bar, outro: 40 * bar, dropBar: 8, outroBar: 40, nb: 48, phrase0: 0, phraseBar: 0};
-      lib.push(t);
-    });
     lib.unshift(...saved);
     if (saved.length) setTimeout(() => genreFix(), 2500);   // une seule fois : libère les sons rangés en Électro par un tag « Electronic »
     try {
@@ -8183,10 +8166,9 @@ window.__vMode = vMode; fitStage();
     const ia = st ? lib.findIndex(t => t.id && t.id === st.A) : -1, ib = st ? lib.findIndex(t => t.id && t.id === st.B) : -1;
     if (ia >= 0 || ib >= 0){ if (ia >= 0) loadItem(ia, 'A'); if (ib >= 0) loadItem(ib, 'B'); }
     else if (saved.length){ loadItem(0, 'A'); if (lib[1]) loadItem(1, 'B'); }
-    else { decks.A.load(lib[0]); decks.B.load(lib[1]); }
     xfCtl.set(0);
-  } catch(e){ console.error('demo', e && e.message); }
-  Object.values(decks).forEach(renderQueue);
+  } catch(e){ console.error('demarrage', e && e.message); }
+  Object.values(decks).forEach(renderQueue); welcome.ready = true; welcome();
 })();
 window.__wmBusy = () => Object.values(decks).some(d => d.playing) || REC.on; window.__wmToast = toast;   // pour la mise à jour automatique (plus bas)
 })();

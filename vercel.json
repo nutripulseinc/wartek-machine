@@ -22,7 +22,7 @@
    "dest": "/carte/index.html"
   },
   {
-   "src": "^/carte/?$",
+   "src": "^/carte(/dj)?/?$",
    "dest": "/carte/index.html"
   },
   {

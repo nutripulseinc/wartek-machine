@@ -641,6 +641,11 @@ body.pro .playcol .startbtn{width:78px;height:78px}
 .setcard ol li.miss{opacity:.45}
 .setcard .acts{display:flex;gap:8px;flex-wrap:wrap;padding:4px 14px 14px}
 .qporder{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;border-bottom:1px solid #222428;align-items:center;scrollbar-width:thin}
+.dpanel:has(> .qprate:not([hidden])){grid-template-rows:auto auto auto auto minmax(0,1fr)}
+.th{width:20px;height:20px;flex:none;fill:color-mix(in srgb,currentColor 35%,transparent);stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vertical-align:-4px}.th.up,.rt.up,.rc.up{color:#3dffb0}.th.dn,.rt.dn,.rc.dn{color:#ff5470}
+.qplist li[data-qp]>.n{display:flex;align-items:center;min-width:0;overflow:hidden}.qplist .n>*{flex:none}.qplist .n>.nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qplist .n>.ok{margin-left:6px}.qplist li .dk{font-size:.72em}
+.qplist .rt{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:6px;font-size:.78em;font-weight:700;white-space:nowrap;vertical-align:middle;border:1px solid currentColor;background:color-mix(in srgb,currentColor 13%,transparent)}.qplist .rt .th{margin-right:5px}.qplist .rt.rev{opacity:.7;border-style:dashed}
+.qporder .rc{flex:none;display:flex;align-items:center;gap:7px;height:38px;max-width:280px;padding:0 11px;border-radius:10px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 10%,transparent);cursor:pointer;font:600 14px var(--font-ui,inherit);font-family:inherit}.qporder .rc span{color:#e9fbfc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qprate .lbl i{font-style:normal;color:#e9fbfc}
 .qporder .lbl{flex:none;font-size:13px;color:var(--mute);white-space:nowrap}
 .qporder .qo{flex:none;display:flex;align-items:center;gap:4px;max-width:300px;border:1px solid var(--qc,#20e6e8);border-radius:10px;padding:3px 4px 3px 8px;background:rgba(255,255,255,.04);cursor:pointer}
 .qporder .qo b{font-family:var(--font-lcd);color:var(--qc,#20e6e8);min-width:18px}
@@ -1599,6 +1604,9 @@ body.vert #qpick .dpanel{grid-template-columns:minmax(0,1fr)}
 body.vert #qpick .dhead{flex-wrap:wrap;gap:8px}body.vert #qpick .dhead h2{flex:1 1 100%;white-space:nowrap}body.vert #qpick .dhead .dbtn{flex:1 1 auto;padding:0 8px;white-space:nowrap}
 body.vert .qplist li:has(.ck){grid-template-columns:40px minmax(0,1fr) auto auto}
 body.vert .qplist li:has(.ck)>.ck{grid-row:1/3}body.vert .qplist li:has(.ck)>.n{grid-column:2/-1;min-width:0}body.vert .qplist li:has(.ck)>.sty{justify-self:start}
+
+/* v249 — nom sur une ligne, badges dessous s'il n'y a pas la place */
+body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n>.nm{max-width:calc(100% - 120px);margin-right:8px}body.vert .qplist li .dk,body.vert .qplist .rt{margin-left:0;margin-right:8px}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1700,6 +1708,7 @@ body.vert .qplist li:has(.ck)>.ck{grid-row:1/3}body.vert .qplist li:has(.ck)>.n{
       </div>
       <div class="sbar" id="qp-sbar"></div>
       <div class="qporder" id="qp-order"></div>
+      <div class="qporder qprate" id="qp-rate" hidden></div>
       <ul class="dlist qplist" id="qp-list"></ul>
     </div>
   </div>
@@ -1841,7 +1850,7 @@ body.vert .qplist li:has(.ck)>.ck{grid-row:1/3}body.vert .qplist li:has(.ck)>.n{
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 248</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 249</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -6609,7 +6618,7 @@ function autoTick(){
 
 // PRIORITÉ DU SMART MIX quand « À suivre » est vide, dans le STYLE du son qui joue :
 // 1) ▶ Playlist (dans l'ordre où tu les as ajoutés)  2) ★ Favoris  3) le reste du bac.
-// Jamais un son déjà sur une platine, ni joué ce soir (moins de 6 h). Style épuisé : ordre de la bibliothèque comme avant.
+// Jamais un son déjà sur une platine, ni joué il y a moins de 5 h. Style épuisé : ordre de la bibliothèque comme avant.
 // deux codes Camelot vont ensemble : même code, voisin (±1, même lettre) ou même numéro (A↔B)
 function camOk(a, b){ if (!a || !b) return false; const na = parseInt(a), nb = parseInt(b), la = a.slice(-1), lb = b.slice(-1), dn = Math.min((na - nb + 12) % 12, (nb - na + 12) % 12);
   return (la === lb && dn <= 1) || (na === nb); }
@@ -6620,8 +6629,10 @@ function artistsOf(t){ if (t._art && t._artN === t.name) return t._art; let n = 
   for (const m of n.matchAll(/[(\[]([^)\]]+?)\s+(?:remix|rmx|bootleg|flip|rework|refix|edit|kick edit|uptempo edit)[)\]]/gi)) cut(m[1]);
   for (const m of n.matchAll(/[(\[]\s*(?:feat\.?|ft\.?|featuring)\s+([^)\]]+)[)\]]/gi)) cut(m[1]);
   t._artN = t.name; return (t._art = [...out]); }
+// v249 — « déjà joué » s'oublie au bout de 5 h : plus de badge, et le Smart Mix peut le reprendre
+const PLAYED_MS = 5 * 3600e3, playedNow = t => t.plays && t.plays.length ? Date.now() - t.plays[t.plays.length - 1] < PLAYED_MS : !!t._played;
 // Les derniers sons joués (le plus récent d'abord), son en cours compris
-function lastPlayed(item, n){ const at = t => t.plays && t.plays.length ? t.plays[t.plays.length - 1] : 0; return [item, ...lib.filter(t => t !== item && Date.now() - at(t) < 6 * 3600e3).sort((a, b) => at(b) - at(a))].slice(0, n); }
+function lastPlayed(item, n){ const at = t => t.plays && t.plays.length ? t.plays[t.plays.length - 1] : 0; return [item, ...lib.filter(t => t !== item && Date.now() - at(t) < PLAYED_MS).sort((a, b) => at(b) - at(a))].slice(0, n); }
 // 0 = artiste tout neuf ; plus le même artiste est passé récemment, plus c'est grand
 const ART_W = [10, 8, 5.5, 3.5, 2]; function artistHeat(t, recentL){ const A = artistsOf(t); if (!A.length) return 0; for (let i = 0; i < recentL.length && i < ART_W.length; i++) if (artistsOf(recentL[i]).some(a => A.includes(a))) return ART_W[i]; return 0; }
 // Un peu de hasard, mais stable : le son annoncé « à suivre » est bien celui qui partira
@@ -6669,12 +6680,12 @@ function pickVaried(item, L0){ const L = nearTempo(item, L0), R = lastPlayed(ite
   let b = null, bv = -1e9; for (const t of L){ const v = sc(t); if (v > bv){ bv = v; b = t; } } if (b){ if (k0 && b.key && camOk(k0.cam, b.key.cam)) pickByStyle.why += (__EN ? " · key " : ' · tonalité ') + b.key.cam; if (L.length > 1 && !artistHeat(b, R) && artistsOf(b).length) pickByStyle.why += (__EN ? " · different artist" : ' · autre artiste'); const ts = timingScore(item, b); if (ts >= 1.8) pickByStyle.why += (__EN ? " · perfect timing" : ' · timing idéal'); } return b; }
 function pickByStyle(item){
   const st = item && styleOf(item); if (!st) return -1;
-  const onDeck = t => Object.values(decks).some(d => d.item === t), recent = t => !!(t.plays && t.plays.length && Date.now() - t.plays[t.plays.length - 1] < 6 * 3600e3);
+  const onDeck = t => Object.values(decks).some(d => d.item === t), recent = t => !!(t.plays && t.plays.length && Date.now() - t.plays[t.plays.length - 1] < PLAYED_MS);
   const pool = lib.filter(t => t !== item && !onDeck(t) && (styleOf(t) || {}).n === st.n);
   if (!pool.length && !lib.some(t => rateOf(item.name, t.name) > 0)) return -1;
   const i0 = lib.indexOf(item), after = t => (lib.indexOf(t) - i0 + lib.length) % lib.length;   // dans un groupe : en suivant la bibliothèque
   for (const fresh of [true]){   // jamais rejouer un son de ce soir : s'il n'y a plus rien de neuf dans le style, on suit la bibliothèque
-    const fr = t => !recent(t) && !t._played, bad = t => rateOf(item.name, t.name) < 0, P0 = pool.filter(fr), ok = P0.filter(t => !bad(t)), P = ok.length ? ok : P0;   // 👎 : on évite cet enchaînement, sauf s'il ne reste que ça
+    const fr = t => !recent(t) && !playedNow(t), bad = t => rateOf(item.name, t.name) < 0, P0 = pool.filter(fr), ok = P0.filter(t => !bad(t)), P = ok.length ? ok : P0;   // 👎 : on évite cet enchaînement, sauf s'il ne reste que ça
     const pl = P.filter(t => t.pl).sort((a, b) => a.pl - b.pl); if (pl.length){ pickByStyle.why = '▶ playlist'; return lib.indexOf(pl[0]); }
     // 👍 : un enchaînement que tu as aimé passe avant les favoris et le reste du bac (même d'un autre style)
     const lk = lib.filter(t => t !== item && !onDeck(t) && fr(t) && rateOf(item.name, t.name) > 0).sort((a, b) => after(a) - after(b)); if (lk.length){ pickByStyle.why = (__EN ? "👍 liked mix" : '👍 mix aimé'); return lib.indexOf(lk[0]); }
@@ -6711,7 +6722,7 @@ function nextIndexAfter(item){ const i = lib.indexOf(item);
   let keep = false; try { keep = localStorage.getItem('wm-keepstyle') === '1'; } catch(e){}
   const st = keep && item && styleOf(item);
   if (st){ for (let k = 1; k < lib.length; k++){ const j = (i + k) % lib.length; const s2 = styleOf(lib[j]); if (j !== i && s2 && s2.n === st.n && rateOf(item.name, lib[j].name) >= 0 && !(Object.values(decks).some(d => d.item === lib[j]))) return j; } }
-  if (i >= 0){ const R = lastPlayed(item, 3); for (let j = i + 1; j < Math.min(lib.length, i + 25); j++) if (rateOf(item.name, lib[j].name) >= 0 && !artistHeat(lib[j], R) && !lib[j]._played && bpmGap(item, lib[j]) != null && bpmGap(item, lib[j]) <= 0.10) return j; }   // sons sans style : dans l'ordre, en sautant l'artiste qui vient de passer
+  if (i >= 0){ const R = lastPlayed(item, 3); for (let j = i + 1; j < Math.min(lib.length, i + 25); j++) if (rateOf(item.name, lib[j].name) >= 0 && !artistHeat(lib[j], R) && !playedNow(lib[j]) && bpmGap(item, lib[j]) != null && bpmGap(item, lib[j]) <= 0.10) return j; }   // sons sans style : dans l'ordre, en sautant l'artiste qui vient de passer
   if (i >= 0) for (let j = i + 1; j < lib.length; j++) if (rateOf(item.name, lib[j].name) >= 0) return j;   // 👎 : on saute au suivant
   return i >= 0 && i + 1 < lib.length ? i + 1 : -1; }
 // Prochain son : d'abord la file « À suivre » de la platine libre, puis celle de l'autre, puis l'ordre de la playlist
@@ -7137,30 +7148,42 @@ $('sets-body').addEventListener('click', async e => { const b = e.target.closest
 function markPlayed(t){ t._playMark = true; t._played = true; t.plays = [...(t.plays || []).slice(-9), Date.now()]; if (t.id) saveTrack(t); }
 function playedAgo(t){ const p = t.plays && t.plays.length ? t.plays[t.plays.length - 1] : null; if (!p) return null;
   const m = (Date.now() - p) / 60000, wk = t.plays.filter(x => Date.now() - x < 7 * 864e5).length;
-  if (m > 7 * 1440) return null;
-  const txt = m < 60 ? (__EN ? `played ${Math.max(1, Math.round(m))} min ago` : `joué il y a ${Math.max(1, Math.round(m))} min`) : m < 1440 ? (__EN ? `played ${Math.round(m / 60)} h ago` : `joué il y a ${Math.round(m / 60)} h`) : m < 2880 ? (__EN ? "played yesterday" : 'joué hier') : (__EN ? `played ${Math.round(m / 1440)} d ago` : `joué il y a ${Math.round(m / 1440)} j`);
-  return {txt: txt + (wk > 1 ? (__EN ? ` · ${wk}× this week` : ` · ${wk}× cette semaine`) : ''), hot: m < 12 * 60}; }
+  if (m * 60000 >= PLAYED_MS) return null;
+  const txt = m < 60 ? (__EN ? `played ${Math.max(1, Math.round(m))} min ago` : `joué il y a ${Math.max(1, Math.round(m))} min`) : (__EN ? `played ${Math.floor(m / 60)} h ago` : `joué il y a ${Math.floor(m / 60)} h`);
+  return {txt: txt + (wk > 1 ? (__EN ? ` · ${wk}× this week` : ` · ${wk}× cette semaine`) : ''), hot: true}; }
 // Où est déjà ce son : « ▶ A » = sur la platine A, « A 3 » = 3e dans la file de A, « joué » = déjà passé ce soir
 function deckTags(t){ let h = '';
   for (const id of ['A', 'B']){ const x = decks[id]; if (!x) continue;
     if (x.item === t) h += `<span class="dk ${id}">▶ ${id}</span>`;
     const q = x.queue.indexOf(t); if (q >= 0 && !(x === qpDeck && !$('qpick').hidden)) h += `<span class="dk ${id}">${id} ${q + 1}</span>`; }   // file en cours d'édition : la case numérotée fait foi
-  const pa = playedAgo(t); if (pa) h += `<span class="dk p${pa.hot ? ' hot' : ''}">${pa.txt}</span>`; else if (t._played && !h) h += (__EN ? "<span class=\"dk p\">played</span>" : '<span class="dk p">joué</span>');
+  const pa = playedAgo(t); if (pa) h += `<span class="dk p${pa.hot ? ' hot' : ''}">${pa.txt}</span>`; else if (playedNow(t) && !h) h += (__EN ? "<span class=\"dk p\">played</span>" : '<span class="dk p">joué</span>');
   return h; }
+// v249 — TES POUCES DANS « À SUIVRE » : par rapport au son coché (celui après lequel ira le prochain), sinon au son qui joue
+function qpRef(){ const ip = qpIns == null ? qpSel.length : Math.min(qpIns, qpSel.length); if (ip > 0) return qpSel[ip - 1]; const p = Object.values(decks).find(x => x.playing); return p ? p.item : null; }
+const thumb = v => `<svg viewBox="0 0 24 24" class="th ${v > 0 ? 'up' : 'dn'}" aria-hidden="true">${$('mixrate').querySelector(v > 0 ? '.up svg' : '.dn svg').innerHTML}</svg>`;
+function rateTag(t, R){ if (!R || t === R) return ''; const v = rateOf(R.name, t.name); if (v) return `<span class="rt ${v > 0 ? 'up' : 'dn'}">${thumb(v)}${v > 0 ? (__EN ? "good after" : 'bien après') : (__EN ? "bad after" : 'pas bien après')}</span>`;
+  const w = rateOf(t.name, R.name); return w ? `<span class="rt rev ${w > 0 ? 'up' : 'dn'}">${thumb(w)}${w > 0 ? (__EN ? "good before" : 'bien avant') : (__EN ? "bad before" : 'pas bien avant')}</span>` : ''; }
+function renderRates(R){ const b = $('qp-rate'), L = R ? lib.filter(t => t !== R && rateOf(R.name, t.name) && !qpSel.includes(t)).sort((x, y) => rateOf(R.name, y.name) - rateOf(R.name, x.name)) : []; b.hidden = !L.length; if (!L.length){ b.innerHTML = ''; return; }
+  b.innerHTML = (__EN ? `<span class="lbl">After « <i>${esc(R.name.length > 26 ? R.name.slice(0, 25) + '…' : R.name)}</i> » :</span>` : `<span class="lbl">Après « <i>${esc(R.name.length > 26 ? R.name.slice(0, 25) + '…' : R.name)}</i> » :</span>`) + L.map(t => { const v = rateOf(R.name, t.name); return `<button class="rc ${v > 0 ? 'up' : 'dn'}" data-rq="${lib.indexOf(t)}">${thumb(v)}<span>${esc(t.name)}</span></button>`; }).join(''); }
+function qpToggle(t){ const R = qpRef(), k = qpSel.indexOf(t);
+  if (k >= 0){ qpSel.splice(k, 1); if (qpIns != null && k < qpIns) qpIns--; }
+  else { if (R && rateOf(R.name, t.name) < 0) toast((__EN ? `👎 You didn't like this mix: ${R.name} → ${t.name}` : `👎 Tu n'as pas aimé ce mix : ${R.name} → ${t.name}`), 3500); if (qpIns != null && qpIns < qpSel.length){ qpSel.splice(qpIns, 0, t); qpIns++; } else qpSel.push(t); }
+  renderQPick(); }
+$('qp-rate').addEventListener('click', e => { const b = e.target.closest('[data-rq]'), t = b && lib[+b.dataset.rq]; if (t) qpToggle(t); });
 function renderQPick(){
-  const d = qpDeck;
+  const d = qpDeck, REF = qpRef(); renderRates(REF);
   renderSbar('qp-sbar');
   // favoris en tête (dans « Tous » comme dans chaque bac), sinon ordre de la bibliothèque
   const rank = t => t.pl ? 2 : t.fav ? 1 : 0;   // playlist puis favoris en tête ; dans la playlist : l'ordre d'ajout
   const order = lib.map((t, i) => i).sort((a, b) => rank(lib[b]) - rank(lib[a]) || (lib[a].pl && lib[b].pl ? lib[a].pl - lib[b].pl : 0) || a - b);
   $('qp-list').innerHTML = order.map(i => { const t = lib[i], k = qpSel.indexOf(t); if (!inFilter(t)) return '';
     return (__EN ? `<li data-qp="${i}" role="checkbox" aria-checked="${k >= 0}" class="${d.queue.includes(t) || d.item === t ? 'inq' : ''}">
-      <span class="ck">${k >= 0 ? k + 1 : ''}</span><span class="n"><button class="plb${t.pl ? ' on' : ''}" data-pl="${i}" aria-label="Playlist" aria-pressed="${!!t.pl}" title="Playlist: played first by Smart Mix within its style">${t.pl ? '▶ ' + (lib.filter(x => x.pl && x.pl <= t.pl).length) : '▶'}</button><button class="fav${t.fav ? ' on' : ''}" data-fav="${i}" aria-label="Favourite" aria-pressed="${!!t.fav}">${t.fav ? '★' : '☆'}</button>${styDot(t)}${esc(t.name)}${isChecked(t) ? ' <span class="ok">✓</span>' : ''}${doubtTxt(t)}${deckTags(t)}</span>${styBadge(t, i)}<span class="m">${bpmTxt(t)}</span><button class="qe" data-qe="${i}" aria-label="Check this track in the editor">✎ Check</button></li>` : `<li data-qp="${i}" role="checkbox" aria-checked="${k >= 0}" class="${d.queue.includes(t) || d.item === t ? 'inq' : ''}">
-      <span class="ck">${k >= 0 ? k + 1 : ''}</span><span class="n"><button class="plb${t.pl ? ' on' : ''}" data-pl="${i}" aria-label="Playlist" aria-pressed="${!!t.pl}" title="Playlist : joué en priorité par le Smart Mix dans son style">${t.pl ? '▶ ' + (lib.filter(x => x.pl && x.pl <= t.pl).length) : '▶'}</button><button class="fav${t.fav ? ' on' : ''}" data-fav="${i}" aria-label="Favori" aria-pressed="${!!t.fav}">${t.fav ? '★' : '☆'}</button>${styDot(t)}${esc(t.name)}${isChecked(t) ? ' <span class="ok">✓</span>' : ''}${doubtTxt(t)}${deckTags(t)}</span>${styBadge(t, i)}<span class="m">${bpmTxt(t)}</span><button class="qe" data-qe="${i}" aria-label="Vérifier ce son dans l'éditeur">✎ Vérifier</button></li>`); }).join('')
+      <span class="ck">${k >= 0 ? k + 1 : ''}</span><span class="n"><button class="plb${t.pl ? ' on' : ''}" data-pl="${i}" aria-label="Playlist" aria-pressed="${!!t.pl}" title="Playlist: played first by Smart Mix within its style">${t.pl ? '▶ ' + (lib.filter(x => x.pl && x.pl <= t.pl).length) : '▶'}</button><button class="fav${t.fav ? ' on' : ''}" data-fav="${i}" aria-label="Favourite" aria-pressed="${!!t.fav}">${t.fav ? '★' : '☆'}</button>${styDot(t)}<span class="nm">${esc(t.name)}</span>${isChecked(t) ? '<span class="ok">✓</span>' : ''}${doubtTxt(t)}${rateTag(t, REF)}${deckTags(t)}</span>${styBadge(t, i)}<span class="m">${bpmTxt(t)}</span><button class="qe" data-qe="${i}" aria-label="Check this track in the editor">✎ Check</button></li>` : `<li data-qp="${i}" role="checkbox" aria-checked="${k >= 0}" class="${d.queue.includes(t) || d.item === t ? 'inq' : ''}">
+      <span class="ck">${k >= 0 ? k + 1 : ''}</span><span class="n"><button class="plb${t.pl ? ' on' : ''}" data-pl="${i}" aria-label="Playlist" aria-pressed="${!!t.pl}" title="Playlist : joué en priorité par le Smart Mix dans son style">${t.pl ? '▶ ' + (lib.filter(x => x.pl && x.pl <= t.pl).length) : '▶'}</button><button class="fav${t.fav ? ' on' : ''}" data-fav="${i}" aria-label="Favori" aria-pressed="${!!t.fav}">${t.fav ? '★' : '☆'}</button>${styDot(t)}<span class="nm">${esc(t.name)}</span>${isChecked(t) ? '<span class="ok">✓</span>' : ''}${doubtTxt(t)}${rateTag(t, REF)}${deckTags(t)}</span>${styBadge(t, i)}<span class="m">${bpmTxt(t)}</span><button class="qe" data-qe="${i}" aria-label="Vérifier ce son dans l'éditeur">✎ Vérifier</button></li>`); }).join('')
     + (__EN ? "<li class=\"dnote\">Tracks already in the queue are ticked with their number. Tick more tracks: they go to the end, or to the green line (tap a track in “Queue order” to insert right after it). ◀ ▶ change the order, ✕ or unticking removes from the queue. Then “Confirm”. Style badge: tap it to change the crate; on a ticked track, it sorts ALL the ticked tracks at once. “From phone” imports new files: on the phone, press and hold a file to tick several.<br>✎ Check: opens the track in the editor to verify S1, B1, B2, C, F before the mix. ▶ = playlist: when “Up next” is empty, Smart Mix first plays the playlist of the current style (in number order), then the ★ favourites, then the rest of the crate. “Check” at the top: goes through the ticked tracks one by one (or, with none ticked, the queued ones not checked yet). ✓ = checked track.</li>" : '<li class="dnote">Les sons déjà dans la file sont cochés avec leur numéro. Coche d\'autres sons : ils vont à la fin, ou là où est le trait vert (touche un son dans « Ordre de la file » pour insérer juste après lui). ◀ ▶ changent l\'ordre, ✕ ou décocher retire de la file. Puis « Valider ». Badge de style : touche-le pour changer le bac ; sur un son coché, ça range TOUS les sons cochés d\'un coup. « Du téléphone » importe de nouveaux fichiers : sur le téléphone, appuie longuement sur un fichier pour en cocher plusieurs.<br>✎ Vérifier : ouvre le son dans l\'éditeur pour contrôler S1, B1, B2, C, F avant le mix. ▶ = playlist : quand « À suivre » est vide, le Smart Mix joue d\'abord la playlist du style en cours (dans l\'ordre des numéros), puis les ★ favoris, puis le reste du bac. « Vérifier » en haut : passe un à un les sons cochés (ou, sans coche, ceux de la file pas encore vérifiés). ✓ = son vérifié.</li>');
   { const ip = qpIns == null ? qpSel.length : qpIns;
     $('qp-order').innerHTML = (__EN ? `<span class="lbl">Queue ${d.id} order:</span>` : `<span class="lbl">Ordre de la file ${d.id} :</span>`) + (qpSel.length ? qpSel.map((t, k) => (k === ip && ip < qpSel.length ? (__EN ? "<span class=\"ip\" title=\"The next ticked tracks go here\"></span>" : '<span class="ip" title="Les prochains sons cochés iront ici"></span>') : '') +
-      (__EN ? `<span class="qo${qpOrig.includes(t) ? '' : ' new'}" data-qo="${k}" title="Tap: insert the next ticked tracks AFTER this one"><b>${k + 1}</b><span class="t">${esc(t.name)}</span><button data-qmv="-1" aria-label="Move earlier">◀</button><button data-qmv="1" aria-label="Move later">▶</button><button data-qrm aria-label="Remove from queue">✕</button></span>` : `<span class="qo${qpOrig.includes(t) ? '' : ' new'}" data-qo="${k}" title="Touche : insérer les prochains sons cochés APRÈS celui-ci"><b>${k + 1}</b><span class="t">${esc(t.name)}</span><button data-qmv="-1" aria-label="Avancer">◀</button><button data-qmv="1" aria-label="Reculer">▶</button><button data-qrm aria-label="Retirer de la file">✕</button></span>`)).join('') + (ip >= qpSel.length ? '<span class="ip"></span>' : '')
+      (k && rateOf(qpSel[k - 1].name, t.name) ? thumb(rateOf(qpSel[k - 1].name, t.name)) : '') + (__EN ? `<span class="qo${qpOrig.includes(t) ? '' : ' new'}" data-qo="${k}" title="Tap: insert the next ticked tracks AFTER this one"><b>${k + 1}</b><span class="t">${esc(t.name)}</span><button data-qmv="-1" aria-label="Move earlier">◀</button><button data-qmv="1" aria-label="Move later">▶</button><button data-qrm aria-label="Remove from queue">✕</button></span>` : `<span class="qo${qpOrig.includes(t) ? '' : ' new'}" data-qo="${k}" title="Touche : insérer les prochains sons cochés APRÈS celui-ci"><b>${k + 1}</b><span class="t">${esc(t.name)}</span><button data-qmv="-1" aria-label="Avancer">◀</button><button data-qmv="1" aria-label="Reculer">▶</button><button data-qrm aria-label="Retirer de la file">✕</button></span>`)).join('') + (ip >= qpSel.length ? '<span class="ip"></span>' : '')
       : (__EN ? "<span class=\"lbl\">empty — tick tracks below</span>" : '<span class="lbl">vide — coche des sons ci-dessous</span>')); }
   const n = qpSel.length, nw = qpSel.filter(t => !qpOrig.includes(t)).length, chg = n !== qpOrig.length || qpSel.some((t, k) => qpOrig[k] !== t), ok = $('qp-ok');
   ok.disabled = !chg; ok.textContent = !chg ? (__EN ? "Confirm" : 'Valider') : nw && n - nw === qpOrig.length && qpSel.slice(0, qpOrig.length).every((t, k) => qpOrig[k] === t) ? (__EN ? `Add (${nw})` : `Ajouter (${nw})`) : (__EN ? "Confirm queue" : 'Valider la file');
@@ -7176,10 +7199,7 @@ $('qp-list').addEventListener('click', e => {
   if (fv){ const t = lib[+fv.dataset.fav]; t.fav = !t.fav; saveTrack(t); renderQPick(); toast(t.fav ? (__EN ? "★ Added to favourites (it stays in its crate)." : '★ Ajouté aux favoris (il reste dans son bac).') : (__EN ? "Removed from favourites." : 'Retiré des favoris.'), 1500); return; }
   const qe = e.target.closest('[data-qe]'); if (qe){ e.stopPropagation(); checkItem(lib[+qe.dataset.qe], []); return; }
   const li = e.target.closest('li[data-qp]'); if (!li) return;
-  const t = lib[+li.dataset.qp], k = qpSel.indexOf(t);
-  if (k >= 0){ qpSel.splice(k, 1); if (qpIns != null && k < qpIns) qpIns--; }
-  else if (qpIns != null && qpIns < qpSel.length){ qpSel.splice(qpIns, 0, t); qpIns++; } else qpSel.push(t);
-  renderQPick();
+  qpToggle(lib[+li.dataset.qp]);
 });
 $('qp-order').addEventListener('click', e => { const c = e.target.closest('[data-qo]'); if (!c) return; const k = +c.dataset.qo;
   const mv = e.target.closest('[data-qmv]');
@@ -7202,7 +7222,7 @@ $('qp-ok').addEventListener('click', () => {
   $('qpick').hidden = true;
   d.queue = qpSel.slice(); renderQueue(d); saveQueues();
   { const hot = items.filter(t => { const p = playedAgo(t); return p && p.hot; });   // prévient si un son vient déjà de passer
-    if (hot.length) toast(hot.length === 1 ? `« ${hot[0].name} » : ${playedAgo(hot[0]).txt}.` : (__EN ? `${hot.length} added tracks were already played in the last 12 hours.` : `${hot.length} sons ajoutés ont déjà été joués ces 12 dernières heures.`), 4000); }
+    if (hot.length) toast(hot.length === 1 ? `« ${hot[0].name} » : ${playedAgo(hot[0]).txt}.` : (__EN ? `${hot.length} added tracks were already played in the last 5 hours.` : `${hot.length} sons ajoutés ont déjà été joués ces 5 dernières heures.`), 4000); }
   if (!d.buffer && !d.playing && !d.loading){ const t = d.queue.shift(); renderQueue(d); saveQueues(); loadItem(lib.indexOf(t), d.id); }
   toast(items.length || gone ? (__EN ? `Queue ${d.id}: ${items.length ? (__EN ? `${items.length} added` : `${items.length} ajouté${items.length > 1 ? 's' : ''}`) : ''}${items.length && gone ? ', ' : ''}${gone ? (__EN ? `${gone} removed` : `${gone} retiré${gone > 1 ? 's' : ''}`) : ''} (${d.queue.length} waiting).` : `File ${d.id} : ${items.length ? (__EN ? `${items.length} added` : `${items.length} ajouté${items.length > 1 ? 's' : ''}`) : ''}${items.length && gone ? ', ' : ''}${gone ? (__EN ? `${gone} removed` : `${gone} retiré${gone > 1 ? 's' : ''}`) : ''} (${d.queue.length} en attente).`) : (__EN ? `Queue ${d.id} order changed.` : `Ordre de la file ${d.id} modifié.`), 2600);
   if (auto && endOfList){ const cur = Object.values(decks).find(x => x.playing); if (cur){ endOfList = false; queueNext(cur, other(cur)); } }

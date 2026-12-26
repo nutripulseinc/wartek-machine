@@ -1817,6 +1817,10 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
           <div class="seg" style="display:flex;gap:8px"><button class="dbtn" data-anim="0">Sans</button><button class="dbtn" data-anim="1">Légère</button><button class="dbtn" data-anim="2">Normale</button><button class="dbtn" data-anim="3">Forte</button></div>
         </div>
         <div class="sgroup">
+          <h3>Contrôle du son</h3>
+          <div id="sndchk" class="snote" style="line-height:1.6"></div>
+        </div>
+        <div class="sgroup">
           <h3>Journal</h3>
           <p style="margin:0 0 8px;opacity:.8;font-size:15px">Si la console plante ou se ferme d'un coup, c'est noté ici (heure, ce qui tournait, mémoire). Fais une capture et envoie-la à Claude.</p>
           <div id="journal" style="font:13px/1.5 ui-monospace,monospace;max-height:160px;overflow:auto;background:rgba(0,0,0,.3);border-radius:8px;padding:8px"></div>
@@ -1851,7 +1855,7 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 250</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 251</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2080,7 +2084,8 @@ const AC = window.AudioContext || window.webkitAudioContext;
 // Réserve de son : sur téléphone on demande un tampon plus grand (≈ 80 ms) → beaucoup moins de crépitements.
 // Les lancements restent calés : tout est programmé sur l'horloge audio avec cette marge.
 const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-let ctx; try { ctx = new AC({latencyHint: MOBILE ? 0.08 : 'playback'}); } catch(e){ ctx = new AC({latencyHint:'playback'}); }
+let LATH = 0.08; try { LATH = Math.min(0.16, Math.max(0.08, +localStorage.getItem('wm-lat') || 0.08)); } catch(e){}   // v251 : réserve plus grande si des coupures ont été vues la fois d'avant
+let ctx; try { ctx = new AC({latencyHint: MOBILE ? LATH : 'playback'}); } catch(e){ ctx = new AC({latencyHint:'playback'}); }
 const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 const FNEUT = ctx.sampleRate / 2;   // filtre au neutre : posé sur la limite haute → aucun effet sur le son (à 22 kHz il remontait un peu les aigus à 48 kHz)
 const masterBus = gain(1);
@@ -4691,7 +4696,19 @@ function levelCurve(t){ if (t._lg) return t._lg; const M = t.lmap; if (!M || !M.
   for (let i = 1; i < N; i++) g[i] = Math.min(g[i], g[i - 1] + 0.35);           // remonte lentement après
   return (t._lg = {g, gd, pk}); }
 const LV_PATH = 0.97, LVS = {cur: 1, au: false, t: 0};
-function levelTick(){ if (!wlim || !autoLevel) return; const now = ctx.currentTime, dt = clamp(now - LVS.t, 0.02, 1); LVS.t = now; let sum = 0, mn = 99, any = false, miss = false; const PU = 20 * Math.log10(alPush.gain.value);
+// v251 — CONTRÔLE DU SON : l'horloge du son est comparée à celle du téléphone. Quand le téléphone n'arrive pas à suivre, le son prend du retard d'un coup = micro-coupure.
+const SND = {t: 0, n: 0, big: 0, ref: null, lim: 0, over: 0, k: 0, win: [], saved: false};
+function sndTick(){ if (ctx.state !== 'running' || !Object.values(decks).some(d => d.playing)){ SND.ref = null; SND.win = []; return; }
+  const d = performance.now() / 1000 - ctx.currentTime; SND.t += 0.1; SND.k++; SND.lim = Math.max(SND.lim * 0.9995, LIMGR); if (LIMGR > 3) SND.over++;
+  SND.win.push(d); if (SND.win.length < 20) return; const m = Math.min(...SND.win); SND.win = [];   // plus petit écart sur 2 s : ne garde que les vrais retards, pas les retards de l'écran
+  if (SND.ref != null && m - SND.ref > 0.012){ SND.n++; SND.big = Math.max(SND.big, m - SND.ref); if (SND.n >= 3 && !SND.saved && MOBILE){ SND.saved = true; try { localStorage.setItem('wm-lat', String(Math.min(0.16, LATH + 0.04))); } catch(e){} } }
+  SND.ref = m; }
+function sndHtml(){ const mn = Math.floor(SND.t / 60), sc = Math.round(SND.t % 60); if (SND.t < 5) return (__EN ? "Play a track, then come back here: dropouts and clipping are counted." : 'Lance un son, puis reviens ici : je compte les coupures et la saturation.');
+  const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
+  const b = p > 0.05 ? (__EN ? `<b style="color:#ffb13d">limiter working hard</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)}% of the time)` : `<b style="color:#ffb13d">limiteur souvent sollicité</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)} % du temps)`) : (__EN ? `<b style="color:#3dffb0">✓ no clipping</b> (limiter: ${SND.lim.toFixed(1)} dB at most)` : `<b style="color:#3dffb0">✓ pas de saturation</b> (limiteur : ${SND.lim.toFixed(1)} dB au plus fort)`);
+  return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
+setInterval(() => { const e = $('sndchk'); if (e && !$('settings').hidden) e.innerHTML = sndHtml(); }, 1000);
+function levelTick(){ sndTick(); if (!wlim || !autoLevel) return; const now = ctx.currentTime, dt = clamp(now - LVS.t, 0.02, 1); LVS.t = now; let sum = 0, mn = 99, any = false, miss = false; const PU = 20 * Math.log10(alPush.gain.value);
   for (const d of Object.values(decks)){ const t = d.item; if (!t || !d.playing || !d.buffer) continue; if (!t.lmap){ levelMap(t); } const f = Math.pow(d.ctl.vol.value / 100, 1.6) * xfGain(d); if (f < 0.03) continue; any = true; const C = levelCurve(t); if (!C){ miss = true; continue; }
     const tr = 20 * Math.log10((t.gainTrim ?? 1) * (t.mixTrim ?? 1) * LV_PATH) + PU, x = clamp((d.pos() + 0.25 * d.rate) / LB, 0, C.g.length - 1), i = Math.floor(x), g = C.g[i] + ((C.g[i + 1] ?? C.g[i]) - C.g[i]) * (x - i) - tr;
     const gp = 20 * Math.log10(1.26 / C.pk) - tr, G = clamp(Math.min(g, Math.max(gp, C.gd - tr - 3)), -14, 7);   // jamais plus de ~3 dB de travail pour le limiteur
@@ -5437,6 +5454,10 @@ function startTransition(dt){
   // Comme un humain : chaque mix tire au sort ses gestes (jamais deux fois exactement pareil)
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const FXT = [{name: 'phaser', amt: 0.55}, {name: 'flanger', amt: 0.5}, {name: 'echo', amt: 0.5, rate: 0.5, fb: 0.45}, {name: 'filter', amt: 0.6, rate: 1.5}];
+  // v251 : B n'est coupé que si A a encore assez de volume pour tenir seul (sinon la sortie tombait de 4 à 5 dB pendant 4 temps)
+  if (plan.trick && plan.trick.length){ const M = o.item.lmap, C = M && levelCurve(o.item), so = M ? M.p.slice().sort((a, b) => a - b) : null, ref = so ? so[Math.floor(so.length * 0.85)] : 0;
+    plan.trick = plan.trick.filter(tk => { const a = plan.P + tk.q * o.beatLen, b = plan.P + tk.end * o.beatLen; if (!C || !ref) return aLvl((a + b) / 2) > 0.7;
+      let e = 0, k = 0; for (let i = Math.floor(a / LB); i <= Math.floor((b - 0.05) / LB); i++) if (M.p[i] != null){ e += M.p[i]; k++; } return k && e / k > 0.5 * ref; }); }
   for (const tk of plan.trick || []){ tk.fx = pick(FXT); }
   for (const tk of plan.trick || []){
     const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = 0;   // v211 : pas de CFX pendant le mix   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)

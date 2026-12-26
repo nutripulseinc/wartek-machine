@@ -1855,7 +1855,7 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 251</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 252</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2816,6 +2816,15 @@ async function makeSamples(){
 }
 
 /* ---------- Platine ---------- */
+// v252 — RÉPÉTITIONS PILE SUR LE TEMPS : dans une boucle de retard (roll, écho, delay…), Chrome ajoute 128 échantillons (≈ 3 ms) à CHAQUE tour :
+// la 4e répétition tombait déjà 9 à 12 ms trop tard. On mesure cet ajout au démarrage, on le retire du retard, et on le remet UNE fois à l'entrée.
+const CY = {q: 128 / ctx.sampleRate, pre: []}; const cyPre = to => { const p = ctx.createDelay(0.05); p.delayTime.value = CY.q; p.connect(to); CY.pre.push(p); return p; };
+(async () => { try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = ctx.sampleRate, oc = new O(1, 9000, sr), d = oc.createDelay(1), g = oc.createGain(), b = oc.createBuffer(1, 1, sr), x = oc.createBufferSource(), D = 2000; b.getChannelData(0)[0] = 1; x.buffer = b; d.delayTime.value = D / sr; g.gain.value = 1; x.connect(d); d.connect(g); g.connect(d); d.connect(oc.destination); x.start();
+  const y = (await oc.startRendering()).getChannelData(0), pk = (i, j) => { let m = i; for (let k = i; k < j; k++) if (Math.abs(y[k]) > Math.abs(y[m])) m = k; return m; }, a = pk(1500, 3000), c = pk(a + 1500, a + 3000), e = c - a - D; if (e >= 0 && e <= 512){ CY.q = e / sr; CY.pre.forEach(p => { p.delayTime.value = CY.q; }); } CY.ok = e; } catch(e){} })();
+const cyT = dt => Math.max(0.004, Math.round(dt * ctx.sampleRate) / ctx.sampleRate - CY.q);   // retard à donner pour un tour de « dt » exactement
+const RP = 0.006, RW = 0.003;   // roll : la tranche commence 6 ms avant le kick (dans le creux) et se raccorde en fondu de 3 ms
+// Effet balayé (phaser, flanger, filtre) : le balayage repart de zéro pile à l'instant voulu
+function lfoSync(l, t, f){ const o = ctx.createOscillator(); o.frequency.value = f; o.connect(l.g); o.start(Math.max(ctx.currentTime, t)); try { l.o.stop(Math.max(ctx.currentTime, t)); } catch(e){} l.o = o; }
 const ECHO_DIV = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const SYNC_DIV = [0.125, 0.25, 0.5, 0.75, 1, 1.5, 2];   // en temps : 1/8 … 2 temps
 const SYNCED_FX = ['echo', 'delay', 'pingpong', 'spiral', 'helix', 'roll', 'trans'];
@@ -2906,7 +2915,9 @@ class Deck {
       const ns = c.createBufferSource(); ns.buffer = NOISE_BUF; ns.loop = true; this.nzF = c.createBiquadFilter(); this.nzF.type = 'highpass'; this.nzF.frequency.value = 1000; this.nzF.Q.value = 2;
       this.nzWet = gain(0); this.nzSrc = ns; ns.connect(this.nzF); this.nzF.connect(this.nzWet); this.nzOn = true; this.nzWet.connect(this.out); ns.start(); }
     // Économie : chaque effet n'est alimenté que lorsqu'il sert (sinon ~60 traitements calculent pour rien)
-    this.fxIn = {flanger: [this.flD], chorus: this.chIn, echo: [this.ecD], crush: [this.crush], delay: [this.dlD], pingpong: [this.ppIn], spiral: [this.spD], helix: [this.hxD], roll: [this.rlIn], phaser: [this.phAp[0]], filter: [this.afF]};
+    this.ppIn.disconnect(this.ppL); this.ppIn.connect(cyPre(this.ppL)); this.rlIn.disconnect(this.rlD); this.rlIn.connect(cyPre(this.rlD));
+    [this.ecD, this.dlD, this.spD, this.hxD].forEach(n => { try { this.post.disconnect(n); } catch(e){} });
+    this.fxIn = {flanger: [this.flD], chorus: this.chIn, echo: [cyPre(this.ecD)], crush: [this.crush], delay: [cyPre(this.dlD)], pingpong: [this.ppIn], spiral: [cyPre(this.spD)], helix: [cyPre(this.hxD)], roll: [this.rlIn], phaser: [this.phAp[0]], filter: [this.afF]};
     this.fxLive = {}; this.fxOffT = {};
     for (const k in this.fxIn) for (const n of this.fxIn[k]) try { this.post.disconnect(n); } catch(e){}
     try { this.nzF.disconnect(this.nzWet); } catch(e){} this.nzOn = false;
@@ -3019,6 +3030,8 @@ class Deck {
     }
   }
   applyFx(){
+    if (this.afxTill && ctx.currentTime < this.afxTill && !(this.fxAmt > 0.002)){ clearTimeout(this.afxTm); this.afxTm = setTimeout(() => this.applyFx(), Math.min(4000, (this.afxTill - ctx.currentTime) * 1000 + 40)); return; }   // v252 : un ajustement de tempo coupait l'effet du Smart Mix en plein milieu
+    this.afxTill = 0;
     if (this.fxIn){ for (const k in this.fxIn) this.fxGate(k, this.fxOn(k) && this.fxAmt > 0.002); this.fxGate('noise', this.fxOn('noise') && this.fxAmt > 0.002); }
     const a = this.fxAmt, r = this.fxRate, fb = this.fxFb, now = ctx.currentTime, T = 0.04, nC = this.combo && this.combo.length > 1 ? this.combo.length : 1, cK = nC > 1 ? 1.15 / Math.sqrt(nC) : 1, on = n => this.fxOn(n) ? cK : 0;   // COMBO : chaque effet un peu baissé pour que la somme ne sature pas
     // Flanger : RATE = vitesse du balayage, FEEDBACK = résonance
@@ -3031,7 +3044,7 @@ class Deck {
     // Écho : RATE = division du temps (1/4 à 2 temps), FEEDBACK = répétitions
     const div = ECHO_DIV[Math.round(r * (ECHO_DIV.length - 1))];
     if (!this.perfEcho){
-    this.ecD.delayTime.setTargetAtTime(clamp(div * 60 / ((this.bpm || 120) * this.rate), 0.03, 3.9), now, T);
+    this.ecD.delayTime.setTargetAtTime(cyT(clamp(div * 60 / ((this.bpm || 120) * this.rate), 0.03, 3.9)), now, T);
     this.ecFb.gain.setTargetAtTime(fb * 0.85, now, T);
     this.ecWet.gain.setTargetAtTime(on('echo') * a * 0.85, now, T); }
     // Reverb : RATE = brillance, FEEDBACK = longueur de la salle
@@ -3043,12 +3056,12 @@ class Deck {
     else if (!needRv && this.rvOn){ clearTimeout(this.rvOffT); this.rvOffT = setTimeout(() => { if (this.rvOn && !(this.fxOn('reverb') && this.fxAmt > 0)){ try { this.post.disconnect(this.conv); } catch(e){} this.rvOn = false; } }, 6500); }
     // --- nouveaux effets : RATE = division du temps pour les effets calés, sinon vitesse ; FEEDBACK = répétitions / résonance
     const bs = 60 / ((this.bpm || 120) * this.rate), sd = SYNC_DIV[Math.round(r * (SYNC_DIV.length - 1))], dt = clamp(sd * bs, 0.02, 3.9);
-    this.dlD.delayTime.setTargetAtTime(dt, now, T); this.dlFb.gain.setTargetAtTime(fb * 0.8, now, T); this.dlWet.gain.setTargetAtTime(on('delay') * a * 0.85, now, T);
-    this.ppL.delayTime.setTargetAtTime(dt, now, T); this.ppR.delayTime.setTargetAtTime(dt, now, T); this.ppFb.gain.setTargetAtTime(fb * 0.75, now, T); this.ppWet.gain.setTargetAtTime(on('pingpong') * a * 1.1, now, T);
-    this.spD.delayTime.setTargetAtTime(dt, now, T); this.spFb.gain.setTargetAtTime(0.45 + fb * 0.45, now, T); this.spL.o.frequency.setTargetAtTime(0.12 / sd, now, T); this.spL.g.gain.setTargetAtTime(dt * 0.12, now, T); this.spWet.gain.setTargetAtTime(on('spiral') * a * 0.8, now, T);
-    this.hxD.delayTime.setTargetAtTime(dt, now, T); this.hxOsc.frequency.setTargetAtTime(1 / dt, now, T); this.hxDepth.gain.setTargetAtTime(on('helix') * dt * 0.06, now, T); this.hxFb.gain.setTargetAtTime(0.55 + fb * 0.4, now, T); this.hxWet.gain.setTargetAtTime(on('helix') * a * 0.85, now, T);
+    this.dlD.delayTime.setTargetAtTime(cyT(dt), now, T); this.dlFb.gain.setTargetAtTime(fb * 0.8, now, T); this.dlWet.gain.setTargetAtTime(on('delay') * a * 0.85, now, T);
+    this.ppL.delayTime.setTargetAtTime(cyT(dt), now, T); this.ppR.delayTime.setTargetAtTime(dt, now, T); this.ppFb.gain.setTargetAtTime(fb * 0.75, now, T); this.ppWet.gain.setTargetAtTime(on('pingpong') * a * 1.1, now, T);
+    this.spD.delayTime.setTargetAtTime(cyT(dt), now, T); this.spFb.gain.setTargetAtTime(0.45 + fb * 0.45, now, T); this.spL.o.frequency.setTargetAtTime(0.12 / sd, now, T); this.spL.g.gain.setTargetAtTime(dt * 0.12, now, T); this.spWet.gain.setTargetAtTime(on('spiral') * a * 0.8, now, T);
+    this.hxD.delayTime.setTargetAtTime(cyT(dt), now, T); this.hxOsc.frequency.setTargetAtTime(1 / dt, now, T); this.hxDepth.gain.setTargetAtTime(on('helix') * dt * 0.06, now, T); this.hxFb.gain.setTargetAtTime(0.55 + fb * 0.4, now, T); this.hxWet.gain.setTargetAtTime(on('helix') * a * 0.85, now, T);
     // Roll : au déclenchement on capte une tranche, puis on la répète tant que l'effet est ouvert
-    const rollNow = on('roll') && a > 0.02;
+    const rollNow = on('roll') && a > 0.02; let rollEnd = false;
     // ROLL CALÉ : la tranche répétée commence pile sur la grille du son (prochain 1/8, 1/4, 1/2 temps… selon RATE),
     // le son direct continue pendant la capture puis se coupe pile quand la 1re répétition démarre → répétition parfaite.
     // FEEDBACK : à partir de la moitié = répétition infinie (vrai roll) ; en dessous, les répétitions s'éteignent.
@@ -3057,12 +3070,12 @@ class Deck {
       let tq = now + 0.005;
       if (this.playing && this.bpm){ const stp = sd * 60 / this.bpm, p0 = this.pos() + 0.005 * this.rate, fb0 = this.firstBeat || 0;
         const k = Math.ceil((p0 - fb0) / stp - 1e-6), bpos = fb0 + k * stp; tq = now + 0.005 + Math.max(0, bpos - p0) / this.rate; }
-      this.rlD.delayTime.setValueAtTime(dt, now); this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now);
-      this.rlIn.gain.setValueAtTime(1, tq); this.rlIn.gain.setValueAtTime(0, tq + dt);
+      tq = Math.max(now + 0.002, tq - RP); this.rlD.delayTime.setValueAtTime(cyT(dt), now); this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now);
+      this.rlIn.gain.setValueAtTime(0, tq); this.rlIn.gain.linearRampToValueAtTime(1, tq + RW); this.rlIn.gain.setValueAtTime(1, tq + dt); this.rlIn.gain.linearRampToValueAtTime(0, tq + dt + RW);
       this.rlFb.gain.cancelScheduledValues(now); this.rlFb.gain.setValueAtTime(this.rollOn ? this.rlFb.gain.value : 0, now); this.rlFb.gain.setValueAtTime(0, tq); this.rlFb.gain.setValueAtTime(rlG, tq + dt - 0.001);
       this.rollOn = true; this.rollDt = dt; this.rollAt = tq + dt; }
     else if (rollNow) this.rlFb.gain.setTargetAtTime(rlG, Math.max(now, this.rollAt || now), 0.02);
-    if (!rollNow && this.rollOn){ this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now); this.rlFb.gain.cancelScheduledValues(now); this.rlFb.gain.setTargetAtTime(0, now, 0.05); this.rollOn = false; this.rollAt = 0; }
+    if (!rollNow && this.rollOn){ this.rlIn.gain.cancelScheduledValues(now); this.rlIn.gain.setValueAtTime(0, now); this.rlFb.gain.cancelScheduledValues(now); this.rlFb.gain.setTargetAtTime(0, now, 0.05); this.rollOn = false; this.rollAt = 0; rollEnd = true; }
     this.rlWet.gain.setTargetAtTime(rollNow ? 1 : 0, now, 0.01);
     // Trans : coupe sur la grille (on redémarre l'oscillateur pile sur un temps)
     const trNow = on('trans') && a > 0.02, key = trNow ? `${sd}|${bs.toFixed(5)}` : '';
@@ -3082,8 +3095,8 @@ class Deck {
     const cutOf = f => (f === 'flanger' || f === 'chorus' || f === 'phaser') ? 1 - 0.4 * a : f === 'roll' && rollNow ? 1 - a : f === 'filter' ? 1 - a : f === 'crush' ? 1 - 0.85 * a : 1;
     const dryCut = Math.min(...(this.combo && this.combo.length ? this.combo : [this.fx]).map(cutOf));
     if (this.fxOn('roll') && rollNow && this.rollAt > now){   // pendant la capture le son direct reste, il se coupe pile au début de la répétition
-      this.dry.gain.cancelScheduledValues(now); this.dry.gain.setTargetAtTime(1, now, 0.005); this.dry.gain.setTargetAtTime(dryCut, this.rollAt - 0.002, 0.002); }
-    else this.dry.gain.setTargetAtTime(dryCut, now, T);
+      this.dry.gain.cancelScheduledValues(now); this.dry.gain.setTargetAtTime(1, now, 0.005); this.dry.gain.setValueAtTime(1, this.rollAt); this.dry.gain.linearRampToValueAtTime(dryCut, this.rollAt + RW); }
+    else { if (rollEnd) this.dry.gain.cancelScheduledValues(now); this.dry.gain.setTargetAtTime(dryCut, now, rollEnd ? 0.008 : T); }
   }
   setFilter(v){
     const l = this.filt, h = this.filtH, now = ctx.currentTime, lo = v < 0 && Math.abs(v) >= 0.03, hi = v > 0 && Math.abs(v) >= 0.03;
@@ -3391,7 +3404,10 @@ Object.assign(Deck.prototype, {
     else this.loop = null; },
   autoLoop(beats){ const bl = this.beatLen; if (!bl) return; const len = bl * beats;
     if (this.loop && Math.abs((this.loop.b - this.loop.a) - len) < 0.002){ this.exitLoop(); return; }
-    this.slipArm(); const p = this.posAt(ctx.currentTime + 0.02), a = PRO.q ? this.gridFloor(p, Math.min(bl, len)) : p; this.setLoop(a, a + len); },
+    this.slipArm(); const p = this.posAt(ctx.currentTime + 0.02), a = PRO.q ? this.gridFloor(p, Math.min(bl, len)) : p, z = PRO.q ? this.seam(a, len) : 0; this.setLoop(a - z, a - z + len); },
+  // v252 : la boucle se raccorde 2 à 9 ms avant le kick, là où la fin et le début de la tranche se ressemblent le plus (plus de clic)
+  seam(a, len){ const b = this.buffer, sr = b.sampleRate, C = Math.min(2, b.numberOfChannels), i0 = Math.round(a * sr), i1 = Math.round((a + len) * sr); if (i0 < sr * 0.012 || i1 >= b.length) return 0; let bs = 0, bv = 1e9;
+    for (let k = Math.round(sr * 0.002); k <= sr * 0.009; k++){ let e = 0; for (let c = 0; c < C; c++){ const x = b.getChannelData(c); for (let j = -2; j <= 2; j++) e += Math.abs(x[i0 - k + j] - x[i1 - k + j]); } if (e < bv){ bv = e; bs = k; } } return bs / sr; },
   loopIn(){ const p = this.posAt(ctx.currentTime); this.loopInPt = PRO.q ? this.gridSnap(p) : p; },
   loopOut(){ if (this.loopInPt == null) return; const p = this.posAt(ctx.currentTime); let b = PRO.q ? this.gridSnap(p) : p; if (b <= this.loopInPt + 0.01) b = this.loopInPt + (this.beatLen || 0.5);
     this.slipArm(); this.setLoop(this.loopInPt, b); },
@@ -3463,7 +3479,7 @@ Object.assign(Deck.prototype, {
   echoOut(){ if (!this.playing || !this.src || this.perfBusy) return; proTake(this); this.loop = null; this.slipRef = null;
     const s = this.src, now = ctx.currentTime, t = PRO.q ? this.nextBeatTime() : now + 0.02, bl = this.beatLen || 0.5, p = this.posAt(t + 0.02);
     this.fxHold = this.fxHold || {}; this.fxHold.echo = true; this.fxGate('echo', true); this.perfEcho = true;
-    this.ecD.delayTime.setTargetAtTime(clamp(0.75 * bl / this.rate, 0.05, 3.9), now, 0.01); this.ecFb.gain.setTargetAtTime(0.72, now, 0.02);
+    this.ecD.delayTime.setTargetAtTime(cyT(clamp(0.75 * bl / this.rate, 0.05, 3.9)), now, 0.01); this.ecFb.gain.setTargetAtTime(0.72, now, 0.02);
     this.ecWet.gain.cancelScheduledValues(now); this.ecWet.gain.setTargetAtTime(0.95, now, 0.01);
     if (s._g){ s._g.gain.setValueAtTime(1, t + 0.004); s._g.gain.linearRampToValueAtTime(0, t + 0.02); }
     this.perfBusy = true; setTimeout(() => { this.perfBusy = false; if (this.src === s) this.srcStopAt(p); }, (t - now) * 1000 + 60);
@@ -4484,7 +4500,7 @@ const STYLES = [['clean', 'CFX']];
 let mixCount = Math.floor(Math.random() * STYLES.length);
 function fxAt(d, v, t, tc = 0.05){
   try { if (d.fxShow){ const ms = Math.max(0, (t - ctx.currentTime) * 1000); setTimeout(() => d.fxShow(v), ms); } setTimeout(() => { try { hudFx(d, v); } catch(_){} }, Math.max(0, (t - ctx.currentTime) * 1000)); } catch(e){}
-  const a = v.amt || 0, nm = v.name, set = (g, x) => g.gain.setTargetAtTime(x, t, tc);
+  const a = v.amt || 0, nm = v.name, set = (g, x) => g.gain.setTargetAtTime(x, t, tc), bt = 60 / ((d.bpm || 120) * d.rate); d.afxTill = a > 0 && nm !== 'none' ? t + 40 : t + 0.08;
   if (d.fxIn && nm && d.fxIn[nm]){ d.fxHold = d.fxHold || {}; if (a > 0){ d.fxHold[nm] = true; d.fxGate(nm, true); } else { d.fxHold[nm] = false; d.fxGate(nm, false); } }
   set(d.flWet, nm === 'flanger' ? a * 0.85 : 0); set(d.chWet, 0); set(d.rvWet, 0);
   set(d.ecWet, nm === 'echo' ? a * 0.85 : 0); set(d.crWet, nm === 'crush' ? a : 0);
@@ -4494,22 +4510,23 @@ function fxAt(d, v, t, tc = 0.05){
   [d.dlWet, d.ppWet, d.spWet, d.hxWet, d.rlWet, d.phWet, d.afWet, d.nzWet].forEach(g => set(g, 0)); if (d.rollOn){ d.rlFb.gain.setTargetAtTime(0, t, 0.05); d.rollOn = false; }
   if (d.trOsc){ try { d.trOsc.stop(t); } catch(e){} d.trOsc = null; d.trKey = ''; } d.trans.gain.cancelScheduledValues(t); set(d.trans, 1);
   set(d.dry, nm === 'flanger' ? 1 - 0.4 * a : nm === 'crush' ? 1 - 0.85 * a : 1);
-  if (nm === 'flanger'){ d.flL.o.frequency.setTargetAtTime(0.18, t, 0.1); d.flFb.gain.setTargetAtTime(0.75, t, 0.1); }
-  if (nm === 'phaser'){ set(d.phWet, a * 0.9); d.phL.o.frequency.setTargetAtTime(v.rate ?? 0.6, t, 0.05); d.phFb.gain.setTargetAtTime(0.55, t, 0.05); }
-  if (nm === 'filter'){ set(d.afWet, a); d.afL.o.frequency.setTargetAtTime(v.rate ?? 1.2, t, 0.05); d.afF.Q.setValueAtTime(6, t); }
-  if (endRoll){   // fin du roll NETTE : la répétition s'arrête ~12 ms AVANT le temps, puis le son revient pile sur le temps (pas de traîne ni de saccade)
-    const e = Math.max(ctx.currentTime + 0.008, t - 0.012), dv = nm === 'flanger' ? 1 - 0.4 * a : nm === 'crush' ? 1 - 0.85 * a : 1, td = Math.max(e + 0.002, t - 0.003);
-    d.rlWet.gain.cancelScheduledValues(e - 0.006); d.rlWet.gain.setValueAtTime(1, e - 0.006); d.rlWet.gain.linearRampToValueAtTime(0, e);
-    d.rlFb.gain.cancelScheduledValues(e); d.rlFb.gain.setValueAtTime(0, e);
-    d.dry.gain.cancelScheduledValues(e - 0.006); d.dry.gain.setValueAtTime(0, e - 0.006); d.dry.gain.setValueAtTime(0, td); d.dry.gain.linearRampToValueAtTime(dv, td + 0.003);
+  if (nm === 'flanger'){ lfoSync(d.flL, t, 1 / (8 * bt)); d.flFb.gain.setTargetAtTime(0.75, t, 0.1); }
+  if (nm === 'phaser'){ set(d.phWet, a * 0.9); if (!(d._phAt && t - d._phAt < 8 * bt + 0.1)){ lfoSync(d.phL, t, 1 / (4 * bt)); d._phAt = t; } d.phFb.gain.setTargetAtTime(0.55, t, 0.05); }
+  if (nm === 'filter'){ set(d.afWet, a); lfoSync(d.afL, t, 1 / (2 * bt)); d.afF.Q.setValueAtTime(6, t); }
+  if (endRoll){   // fin du roll : fondu de 3 ms juste AVANT le temps, puis le kick direct passe entier (avant : 12 ms de silence)
+    const e = Math.max(ctx.currentTime + 0.002, t - RP), dv = nm === 'flanger' ? 1 - 0.4 * a : nm === 'crush' ? 1 - 0.85 * a : 1;
+    d.rlWet.gain.cancelScheduledValues(e); d.rlWet.gain.setValueAtTime(1, e); d.rlWet.gain.linearRampToValueAtTime(0, e + RW);
+    d.rlFb.gain.cancelScheduledValues(e); d.rlFb.gain.setValueAtTime(0, e + RW);
+    d.dry.gain.cancelScheduledValues(e); d.dry.gain.setValueAtTime(0, e); d.dry.gain.linearRampToValueAtTime(dv, e + RW);
   }
   if (nm === 'roll'){   // beat repeat : on capte une tranche (div temps) puis on la répète, le son direct se tait
-    const dt = (v.div ?? 0.25) * 60 / (d.bpm * d.rate);
-    d.rlD.delayTime.setValueAtTime(dt, t); d.rlIn.gain.cancelScheduledValues(t); d.rlIn.gain.setValueAtTime(1, t); d.rlIn.gain.setValueAtTime(0, t + dt);
-    d.rlFb.gain.cancelScheduledValues(t); d.rlFb.gain.setValueAtTime(1, t); d.rlWet.gain.cancelScheduledValues(t); d.rlWet.gain.setValueAtTime(1, t); d.rollOn = true;
-    d.dry.gain.cancelScheduledValues(t); d.dry.gain.setValueAtTime(1, t); d.dry.gain.setValueAtTime(0, t + dt);
+    const dt = (v.div ?? 0.25) * bt, s0 = Math.max(ctx.currentTime + 0.002, t - RP), P = g => { g.gain.cancelScheduledValues(s0); return g.gain; };
+    d.rlD.delayTime.setValueAtTime(cyT(dt), Math.max(ctx.currentTime, s0 - 0.001));
+    { const g = P(d.rlIn); g.setValueAtTime(0, s0); g.linearRampToValueAtTime(1, s0 + RW); g.setValueAtTime(1, s0 + dt); g.linearRampToValueAtTime(0, s0 + dt + RW); }
+    P(d.rlFb).setValueAtTime(1, s0); P(d.rlWet).setValueAtTime(1, s0); d.rollOn = true;
+    { const g = P(d.dry); g.setValueAtTime(1, s0); g.setValueAtTime(1, s0 + dt); g.linearRampToValueAtTime(0, s0 + dt + RW); }
   }
-  if (nm === 'echo'){ d.ecFb.gain.setTargetAtTime(v.fb ?? 0.6, t, 0.02); d.ecD.delayTime.setTargetAtTime((v.rate ?? 0.75) * 60 / (d.bpm * d.rate), t, 0.01); }
+  if (nm === 'echo'){ d.ecFb.gain.setTargetAtTime(v.fb ?? 0.6, t, 0.02); const x = cyT((v.rate ?? 0.75) * bt); if (d.ecWet.gain.value < 0.01) d.ecD.delayTime.setValueAtTime(x, ctx.currentTime); else d.ecD.delayTime.setTargetAtTime(x, t, 0.01); }   // réglé d'avance, écho encore muet : pas de miaulement au départ
   if (nm === 'reverb'){
     if (!d.rvOn){ d.makeIR(3.5); d.post.connect(d.conv); d.rvOn = true; }
     d.rvTone.frequency.setTargetAtTime(7000, t, 0.1);
@@ -5241,21 +5258,21 @@ function startRewind(dt, forced){
 // Jamais sur un trick, une coupure de B ou la sortie ; jamais deux fois le même d'affilée. Réglages → Animation du mix.
 let MIX_ANIM = (() => { try { const v = localStorage.getItem('wm-anim'); return v == null ? 2 : +v; } catch(e){ return 2; } })();   // 0 sans · 1 légère · 2 normale · 3 forte
 function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, pick}){
-  const out = [], ov = o.ctl.vol.value || 100, T = b => tDrop + b * beat, now = ctx.currentTime, end = (tStop - tDrop) / beat;
+  const out = [], ov = o.ctl.vol.value || 100, T = b => tDrop + b * beat, K = b => T(b) - 0.008, now = ctx.currentTime, end = (tStop - tDrop) / beat;
   const bR = barRms(n.item), bS = [...bR].sort((x, y) => x - y), bRef = bS[Math.floor(bS.length * 0.75)] || 1e-9, bBar = 4 * n.beatLen, bd = plan.bStart + plan.Lp * n.beatLen;
   const bLvl = b => clamp((bR[Math.floor((bd + b * n.beatLen - n.item.firstBeat) / bBar + 0.01)] || 0) / bRef, 0, 1), aL = b => aLvl(plan.P + b * o.beatLen);
   const busy = (a, b) => (plan.trick || []).some(tk => a < tk.end + 4 && b > tk.q - 4) || T(a) < now + 0.3;
   let last = '', bCut = 0;
   const G = {
     // A haché en croches sur 2 temps (fader coupé / ouvert), il retombe plein sur le temps
-    hache: s => { for (let i = 0; i < 4; i++){ schedule(o, 'vol', ov, T(s - 2 + i * 0.5), 0.003); schedule(o, 'vol', 0, T(s - 1.72 + i * 0.5), 0.003); } schedule(o, 'vol', ov, T(s), 0.003); return (__EN ? `${o.id} chopped 2 beats` : `${o.id} haché 2 temps`); },
+    hache: s => { for (let i = 0; i < 4; i++){ schedule(o, 'vol', ov, K(s - 2 + i * 0.5), 0.003); schedule(o, 'vol', 0, K(s - 1.72 + i * 0.5), 0.003); } schedule(o, 'vol', ov, K(s), 0.003); return (__EN ? `${o.id} chopped 2 beats` : `${o.id} haché 2 temps`); },
     roll: s => { const div = pick([0.5, 0.25]); schedule(o, 'fx', {name: 'roll', amt: 1, div}, T(s - 1), 0.01); schedule(o, 'fx', {name: 'none'}, T(s), 0.005); return (__EN ? `roll on ${o.id}` : `roll sur ${o.id}`); },
     // le dernier temps de A part en écho, A se tait 1 temps, l'écho répond au kick de B
-    echo: s => { schedule(o, 'fx', {name: 'echo', amt: 0.55, rate: 0.5, fb: 0.45}, T(s - 1.5), 0.02); schedule(o, 'input', 0, T(s - 1), 0.005); schedule(o, 'input', 1, T(s), 0.004); schedule(o, 'fx', {name: 'none'}, T(s + 1), 0.12); return (__EN ? `${o.id} thrown into echo` : `${o.id} lancé en écho`); },
+    echo: s => { schedule(o, 'fx', {name: 'echo', amt: 0.55, rate: 0.5, fb: 0.45}, T(s - 1.5), 0.02); schedule(o, 'input', 0, K(s - 1), 0.005); schedule(o, 'input', 1, K(s), 0.004); schedule(o, 'fx', {name: 'none'}, T(s + 1), 0.12); return (__EN ? `${o.id} thrown into echo` : `${o.id} lancé en écho`); },
     // balayage qui monte sur 8 temps et se coupe net
     phaser: s => { const f = pick(['phaser', 'flanger']); for (let i = 0; i < 8; i += 2) schedule(o, 'fx', {name: f, amt: 0.15 + 0.07 * i}, T(s - 8 + i), 0.25); schedule(o, 'fx', {name: 'none'}, T(s), 0.03); return (__EN ? `${f} rising over ${o.id}` : `${f} qui monte sur ${o.id}`); },
     // B coupé 1 temps : A répond seul avec sa basse, B retape pile sur le temps
-    coupeB: s => { schedule(n, 'vol', 0, T(s - 1), 0.005); schedule(n, 'vol', 100, T(s), 0.004); schedule(o, 'lo', 0, T(s - 1), 0.005); schedule(o, 'lo', A_LO, T(s), 0.004); bCut++; return (__EN ? `${n.id} cut 1 beat, ${o.id} answers` : `${n.id} coupé 1 temps, ${o.id} répond`); }
+    coupeB: s => { schedule(n, 'vol', 0, K(s - 1), 0.005); schedule(n, 'vol', 100, K(s), 0.004); schedule(o, 'lo', 0, K(s - 1), 0.005); schedule(o, 'lo', A_LO, K(s), 0.004); bCut++; return (__EN ? `${n.id} cut 1 beat, ${o.id} answers` : `${n.id} coupé 1 temps, ${o.id} répond`); }
   };
   const put = (s, L0) => { const c = L0.filter(g => g !== last); if (!c.length) return; const g = pick(c); last = g; out.push(`${s > 0 ? '+' : ''}${s} : ${G[g](s)}`); };
   const P1 = [0, 0.35, 0.75, 1][MIX_ANIM] ?? 0.75;
@@ -5461,7 +5478,7 @@ function startTransition(dt){
   for (const tk of plan.trick || []){ tk.fx = pick(FXT); }
   for (const tk of plan.trick || []){
     const tq = tDrop + tk.q * beat, t32 = tDrop + tk.end * beat, fHold = 0;   // v211 : pas de CFX pendant le mix   // v193 : mêmes valeurs douces que le reste (avant 45/40 : le CFX sautait d'un coup après le trick)
-    schedule(n, 'vol', 0, tq, 0.012); schedule(n, 'vol', 100, t32, 0.006);
+    schedule(n, 'vol', 0, tq - 0.012, 0.005); schedule(n, 'vol', 100, t32 - 0.01, 0.003);
     schedule(o, 'lo', 0, tq, 0.012); schedule(o, 'filt', 0, tq, 0.02); schedule(o, 'fx', tk.fx, tq, 0.04);
     schedule(o, 'lo', plan.loHold ? A_LO : -26, t32, 0.004); schedule(o, 'filt', fHold, t32, 0.02); schedule(o, 'fx', {name: 'none'}, t32, 0.03);
     txt.push(`fin des ${tk.end} : ${o.id} seul ${tk.end - tk.q} temps + ${tk.fx.name} (coupure vue sur ${tk.from})`);
@@ -6603,11 +6620,11 @@ function soloFx(){
   else if (fx === 'phaser') fxAt(d, {name: 'phaser', amt: 0.65, rate: 1.2}, at(E - 4 * T), 0.3);
   else if (fx === 'flanger') fxAt(d, {name: 'flanger', amt: 0.55}, at(E - 4 * T), 0.3);
   else if (fx === 'filter') fxAt(d, {name: 'filter', amt: 0.7, rate: 2 * d.bpm * d.rate / 60 / 4}, at(E - 4 * T), 0.2);
-  else if (fx === 'echo') fxAt(d, {name: 'echo', amt: 0.6, rate: 0.75, fb: 0.5}, at(E - 1 * T), 0.02);
+  else if (fx === 'echo') fxAt(d, {name: 'echo', amt: 0.6, rate: 0.5, fb: 0.5}, at(E - 2 * T), 0.02);
   else { setTimeout(() => { hudFx(d, {name: 'cfx', amt: 1}); }, Math.max(0, (at(E - 4 * T) - now) * 1000)); setTimeout(() => hudFx(d, {name: 'none'}), Math.max(0, (tE - now) * 1000)); for (let i = 0; i < 4; i++){ const v = Math.round(10 + 9 * i), tt = at(E - (4 - i) * T); paramAt(d, 'filt', v, tt, 0.2); setTimeout(() => d.ctl.filt.set(v, false), (tt - ctx.currentTime) * 1000); }
     paramAt(d, 'filt', 0, tE, 0.01); setTimeout(() => d.ctl.filt.set(0, false), (tE - ctx.currentTime) * 1000 + 50); }
-  if (fx !== 'sweep'){ fxAt(d, {name: 'none'}, fx === 'echo' ? tE + bt : tE, 0.02);
-    setTimeout(() => { if (!(plan && plan.scheduled)) d.applyFx(); }, ((fx === 'echo' ? tE + bt : tE) - ctx.currentTime) * 1000 + 80); }
+  if (fx !== 'sweep'){ fxAt(d, {name: 'none'}, tE, 0.02);
+    setTimeout(() => { if (!(plan && plan.scheduled)) d.applyFx(); }, ((tE) - ctx.currentTime) * 1000 + 80); }
   lockInfo = {t: tE - 4 * bt, txt: (__EN ? `FX ${fx.toUpperCase()} · end of block` : `FX ${fx.toUpperCase()} · fin du bloc`)};
 }
 function autoTick(){
@@ -8261,7 +8278,7 @@ function vfxDown(d, i){ const q = VPERF[i][0], now = ctx.currentTime; if (!d.pla
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.005); cut(t, 0.005);
     if (sp){ r.playbackRate.setValueAtTime(3 * d.rate, t); r.playbackRate.exponentialRampToValueAtTime(0.05, t + 1); g.gain.setValueAtTime(1, t + 0.6); g.gain.linearRampToValueAtTime(0, t + 1); v.min = 1; } else { r.playbackRate.value = d.rate; v.min = T; }
     r.start(t); v.r = r; v.g = g; }
-  else if (q === 'echo'){ clearTimeout(d._eoT); d.fxHold = d.fxHold || {}; d.fxHold.echo = true; d.fxGate('echo', true); d.perfEcho = true; d.ecD.delayTime.setTargetAtTime(clamp(0.75 * T, 0.05, 3.9), now, 0.01); d.ecFb.gain.setTargetAtTime(0.72, now, 0.02); d.ecWet.gain.cancelScheduledValues(now); d.ecWet.gain.setTargetAtTime(0.95, now, 0.01);
+  else if (q === 'echo'){ clearTimeout(d._eoT); d.fxHold = d.fxHold || {}; d.fxHold.echo = true; d.fxGate('echo', true); d.perfEcho = true; d.ecD.delayTime.setTargetAtTime(cyT(clamp(0.75 * T, 0.05, 3.9)), now, 0.01); d.ecFb.gain.setTargetAtTime(0.72, now, 0.02); d.ecWet.gain.cancelScheduledValues(now); d.ecWet.gain.setTargetAtTime(0.95, now, 0.01);
     const c = t + T / 2; cut(c, 0.015); v.min = 2.5 * T; }
   else if (q === 'gate'){ const st = T / 4, fb = d.firstBeat || 0, bl = d.beatLen || T, ph = (p0 - fb) / (bl / 4); let g0 = t + (Math.ceil(ph - 1e-6) - ph) * st; for (let j = 0; j < 160; j++){ const a = g0 + j * st, on = j % 2 === 1; G.setValueAtTime(on ? 0 : 1, a); G.linearRampToValueAtTime(on ? 1 : 0, a + 0.004); } v.min = 2 * T; } }
 function vfxUp(d, i){ const q = VPERF[i][0]; if (q === 'kkill' || q === 'konly'){ const m = q === 'kkill' ? 'kill' : 'only', w = (d._kk0 || 0) + 2 * (d.beatLen || 0.4) / d.rate - ctx.currentTime, off = () => { if (d.kkMode === m) d.kickMode(null); }; if (w > 0.02) d._kkT = setTimeout(off, w * 1000); else off(); return; }

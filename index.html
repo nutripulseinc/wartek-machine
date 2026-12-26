@@ -1855,7 +1855,7 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 252</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 253</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4953,25 +4953,20 @@ function makePlan(o, n){
       if ((lv[k] < 0.4 * ref && lv[k + 1] < 0.4 * ref) || (lv[k] < 0.15 * ref && lv[k + 1] < 0.65 * ref && lv[k + 2] < 0.65 * ref)){ let kk = k; const b0 = Math.floor(k / 4) * 4; if (k % 4 && k - b0 <= 2 && lv[b0 + 1] < 0.6 * ref) kk = b0;
         if (cutBar == null || kk < cutBar) cutBar = kk; break; } } }
   let stopBars = cutBar != null ? cutBar : cutBars + tailBars;
-  // B1 du son qui entre nettement moins fort que la basse de A (B2) ? Alors A GARDE sa basse au drop (une des deux basses
-  // doit toujours taper) et le swap des basses attend que B ait une vraie grosse basse (par blocs de 16 temps), au plus tard C.
-  let swapBeats = 0, weakTxt = '', weakLo = null;
+  // v253 : LES BASSES PASSENT TOUJOURS À B1, PILE SUR B1. (Avant : si la basse de B faisait moins de 60 % de celle de A, elle restait baissée
+  // jusqu'à -18 dB et le relais attendait une « vraie grosse basse » — parfois jusqu'à la toute fin de A.)
+  // B1 plus léger que le B2 de A : un peu de renfort sur B. B1 presque sans basse (voix, montée) : B ouvre ses basses pareil, et A garde aussi les siennes le temps que B tape (rien dessous = pas de conflit, pas de trou).
+  const swapBeats = 0; let wk = 0, weakUp = 0, weakTxt = '';
   const bDropT = bStart + I * nb;
   if (synced && I > 0){ const eA = lowLevel(o.item, P, P + 16 * ob), eB1 = lowLevel(n.item, bDropT, bDropT + 16 * nb), eB8 = lowLevel(n.item, bDropT, bDropT + 8 * nb);
-    // B1 sans vraie basse (voix, montée…) : soit faible en moyenne, soit quasi rien sur ses 8 premiers temps
-    if (eA && eB1 != null && (eB1 < 0.6 * eA || (eB8 != null && eB8 < 0.45 * eA))){
-      // A garde TOUT (basses, médiums, aigus) et habille B ; le relais se fait mesure par mesure, dès que B tape une vraie basse
-      // (8 temps d'affilée au niveau), au plus tard à C
-      // on cherche la vraie basse de B jusqu'à la fin de la sortie de A (F), pas seulement jusqu'à C : A tient la basse tant qu'il faut
-      const maxB = Math.max(4, Math.floor((cutBars + tailBars) * 4 / 4 + 1e-6) * 4); swapBeats = maxB;
-      for (let k = 4; k < maxB; k += 4){ const e = lowLevel(n.item, bDropT + k * nb, bDropT + (k + 8) * nb); if (e != null && e >= 0.7 * eA){ swapBeats = k; break; } }
-      // ses basses à lui (faibles) sont ouvertes en partie dès B1 : plus elles sont faibles, plus on ouvre (elles ne gênent pas celles de A)
-      { const r = Math.min(1, Math.min(eB1, eB8 ?? eB1) / (0.6 * eA)); weakLo = Math.round(-4 - 14 * r); }
-      weakTxt = `B1 de ${n.id} sans vraie basse (${Math.round(20 * Math.log10(Math.max(1e-6, Math.min(eB1, eB8 ?? eB1)) / eA))} dB) : ${o.id} garde basses, médiums et aigus, basses de ${n.id} à ${weakLo} dB dès B1, relais complet ${swapBeats} temps après B1${swapBeats >= maxB ? ' (fin de la sortie de ' + o.id + ')' : ' (B tape sa basse)'}`; } }
+    if (eA && eB1 != null){ const w = 20 * Math.log10(Math.max(1e-6, Math.min(eB1, eB8 ?? eB1)) / eA);
+      if (w < -3 && w >= -11) weakUp = clamp(Math.round(-w - 2), 1, 3);
+      if (w < -11){ wk = Math.max(4, Math.round((cutBars + tailBars) * 4)); for (let k = 4; k < wk; k += 4){ const e = lowLevel(n.item, bDropT + k * nb, bDropT + (k + 8) * nb); if (e != null && e >= 0.5 * eA){ wk = k; break; } } }
+      if (weakUp || wk) weakTxt = `B1 de ${n.id} plus léger en basses (${Math.round(w)} dB) : ses basses passent quand même à B1${weakUp ? `, renforcées de ${weakUp} dB` : ''}${wk ? `, et ${o.id} garde aussi les siennes pendant ${wk} temps` : ''}`; } }
       // la « coupure » vue dans B avant qu'il ait sa basse, c'est sa montée : on ne coupe PAS A net là-dessus.
       // Un vrai break (A coupé net) ne compte qu'APRÈS le relais des basses, quand B a tapé puis retombe (boom / down).
-      if (cutBar != null && cutBar * 4 < swapBeats + 8){ cutBar = null;
-        const k0 = Math.ceil(swapBeats / 4), ref2 = eB.slice(dBar + k0, dBar + k0 + 4).reduce((a, b) => a + b, 0) / 4;
+      if (wk && cutBar != null && cutBar * 4 < wk + 8){ cutBar = null;
+        const k0 = Math.ceil(wk / 4), ref2 = eB.slice(dBar + k0, dBar + k0 + 4).reduce((a, b) => a + b, 0) / 4;
         for (let k = k0 + 2; k < cutBars + tailBars && dBar + k + 3 < eB.length && ref2 > 0; k++){
           let ok = true; for (let q = 0; q < 4; q++) if (eB[dBar + k + q] >= 0.4 * ref2){ ok = false; break; }
           if (ok){ cutBar = k % 4 && k - Math.floor(k / 4) * 4 <= 2 ? Math.floor(k / 4) * 4 : k; break; } }
@@ -4997,13 +4992,13 @@ function makePlan(o, n){
     const end = 32 * (k + 1);
     if (cutBars * 4 < (k ? end : end + 4) || (cutBar != null && cutBar * 4 < end + 4)) break;
     const qB = fillStart(n.item, sn.drop + k * 32 * nb, nb), qA = fillStart(o.item, P + k * 32 * ob, ob), q = qB ?? qA;
-    if (q != null && end > swapBeats + 4) trick.push({q: q + k * 32, end, from: qB != null ? n.id : o.id});
+    if (q != null && end > wk + 4) trick.push({q: q + k * 32, end, from: qB != null ? n.id : o.id});
   }
   if (!PF.breakCut) cutBar = null;   // long mix : pas de coupure sèche sur le break du son qui entre, A s'efface au filtre
   if (!PF.tricks) trick.length = 0;
   // Volume adapté : le son qui entre est mis au MÊME niveau que celui qui sort (comparé sur B2 de A et B1 de B), ±3 dB au plus
   let match = 1, matchTxt = '';
-  if (synced && I > 0 && !swapBeats){ const la = fullLevel(o.item, P, P + 16 * ob), lb = fullLevel(n.item, bDropT, bDropT + 16 * nb);
+  if (synced && I > 0 && !wk){ const la = fullLevel(o.item, P, P + 16 * ob), lb = fullLevel(n.item, bDropT, bDropT + 16 * nb);
     if (la && lb){ match = clamp(la / lb, 0.6, 1.68); /* jusqu'à ±4,5 dB : un son masterisé plus fort / plus faible est remis au niveau */ const db = 20 * Math.log10(match); if (Math.abs(db) >= 0.8) matchTxt = `${n.id} ${db > 0 ? (__EN ? "raised" : 'monté') : (__EN ? "lowered" : 'baissé')} de ${Math.abs(db).toFixed(1)} dB pour être au niveau de ${o.id}`; else match = 1; } }
   // Un peu de basse de A gardée au swap SEULEMENT si B tape ses basses sans coupure sur les 32 premiers temps :
   // si B coupe net ses basses (même 1 mesure), A est coupé net aussi (pas de basse de A qui traîne dans le trou)
@@ -5024,7 +5019,7 @@ function makePlan(o, n){
             aMid: r1(clamp(0.8 - (A.mid - B.mid) * 0.4, -4, 1.5)), aHi: r1(clamp(0.8 - (A.hi - B.hi) * 0.4, -4, 1.5))};   // sortant pendant B1/B2 : présent, un poil poussé (avant -2 à -8 dB : trop léger)
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `S1 de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
-  return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, weakLo, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
+  return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, wk, weakUp, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
           totalBeats: I + stopBars * 4 + 8, trick, style: STYLES[mixCount % STYLES.length], scheduled: false};
 }
 const planStartReal = p => p.scheduled ? p.T0 : ctx.currentTime + (p.oldStart - p.o.pos()) / p.o.rate;
@@ -5351,7 +5346,6 @@ function startTransition(dt){
   const tSwap = tDrop + (plan.swapBeats || 0) * beat;   // = tDrop, sauf si B1 est trop faible : A garde sa basse jusque-là
   // Bien calé (B1 et B2 lus au kick) : A garde un peu de basse au swap (-14 dB), qui descend en 32 temps → transition plus pleine, pas de trou
   const keepLo = plan.keepLo && plan.synced && !plan.swapBeats && plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null;
-  if (plan.swapBeats && plan.weakLo != null) schedule(n, 'lo', plan.weakLo, tDrop, 0.08);   // B1 sans vraie basse : ses basses dosées (pas coupées net) avec celles de A
   // Arrivée harmonisée : sur les 4 (ou 2) derniers temps avant B1, le fader de B est déjà en haut et ses basses montent en douceur,
   // celles de A commencent à descendre → au drop les deux basses se passent le relais sans transition sèche
   if (!plan.swapBeats && plan.synced){ const pre = L >= 16 ? 4 : 2;
@@ -5361,7 +5355,8 @@ function startTransition(dt){
     schedule(o, 'lo', -3, tDrop - (pre / 2) * beat, beat * 0.5); }
   // RELAIS DE BASSE : au drop, A garde 1/4 de sa basse (-12 dB, « coupée aux 3/4 ») sous celle de B qui prend le relais
   // à la même puissance ; A finit coupée (vite si B coupe ses basses, sinon au plus tard à la 1re coupure de B)
-  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', plan.synced && !plan.cutMix ? A_LO : -26, tSwap, 0.002);
+  schedule(n, 'lo', 0, tSwap, 0.002); schedule(o, 'lo', plan.synced && !plan.cutMix ? (plan.wk ? 0 : A_LO) : -26, tSwap, 0.002);
+  if (plan.wk && plan.wk * beat < plan.cutBars * 4 * beat && plan.synced && !plan.cutMix) schedule(o, 'lo', A_LO, tSwap + plan.wk * beat, 0.02);
   // v212 : si B tape ses basses sans coupure sur ses 32 premiers temps, A GARDE sa basse à -12 dB jusqu'à la toute fin
   // (plus de 2e descente 32 temps après le swap) — elle ne finit de descendre qu'à la sortie, en même temps que le CFX
   // v215 : le son qui sort garde TOUJOURS du corps (jamais coupé à fond pendant le mix, même si B creuse ses basses) : -8 dB au lieu de -12 / -26
@@ -5378,10 +5373,10 @@ function startTransition(dt){
     schedule(n, 'vol', 100, tDrop, 0.02); schedule(n, 'mid', q.bMid, tDrop, 0.02); schedule(n, 'hi', q.bHi, tDrop, 0.02);
     // Auto level : petite « impulsion » de basse sur le son qui arrive (+2,5 dB au swap), qui redescend en douceur
     // sur 32 temps → le drop claque, puis le niveau se régule normalement. Pas si B1 n'a pas de vraie basse (dosage à part).
-    if (autoLevel && plan.weakLo == null && plan.synced){ const b0 = q.bLo || 0;
-      schedule(n, 'lo', Math.min(4, b0 + 2.5), tSwap + 0.01, 0.05); schedule(n, 'lo', b0 + 1.2, tSwap + 16 * beat, 2 * beat); schedule(n, 'lo', b0, tSwap + 32 * beat, 3 * beat);
+    if (autoLevel && plan.synced && !plan.wk){ const b0 = Math.min(4, (q.bLo || 0) + (plan.weakUp || 0));
+      schedule(n, 'lo', Math.min(5, b0 + 2.5), tSwap + 0.01, 0.05); schedule(n, 'lo', b0 + 1.2, tSwap + 16 * beat, 2 * beat); schedule(n, 'lo', b0, tSwap + 32 * beat, 3 * beat);
       plan.bassPunch = true; }
-    else if (q.bLo) schedule(n, 'lo', q.bLo, tSwap + 0.01, 0.05);
+    else if (!plan.wk && (q.bLo || plan.weakUp)) schedule(n, 'lo', Math.min(4, (q.bLo || 0) + (plan.weakUp || 0)), tSwap + 0.01, 0.05);
     schedule(o, 'mid', q.aMid, tSwap, 0.05); schedule(o, 'hi', q.aHi, tSwap, 0.05); }   // A revient au drop avec médiums + aigus
   // CUT DU SON QUI SORT juste avant le drop : sur le dernier temps avant B1 on n'entend que la montée de B,
   // le drop de B1 tape seul, et A revient tout de suite derrière avec ses basses coupées aux 3/4

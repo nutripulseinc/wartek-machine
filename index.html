@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 256</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 257</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -5036,9 +5036,9 @@ function makePlan(o, n){
       const la = lowLevel(o.item, P, P + 16 * ob), lb = lowLevel(n.item, bDropT, bDropT + 16 * nb);
       const loM = la && lb ? clamp(20 * Math.log10(la / lb) + 0.85 * (fo.lo - fn.lo) - 20 * Math.log10(match), -4, 4) : null;
       eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
-            // v254 : pendant B1 sur B2 le son qui ENTRE est devant, celui qui sort un peu derrière (v255 : 2 dB en médiums, 1 dB en aigus, jamais plus de 4 dB retirés) (mesuré sur le passage, corrections comprises).
+            // v254 : pendant B1 sur B2 le son qui ENTRE est devant, celui qui sort un peu derrière (v257 : 3 dB en médiums, 2 dB en aigus, entre 1 et 5 dB retirés) (mesuré sur le passage, corrections comprises).
             // Avant il arrivait 1 à 5 dB PLUS FORT que le nouveau : deux kicks saturés à égalité = impression de saturation.
-            aMid: r1(clamp(-2 - (A.mid - B.mid - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.mid - rb.mid) * 0.7, -4, 4))), -4, 0)), aHi: r1(clamp(-1 - (A.hi - B.hi + (fo.hi || 0) - (fn.hi || 0) - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.hi - rb.hi) * 0.7, -4, 4))), -4, 0))};
+            aMid: r1(clamp(-3 - (A.mid - B.mid - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.mid - rb.mid) * 0.7, -4, 4))), -5, -1)), aHi: r1(clamp(-2 - (A.hi - B.hi + (fo.hi || 0) - (fn.hi || 0) - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.hi - rb.hi) * 0.7, -4, 4))), -5, -1))};
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `S1 de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, wk, weakUp, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
@@ -5311,7 +5311,7 @@ function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, p
     put(s, c); }
   plan.anim = out; return out;
 }
-const A_LO = -8, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
+const A_LO = -9, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
 function startTransition(dt){
   if (plan.rewind) return startRewind(dt);
   { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }

@@ -1608,6 +1608,10 @@ body.vert .qplist li:has(.ck)>.ck{grid-row:1/3}body.vert .qplist li:has(.ck)>.n{
 
 /* v249 — nom sur une ligne, badges dessous s'il n'y a pas la place */
 body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n>.nm{max-width:calc(100% - 120px);margin-right:8px}body.vert .qplist li .dk,body.vert .qplist .rt{margin-left:0;margin-right:8px}
+
+/* v254 — « Ce mix ? » en vertical : plus fine, bord discret */
+body.vert #mixrate:not(.vis){height:40px;border-radius:8px;border-color:rgba(255,255,255,.18);background:linear-gradient(#172228,#0c1418);box-shadow:0 3px 14px rgba(0,0,0,.6);animation:mrFd .5s ease-out}
+body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:not(.vis) .mrb{height:40px;padding:9px 11px}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1855,7 +1859,7 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 253</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 254</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -1929,11 +1933,19 @@ body.vert .qplist li[data-qp]>.n{flex-wrap:wrap;row-gap:4px}body.vert .qplist .n
     <button id="rotate-ok">Continuer en vertical</button>
   </div>
 </div>
-<div id="mixrate" hidden role="group" aria-label="Noter ce mix"><span class="mrt" id="mrt">Ce mix ?</span><button class="mrb up" data-r="1" aria-pressed="false" aria-label="J'aime cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button><button class="mrb dn" data-r="-1" aria-pressed="false" aria-label="Je n'aime pas cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button></div>
+<div id="mixrate" class="mrbox" hidden role="group" aria-label="Noter ce mix"><span class="mrt" id="mrt">Ce mix ?</span><button class="mrb up" data-r="1" aria-pressed="false" aria-label="J'aime cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button><button class="mrb dn" data-r="-1" aria-pressed="false" aria-label="Je n'aime pas cet enchaînement"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M7 10.5v9.5H3.5v-9.5zM7 10.5l4.2-7.3c1.6 0 2.6 1.2 2.3 2.8L12.8 9.5h5.9c1.5 0 2.5 1.3 2.2 2.7l-1.3 6c-.2 1.1-1.1 1.8-2.2 1.8H7"/></svg></button></div>
 <div id="vis" hidden aria-label="Visuel plein écran : touche pour revenir à la console"><canvas id="viscv"></canvas><img id="vislogo" src="logo-orb.webp" alt="" decoding="async" hidden><div id="visinfo"><b id="vist"></b><span id="viss"></span></div><div id="vishint">Touche l'écran pour revenir à la console · glisse ou touche le bouton pour changer de visuel</div><button id="visauto" aria-pressed="false" aria-label="Changer de visuel tout seul">AUTO</button><button id="vismode" aria-label="Changer de visuel">VISUEL 1/8 · ORBE ⟳</button></div>
 <style>
 #mixrate{position:fixed;z-index:10001;display:flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 4px 0 12px;border-radius:10px;background:#071013;border:1px solid var(--neon,#20e6e8);box-shadow:0 0 14px rgba(0,0,0,.7);color:#fff;font:600 13px var(--font-ui,sans-serif);touch-action:manipulation;animation:mrIn .35s ease-out}
-#mixrate[hidden]{display:none}
+#mixrate[hidden]{display:none!important}
+/* v254 : dans l'en-tête, la note est un bouton de la console comme les autres (même texture, même hauteur, centré entre le logo et FR/EN) */
+#mixrate.inbar{position:absolute!important;z-index:5;gap:0;padding:0!important;margin:0;justify-content:center;font-size:13px;letter-spacing:.04em;animation:mrFd .5s ease-out}
+#mixrate.inbar .mrt{flex:1 1 auto;padding:0 2px 0 12px;font:inherit;letter-spacing:inherit;text-align:left;opacity:.72}
+#mixrate.inbar .mrb{position:relative;flex:0 0 40px;width:40px;height:100%;min-width:0;padding:0;margin:0;border:0;background:none;box-shadow:none;border-radius:0;opacity:.8}
+#mixrate.inbar .mrb:not([aria-pressed="true"]){color:inherit}body[data-skin="y90"] #mixrate.inbar .mrb.up[aria-pressed="true"]{color:#0a8f5b}body[data-skin="y90"] #mixrate.inbar .mrb.dn[aria-pressed="true"]{color:#c4173a}
+#mixrate.inbar .mrb::before{content:"";position:absolute;inset:-14px 0}#mixrate.inbar .mrb.dn{border-left:1px solid rgba(255,255,255,.14)}
+#mixrate.inbar .mrb svg{width:20px;height:20px;margin:0;stroke-width:1.7}#mixrate.inbar .mrb[aria-pressed="true"]{opacity:1;filter:drop-shadow(0 0 5px currentColor)}
+@keyframes mrFd{from{opacity:0}to{opacity:1}}
 html body[data-skin="horror"] #mixrate,html body[data-skin="horror"] #mixrate .mrt{font-weight:400!important;font-family:Arial,sans-serif!important}
 #mixrate.vis{background:rgba(4,8,10,.72)}
 #mixrate .mrt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5016,7 +5028,9 @@ function makePlan(o, n){
       const la = lowLevel(o.item, P, P + 16 * ob), lb = lowLevel(n.item, bDropT, bDropT + 16 * nb);
       const loM = la && lb ? clamp(20 * Math.log10(la / lb) + 0.85 * (fo.lo - fn.lo) - 20 * Math.log10(match), -4, 4) : null;
       eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
-            aMid: r1(clamp(0.8 - (A.mid - B.mid) * 0.4, -4, 1.5)), aHi: r1(clamp(0.8 - (A.hi - B.hi) * 0.4, -4, 1.5))};   // sortant pendant B1/B2 : présent, un poil poussé (avant -2 à -8 dB : trop léger)
+            // v254 : pendant B1 sur B2 le son qui ENTRE est devant, celui qui sort ~4 dB derrière dans les médiums et les aigus (mesuré sur le passage, corrections comprises).
+            // Avant il arrivait 1 à 5 dB PLUS FORT que le nouveau : deux kicks saturés à égalité = impression de saturation.
+            aMid: r1(clamp(-4 - (A.mid - B.mid - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.mid - rb.mid) * 0.7, -4, 4))), -7, 0)), aHi: r1(clamp(-4 - (A.hi - B.hi + (fo.hi || 0) - (fn.hi || 0) - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.hi - rb.hi) * 0.7, -4, 4))), -7, 0))};
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `S1 de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, wk, weakUp, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
@@ -5281,7 +5295,7 @@ function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, p
     put(s, c); }
   plan.anim = out; return out;
 }
-const A_LO = -8, A_LOF = 220;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
+const A_LO = -8, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
 function startTransition(dt){
   if (plan.rewind) return startRewind(dt);
   { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }
@@ -5373,10 +5387,10 @@ function startTransition(dt){
     schedule(n, 'vol', 100, tDrop, 0.02); schedule(n, 'mid', q.bMid, tDrop, 0.02); schedule(n, 'hi', q.bHi, tDrop, 0.02);
     // Auto level : petite « impulsion » de basse sur le son qui arrive (+2,5 dB au swap), qui redescend en douceur
     // sur 32 temps → le drop claque, puis le niveau se régule normalement. Pas si B1 n'a pas de vraie basse (dosage à part).
-    if (autoLevel && plan.synced && !plan.wk){ const b0 = Math.min(4, (q.bLo || 0) + (plan.weakUp || 0));
-      schedule(n, 'lo', Math.min(5, b0 + 2.5), tSwap + 0.01, 0.05); schedule(n, 'lo', b0 + 1.2, tSwap + 16 * beat, 2 * beat); schedule(n, 'lo', b0, tSwap + 32 * beat, 3 * beat);
+    if (autoLevel && plan.synced && !plan.wk){ const b0 = Math.min(3, Math.max(q.bLo || 0, plan.weakUp || 0));   // v254 : plus de double correction (écart déjà compté dans bLo)
+      schedule(n, 'lo', Math.max(b0, Math.min(3.5, b0 + 2.5)), tSwap + 0.01, 0.05); schedule(n, 'lo', Math.max(b0, Math.min(3, b0 + 1.2)), tSwap + 16 * beat, 2 * beat); schedule(n, 'lo', b0, tSwap + 32 * beat, 3 * beat);
       plan.bassPunch = true; }
-    else if (!plan.wk && (q.bLo || plan.weakUp)) schedule(n, 'lo', Math.min(4, (q.bLo || 0) + (plan.weakUp || 0)), tSwap + 0.01, 0.05);
+    else if (!plan.wk && (q.bLo || plan.weakUp)) schedule(n, 'lo', Math.min(3, Math.max(q.bLo || 0, plan.weakUp || 0)), tSwap + 0.01, 0.05);
     schedule(o, 'mid', q.aMid, tSwap, 0.05); schedule(o, 'hi', q.aHi, tSwap, 0.05); }   // A revient au drop avec médiums + aigus
   // CUT DU SON QUI SORT juste avant le drop : sur le dernier temps avant B1 on n'entend que la montée de B,
   // le drop de B1 tape seul, et A revient tout de suite derrière avec ses basses coupées aux 3/4
@@ -5410,7 +5424,7 @@ function startTransition(dt){
   // Marge pendant que les deux sons jouent ensemble (B1 sur B2) : -2 dB sur chaque platine.
   // Deux sons forts additionnés tapent dans le limiteur, qui écrase et fait « vaciller » le son : on lui laisse de la place.
   if (plan.synced){ const head = 0.89;
-    schedule(o, 'gate', head, tDrop - beat, beat * 0.5); schedule(n, 'gate', head, tDrop - beat, beat * 0.5);
+    schedule(o, 'gate', head, tDrop - beat, beat * 0.5); schedule(n, 'gate', plan.weakUp ? 1.1 : 1, tDrop - beat, beat * 0.5);
     schedule(n, 'gate', 1, tStop, 2 * beat); }
   { const steps = Math.max(1, Math.ceil(tailB / 4)), fStart = cfx > 0 ? 20 : -16, fEnd = cfx > 0 ? 38 : -30;   // v193 : part pile du CFX en cours (pas de saut), finit à 115 Hz / 5,1 kHz (avant 245 Hz / 2,5 kHz), un petit pas tous les 4 temps
     for (let s = 1; s <= steps; s++){
@@ -6739,11 +6753,14 @@ function ratePaint(box, v){ box.querySelectorAll('.mrb').forEach(b => b.setAttri
 // La petite barre : elle arrive quand le nouveau son a pris la main et reste 45 s après la fin du mix. Elle ne bloque rien.
 function rateShow(o, n, end){ if (!o || !n || o === n) return; RATE.cur = {a: o.name, b: n.name}; RATE.until = end + 45; $('mrt').textContent = (__EN ? "This mix?" : 'Ce mix ?'); ratePaint($('mixrate'), rateOf(o.name, n.name)); $('mixrate').title = `${o.name} → ${n.name}`; ratePlace(); }
 function rateHide(){ RATE.cur = null; $('mixrate').hidden = true; }
+function rateInBar(m){ const H = document.querySelector('.brandbar'), R = $('recbtn'), F = H && H.querySelector('.langbtn'), G = document.querySelector('.logo'); if (!H || !F || !R || !G || !F.offsetWidth || !H.contains(R)) return false;
+  const h = H.getBoundingClientRect(), k = H.offsetWidth / h.width, lx = (G.getBoundingClientRect().right - h.left) * k, av = F.offsetLeft - lx, w = Math.min(196, av - 28); if (!isFinite(k) || w < 150 || k > 1.9) return false;   // en vertical l'en-tête est trop petit pour le doigt
+  if (m.parentNode !== H) H.appendChild(m); m.classList.add('inbar', 'skinbtn'); m.classList.remove('vis'); m.hidden = false; const st = m.style; st.top = R.offsetTop + 'px'; st.left = Math.round(lx + (av - w) / 2) + 'px'; st.setProperty('right', 'auto', 'important'); st.width = Math.round(w) + 'px'; st.setProperty('height', R.offsetHeight + 'px', 'important'); st.transform = getComputedStyle(R).transform; return true; }
 function ratePlace(){ const m = $('mixrate'); if (!RATE.cur){ if (!m.hidden) m.hidden = true; return; } const W = innerWidth, vis = !$('vis').hidden, busy = [...document.querySelectorAll('.drawer')].some(d => !d.hidden && d.offsetParent !== null) || ['editor', 'rotate', 'intro', 'wkIntro'].some(i => $(i) && !$(i).hidden && $(i).offsetParent !== null);
-  if (busy && !vis){ m.hidden = true; return; } const host = document.fullscreenElement && document.fullscreenElement !== document.documentElement ? document.fullscreenElement : document.body; if (m.parentNode !== host) host.appendChild(m); m.hidden = false; const st = m.style; let x, y, w = 190;
+  if (busy && !vis){ m.hidden = true; return; } if (!vis && rateInBar(m)) return; if (m.classList.contains('inbar')){ m.classList.remove('inbar', 'skinbtn'); m.removeAttribute('style'); } const host = document.fullscreenElement && document.fullscreenElement !== document.documentElement ? document.fullscreenElement : document.body; if (m.parentNode !== host) host.appendChild(m); m.hidden = false; const st = m.style; let x, y, w = 190;
   m.classList.toggle('vis', vis); if (vis){ w = 174; const A = $('visauto').getBoundingClientRect(); if (W > innerHeight){ x = A.right + 8; y = A.top + A.height / 2 - 22; } else { x = (W - w) / 2; y = Math.max(A.bottom + 14, innerHeight * 0.10); } }
   else { const L = document.querySelector('.logo').getBoundingClientRect(), R = document.querySelector('.brandbar .langbtn') || document.querySelector('#fsbtn:not([hidden])') || document.querySelector('[data-open="themes"]'), r = R.getBoundingClientRect(); const free = r.left - L.right - 16;   // en-tête : entre le logo et les boutons de droite
-    if (free >= 150){ w = Math.min(184, free); x = r.left - 8 - w; y = L.top + L.height / 2 - 22; } else { x = (W - w) / 2; y = Math.max(4, L.top); } }
+    if (free >= 150){ w = Math.min(184, free); x = r.left - 8 - w; y = L.top + L.height / 2 - 22; } else { x = (W - w) / 2; const V = document.body.classList.contains('vert') && $('vert').getBoundingClientRect(); y = V && V.top > 90 ? V.top - 50 : Math.max(4, L.top); } }
   st.left = Math.round(x) + 'px'; st.top = Math.round(Math.max(2, y)) + 'px'; st.width = Math.round(w) + 'px'; }
 function rateTick(now){ if (plan && plan.scheduled && !plan.rated && plan.tDrop && now >= plan.tDrop + 1 && plan.n.playing){ plan.rated = true; rateShow(plan.o.item, plan.n.item, plan.tEnd || now); } if (RATE.cur && now > RATE.until) rateHide(); }
 setInterval(() => { rateTick(ctx.currentTime); ratePlace(); }, 500);

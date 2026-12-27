@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 255</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 256</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4734,14 +4734,14 @@ function levelCurve(t){ if (t._lg) return t._lg; const M = t.lmap; if (!M || !M.
   return (t._lg = {g, gd, pk}); }
 const LV_PATH = 0.97, LVS = {cur: 1, au: false, t: 0};
 // v251 — CONTRÔLE DU SON : l'horloge du son est comparée à celle du téléphone. Quand le téléphone n'arrive pas à suivre, le son prend du retard d'un coup = micro-coupure.
-const SND = {t: 0, n: 0, big: 0, ref: null, lim: 0, over: 0, k: 0, win: [], saved: false};
+const SND = {t: 0, n: 0, big: 0, ref: null, lim: 0, over: 0, k: 0, win: [], at: [], saved: false};
 function sndTick(){ if (ctx.state !== 'running' || !Object.values(decks).some(d => d.playing)){ SND.ref = null; SND.win = []; return; }
   const d = performance.now() / 1000 - ctx.currentTime; SND.t += 0.1; SND.k++; SND.lim = Math.max(SND.lim * 0.9995, LIMGR); if (LIMGR > 3) SND.over++;
   SND.win.push(d); if (SND.win.length < 20) return; const m = Math.min(...SND.win); SND.win = [];   // plus petit écart sur 2 s : ne garde que les vrais retards, pas les retards de l'écran
-  if (SND.ref != null && m - SND.ref > 0.012){ SND.n++; SND.big = Math.max(SND.big, m - SND.ref); if (SND.n >= 3 && !SND.saved && MOBILE){ SND.saved = true; try { localStorage.setItem('wm-lat', String(Math.min(0.16, LATH + 0.04))); } catch(e){} } }
+  if (SND.ref != null && m - SND.ref > 0.012){ SND.n++; SND.at.push(SND.t); if (SND.at.length > 500) SND.at.shift(); SND.big = Math.max(SND.big, m - SND.ref); if (SND.n >= 3 && !SND.saved && MOBILE){ SND.saved = true; try { localStorage.setItem('wm-lat', String(Math.min(0.16, LATH + 0.04))); } catch(e){} } }
   SND.ref = m; }
 function sndHtml(){ const mn = Math.floor(SND.t / 60), sc = Math.round(SND.t % 60); if (SND.t < 5) return (__EN ? "Play a track, then come back here: dropouts and clipping are counted." : 'Lance un son, puis reviens ici : je compte les coupures et la saturation.');
-  const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
+  const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)<br>In the last 10 minutes: ${SND.at.filter(x => x > SND.t - 600).length}` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)<br>Dans les 10 dernières minutes : ${SND.at.filter(x => x > SND.t - 600).length}`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
   const b = p > 0.05 ? (__EN ? `<b style="color:#ffb13d">limiter working hard</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)}% of the time)` : `<b style="color:#ffb13d">limiteur souvent sollicité</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)} % du temps)`) : (__EN ? `<b style="color:#3dffb0">✓ no clipping</b> (limiter: ${SND.lim.toFixed(1)} dB at most)` : `<b style="color:#3dffb0">✓ pas de saturation</b> (limiteur : ${SND.lim.toFixed(1)} dB au plus fort)`);
   return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
 setInterval(() => { const e = $('sndchk'); if (e && !$('settings').hidden) e.innerHTML = sndHtml(); }, 1000);
@@ -5579,8 +5579,9 @@ const EAR = {n: 12000, a: null, b: null, w: 0, node: null, ea: 0, eb: 0, acc: [0
 // Version moderne : l'écoute tourne dans le fil audio (AudioWorklet), pas sur l'écran → plus de craquements.
 // Elle n'est branchée QUE pendant un mix (startTransition → finishTransition).
 const EAR_SRC = `class WkEar extends AudioWorkletProcessor{
-  constructor(){ super(); this.h = Math.round(sampleRate / 1000); this.c = 0; this.sa = 0; this.sb = 0; this.buf = new Float32Array(64); this.k = 0; }
+  constructor(){ super(); this.h = Math.round(sampleRate / 1000); this.c = 0; this.sa = 0; this.sb = 0; this.buf = new Float32Array(64); this.k = 0; this.off = false; this.port.onmessage = () => { this.off = true; }; }
   process(inp){
+    if (this.off) return false;   // v256 : arrêt réel après le mix (avant : un module de plus tournait dans le vide à CHAQUE mix, jusqu'à la fermeture)
     const x = inp[0], xa = x && x[0], xb = x && x[1];
     const L = xa ? xa.length : 128;
     for (let i = 0; i < L; i++){
@@ -5645,7 +5646,7 @@ function earStop(){
   const nd = EAR.node; if (!nd) return; EAR.node = null;
   try { decks.A.input.disconnect(EAR.mg); } catch(e){} try { decks.B.input.disconnect(EAR.mg); } catch(e){}
   try { EAR.mg.disconnect(nd); } catch(e){} try { nd.disconnect(); } catch(e){}
-  if (nd.port) nd.port.onmessage = null; else nd.onaudioprocess = null;
+  if (nd.port){ nd.port.onmessage = null; try { nd.port.postMessage(0); nd.port.close && setTimeout(() => nd.port.close(), 500); } catch(e){} } else nd.onaudioprocess = null;
 }
 // Écart entendu (s) entre le son qui entre et celui qui sort, sur les « sec » dernières secondes ; > 0 = celui qui entre est en retard
 function earLag(n, sec, beat){

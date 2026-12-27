@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 259</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 260</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4780,6 +4780,11 @@ function toneFix(t){ const tn = toneOf(t), V = Object.values(TONE); if (!tn || V
   return {lo, hi, txt: (lo || hi) ? `tonalité : graves ${lo >= 0 ? '+' : ''}${lo}, aigus ${hi >= 0 ? '+' : ''}${hi} dB` : ''}; }
 function applyTone(d){ try { const t = d.item; if (!t) return; toneLearn(t); const f = autoLevel ? toneFix(t) : {lo: 0, hi: 0};
   d.toneFix = f; d.tLo.gain.setTargetAtTime(f.lo, ctx.currentTime, 0.3); d.tHi.gain.setTargetAtTime(f.hi, ctx.currentTime, 0.3); } catch(e){} }
+// v260 — mesure fine pour le mix : bas-médium (150-600 Hz, le « brouillard »), présence (600-3000), aigus (3-10 kHz), en dB
+function mixBands(t, t0, t1){ try { const b = t.buffer, sr = b.sampleRate, i0 = Math.max(0, Math.floor(t0 * sr)), i1 = Math.min(b.length, Math.floor(t1 * sr)); if (i1 - i0 < sr) return null; const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+    const out = [], g = 20 * Math.log10((t.gainTrim ?? 1) * (t.mixTrim ?? 1)), co = (f, hp) => { const w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / 1.414, a0 = 1 + al, k = hp ? (1 + c) / 2 : (1 - c) / 2; return [k / a0, (hp ? -2 : 2) * k / a0, k / a0, -2 * c / a0, (1 - al) / a0]; };
+    for (const [f0, f1] of [[150, 600], [600, 3000], [3000, 10000]]){ const H = co(f0, true), P = co(f1, false); let a = 0, c = 0, d = 0, e = 0, s = 0; for (let i = i0; i < i1; i++){ const x = (L[i] + R[i]) * 0.5, y = H[0] * x + a; a = H[1] * x - H[3] * y + c; c = H[2] * x - H[4] * y; const z = P[0] * y + d; d = P[1] * y - P[3] * z + e; e = P[2] * y - P[4] * z; s += z * z; } out.push(10 * Math.log10(s / (i1 - i0) + 1e-12) + g); }
+    return {lm: out[0], pr: out[1], hi: out[2]}; } catch(e){ return null; } }
 function bandLevels(t, t0, t1){
   try { const b = t.buffer, sr = b.sampleRate, i0 = Math.max(0, Math.floor(t0 * sr)), i1 = Math.min(b.length, Math.floor(t1 * sr));
     if (i1 - i0 < sr) return null; const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
@@ -5047,6 +5052,9 @@ function makePlan(o, n){
             // v254 : pendant B1 sur B2 le son qui ENTRE est devant, celui qui sort un peu derrière (v257 : 3 dB en médiums, 2 dB en aigus, entre 1 et 5 dB retirés) (mesuré sur le passage, corrections comprises).
             // Avant il arrivait 1 à 5 dB PLUS FORT que le nouveau : deux kicks saturés à égalité = impression de saturation.
             aMid: r1(clamp(-3 - (A.mid - B.mid - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.mid - rb.mid) * 0.7, -4, 4))), -5, -1)), aHi: r1(clamp(-2 - (A.hi - B.hi + (fo.hi || 0) - (fn.hi || 0) - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.hi - rb.hi) * 0.7, -4, 4))), -5, -1))};
+      // v260 : B1 devant, B2 suit. Bas-médium 5 dB derrière (plus de brouillard), présence 3 dB derrière, aigus à égalité (B2 reste lisible au-dessus, sans charger).
+      { const X = mixBands(o.item, P, P + 16 * ob), Y = mixBands(n.item, bDropT, bDropT + 16 * nb), M = 20 * Math.log10(match); if (X && Y){ const r5 = v => Math.round(v * 2) / 2, lm = X.lm - Y.lm - M - 3, pr = X.pr - Y.pr - M, hi = X.hi - Y.hi - M + (fo.hi || 0) - (fn.hi || 0);
+          eq.aMid = r5(clamp(-5 - lm, -7, 0)); eq.aHi = r5(clamp(-hi, -3, 2)); eq.mes = [X, Y].map(z => [z.lm, z.pr, z.hi].map(v => +v.toFixed(1))); } }
       eq.txt = `${fn.txt ? n.id + ' ' + fn.txt + ' · ' : ''}${n.id} : graves ${eq.bLo >= 0 ? '+' : ''}${eq.bLo}, médiums ${eq.bMid >= 0 ? '+' : ''}${eq.bMid}, aigus ${eq.bHi >= 0 ? '+' : ''}${eq.bHi} dB · ${o.id} pendant B1/B2 : médiums ${eq.aMid}, aigus ${eq.aHi} dB`; } }
   if (kBad != null) why = (why ? why + ' · ' : '') + `S1 de ${n.id} (${fmt(kBad)}) placé après son B1 : ignoré, départ sur le début du son`;
   return {prof, profTxt: PF.n, cutMix: !!(PF.cutMix && I === 0 && synced), breakFine, wk, weakUp, rewind, eq, keepLo, match, matchTxt, swapBeats, weakTxt, snap, o, n, rate: r, synced, useB2, why, cutBars, tailBars, cut: P + cutBars * 4 * ob, Lp: I, P, oldStart: aStart, trigger: Math.min(aStart, P - 8 * ob), bStart, postBars, cutBar,
@@ -5319,7 +5327,7 @@ function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, p
     put(s, c); }
   plan.anim = out; return out;
 }
-const A_LO = -9, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
+const A_LO = -12, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
 function startTransition(dt){
   if (plan.rewind) return startRewind(dt);
   { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }
@@ -5407,7 +5415,7 @@ function startTransition(dt){
   // Les deux kicks hardstyle se superposent : leurs harmoniques (300-600 Hz) au même niveau « battent » entre elles → le son vacille.
   // Pendant B1 sur B2, la coupure des basses de A monte de 220 à 320 Hz : son kick s'efface vraiment, ses aigus / mélodie restent.
   o.lo.frequency.setValueAtTime(A_LOF, Math.max(ctx.currentTime, tSwap - 0.01));
-  if (plan.synced && !plan.cutMix) o.mid.frequency.setValueAtTime(520, Math.max(ctx.currentTime, tSwap - 0.01));   // v255 : le toc des kicks (200-800 Hz), pas la voix
+  if (plan.synced && !plan.cutMix) o.mid.frequency.setValueAtTime(380, Math.max(ctx.currentTime, tSwap - 0.01));   // v255 : le toc des kicks (200-800 Hz), pas la voix
   { const q = plan.eq || {bLo: 0, bMid: 0, bHi: 0, aMid: 0, aHi: 0};
     schedule(n, 'vol', 100, tDrop, 0.02); schedule(n, 'mid', q.bMid, tDrop, 0.02); schedule(n, 'hi', q.bHi, tDrop, 0.02);
     // Auto level : petite « impulsion » de basse sur le son qui arrive (+2,5 dB au swap), qui redescend en douceur

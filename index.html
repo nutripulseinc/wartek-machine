@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 263</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 264</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2219,6 +2219,24 @@ setRoute('normal');
 if (!quadOK){ $('opt-quad').disabled = true; $('quad-note').textContent = (__EN ? "No 4-output sound card detected. Plug in a USB DJ controller or sound card, then reload the page." : 'Aucune carte son à 4 sorties détectée. Branche un contrôleur ou une carte son DJ en USB, puis recharge la page.'); }
 
 document.addEventListener('pointerdown', () => { if (ctx.state !== 'running') ctx.resume(); }, {capture:true});
+// v264 — MUSIQUE EN ARRIÈRE-PLAN : la console disait seulement « page web » à Android ; dès qu'on passait sur une autre appli, il pouvait lui couper la puissance → son haché.
+// Une piste vide tourne à côté du son : Android voit un lecteur de musique (notification avec le titre, pause / lecture) et lui garde sa priorité.
+const BGP = {el: null, on: false, name: null, off: 0, stop: false};
+function bgWav(){ const sr = 8000, n = sr * 12, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], {type: 'audio/wav'})); }
+function bgPause(){ BGP.stop = true; try { ctx.suspend(); } catch(e){} try { BGP.el && BGP.el.pause(); } catch(e){} try { navigator.mediaSession.playbackState = 'paused'; } catch(e){} }
+function bgPlay(){ BGP.stop = false; SND.ref = null; SND.win = []; try { ctx.resume(); } catch(e){} try { BGP.el && BGP.el.play().catch(() => {}); } catch(e){} try { navigator.mediaSession.playbackState = 'playing'; } catch(e){} }
+function bgKeep(){ const L = Object.values(decks).filter(d => d.playing && d.item), now = performance.now(); if (L.length) BGP.off = now;
+  if (BGP.stop){ if (ctx.state === 'running') bgPlay(); return; }
+  if (!L.length){ if (BGP.on && now - BGP.off > 5000){ BGP.on = false; try { BGP.el.pause(); navigator.mediaSession.playbackState = 'none'; } catch(e){} } return; }
+  if (!BGP.el){ const a = BGP.el = document.createElement('audio'); a.loop = true; a.preload = 'auto'; a.src = bgWav();
+    try { const m = navigator.mediaSession; m.setActionHandler('pause', bgPause); m.setActionHandler('play', bgPlay); } catch(e){} }
+  if (BGP.el.paused && !(BGP.on && document.hidden)) BGP.el.play().then(() => { BGP.on = true; try { navigator.mediaSession.playbackState = 'playing'; } catch(e){} }, () => {});
+  const d = L.sort((a, b) => b.fader.gain.value * xfGain(b) - a.fader.gain.value * xfGain(a))[0], nm = d.item.name.replace(/\.(mp3|m4a|wav|flac|aac|ogg|opus)$/i, '').replace(/_/g, ' ');
+  if (nm !== BGP.name){ BGP.name = nm; try { navigator.mediaSession.metadata = new MediaMetadata({title: nm, artist: 'WARTEK MACHINE', artwork: [{src: new URL('icon-192.png', location.href).href, sizes: '192x192', type: 'image/png'}]}); } catch(e){} } }
+if (MOBILE) setInterval(() => { try { bgKeep(); } catch(e){} }, 1000);
+document.addEventListener('visibilitychange', () => { try { if (!document.hidden && Object.values(decks).some(d => d.playing)) keepAwake(); } catch(e){} });
 let wakeLock = null;
 async function keepAwake(){ try { if (!wakeLock && navigator.wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch(e){} }
 
@@ -4754,10 +4772,10 @@ const SNDB = {}; function sndBad(k, v){ const d = Object.values(decks).find(d =>
 function sndTick(){ if (ctx.state !== 'running' || !Object.values(decks).some(d => d.playing)){ SND.ref = null; SND.win = []; return; }
   const d = performance.now() / 1000 - ctx.currentTime; SND.t += 0.1; SND.k++; SND.lim = Math.max(SND.lim * 0.9995, LIMGR); if (LIMGR > 3) SND.over++; if (LIMGR > 3) sndBad('lim', LIMGR);
   SND.win.push(d); if (SND.win.length < 20) return; const m = Math.min(...SND.win); SND.win = [];   // plus petit écart sur 2 s : ne garde que les vrais retards, pas les retards de l'écran
-  if (SND.ref != null && m - SND.ref > 0.012){ SND.n++; sndBad('cut', 1); SND.at.push(SND.t); if (SND.at.length > 500) SND.at.shift(); SND.big = Math.max(SND.big, m - SND.ref); if (SND.n >= 3 && !SND.saved && MOBILE){ SND.saved = true; try { localStorage.setItem('wm-lat', String(Math.min(0.16, LATH + 0.04))); } catch(e){} } }
+  if (SND.ref != null && m - SND.ref > 0.012){ SND.n++; if (document.hidden) SND.hid = (SND.hid || 0) + 1; sndBad('cut', 1); SND.at.push(SND.t); if (SND.at.length > 500) SND.at.shift(); SND.big = Math.max(SND.big, m - SND.ref); if (SND.n >= 3 && !SND.saved && MOBILE){ SND.saved = true; try { localStorage.setItem('wm-lat', String(Math.min(0.16, LATH + 0.04))); } catch(e){} } }
   SND.ref = m; }
 function sndHtml(){ const mn = Math.floor(SND.t / 60), sc = Math.round(SND.t % 60); if (SND.t < 5) return (__EN ? "Play a track, then come back here: dropouts and clipping are counted." : 'Lance un son, puis reviens ici : je compte les coupures et la saturation.');
-  const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)<br>In the last 10 minutes: ${SND.at.filter(x => x > SND.t - 600).length}` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)<br>Dans les 10 dernières minutes : ${SND.at.filter(x => x > SND.t - 600).length}`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
+  const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)<br>In the last 10 minutes: ${SND.at.filter(x => x > SND.t - 600).length}<br>While the app was in the background: ${SND.hid || 0}` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)<br>Dans les 10 dernières minutes : ${SND.at.filter(x => x > SND.t - 600).length}<br>Pendant que l'appli était en arrière-plan : ${SND.hid || 0}`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
   const b = p > 0.05 ? (__EN ? `<b style="color:#ffb13d">limiter working hard</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)}% of the time)` : `<b style="color:#ffb13d">limiteur souvent sollicité</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)} % du temps)`) : (__EN ? `<b style="color:#3dffb0">✓ no clipping</b> (limiter: ${SND.lim.toFixed(1)} dB at most)` : `<b style="color:#3dffb0">✓ pas de saturation</b> (limiteur : ${SND.lim.toFixed(1)} dB au plus fort)`);
   const L = Object.entries(SNDB).sort((x, y) => y[1].lim + y[1].cut * 2 - x[1].lim - x[1].cut * 2).slice(0, 3).map(([n, o]) => (__EN ? `"${n.replace(/[<&]/g, '').slice(0, 34)}"${o.lim ? (__EN ? ` limiter ${o.lim.toFixed(1)} dB` : ` limiteur ${o.lim.toFixed(1)} dB`) : ''}${o.cut ? (__EN ? ` dropouts ${o.cut}` : ` coupures ${o.cut}`) : ''}` : `« ${n.replace(/[<&]/g, '').slice(0, 34)} »${o.lim ? (__EN ? ` limiter ${o.lim.toFixed(1)} dB` : ` limiteur ${o.lim.toFixed(1)} dB`) : ''}${o.cut ? (__EN ? ` dropouts ${o.cut}` : ` coupures ${o.cut}`) : ''}`)).join('<br>');
   return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>${L ? (__EN ? `Tracks to watch:<br>${L}<br>` : `Sons à surveiller :<br>${L}<br>`) : ''}Couleur du son : ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>${L ? (__EN ? `Tracks to watch:<br>${L}<br>` : `Sons à surveiller :<br>${L}<br>`) : ''}Couleur du son : ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
@@ -6702,9 +6720,10 @@ function autoTick(){
     return;
   }
   // Arme les réglages ~0,3 s à l'avance sur l'horloge audio, puis met l'écran à jour au bon moment
+  const AH = document.hidden ? 3 : 0.3;   // v264 : en arrière-plan le téléphone répond moins vite, on programme plus tôt
   for (const ev of plan.events){
     if (ev.done) continue;
-    if (!ev.armed && !plan.manual && ev.t - now < 0.3){ paramAt(ev.d, ev.key, ev.v, ev.t, ev.tc); ev.armed = true; }
+    if (!ev.armed && !plan.manual && ev.t - now < (ev.key === 'fx' ? 0.3 : AH)){ paramAt(ev.d, ev.key, ev.v, ev.t, ev.tc); ev.armed = true; }
     if (ev.armed && now >= ev.t){ const c = ev.key === 'xf' ? xfCtl : ev.d.ctl[ev.key]; if (c) c.set(ev.v, false); ev.done = true; }
   }
   earCheck(plan, now);

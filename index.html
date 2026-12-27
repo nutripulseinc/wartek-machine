@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 261</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 262</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2949,6 +2949,9 @@ class Deck {
   pos(){ if (!this.playing) return this.offset; let p = this.offset + (ctx.currentTime - this.t0) * this.rate; const L = this.loop;
     if (L && p > L.b) p = L.a + (p - L.a) % (L.b - L.a);   // boucle PRO : la position tourne dans la boucle comme le son
     return Math.min(this.duration, Math.max(0, p)); }
+  vpos(){ if (!this.playing) return this.offset; let p = this.offset + (vNow() - this.t0) * this.rate; const L = this.loop;   // v262 : position pour l'affichage, sans les à-coups de l'horloge du son
+    if (L && p > L.b) p = L.a + (p - L.a) % (L.b - L.a);
+    return Math.min(this.duration, Math.max(0, p)); }
   load(item){
     this.pause(); setTimeout(() => applyKit(this), 0);
     this.hq = null; this.loop = null; this.lastLoop = null; this.stemMask = null; this.item = item; this.buffer = item.buffer; this.bpm = item.bpm; this.firstBeat = item.firstBeat || 0;
@@ -3810,7 +3813,7 @@ function wsDraw(){
     const t = d.item, pk = d.peaks, col = cols[d.id];
     g.save(); g.beginPath(); g.rect(0, y0, W, LH); g.clip();
     if (!pk || !d.buffer){ g.fillStyle = '#2b3a3d'; g.font = `${Math.round(14 * k)}px system-ui`; g.fillText((__EN ? `${d.id} — no track` : `${d.id} — aucun son`), 12 * k, y0 + LH / 2); g.restore(); return; }
-    const pos = d.pos(), r = d.rate || 1, mid = y0 + LH / 2, amp = LH * 0.46, n = pk.hi.length;
+    const pos = d.vpos(), r = d.rate || 1, mid = y0 + LH / 2, amp = LH * 0.46, n = pk.hi.length;
     // boucle
     if (d.loop){ const xa = cx + (d.loop.a - pos) / r * pps, xb = cx + (d.loop.b - pos) / r * pps; g.fillStyle = 'rgba(255,177,61,.16)'; g.fillRect(xa, y0, xb - xa, LH); g.fillStyle = '#ffb13d'; g.fillRect(xa, y0, 2 * k, LH); g.fillRect(xb - 2 * k, y0, 2 * k, LH); }
     // forme d'onde : contours lissés au pixel près (plein spectre clair, corps en couleur, basses pleines)
@@ -3867,7 +3870,7 @@ function wsDraw(){
   // tête de lecture
   g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(cx - 4 * k, 0, 8 * k, H); g.fillStyle = '#fff'; g.fillRect(cx, 0, Math.max(1, Math.round(1.5 * k)), H);
   // indicateur de phase (4 temps par platine + écart en ms)
-  const py = LH, ph = d => { if (!d.beatLen || !d.buffer) return null; const b = (d.pos() - (d.firstBeat || 0)) / d.beatLen; return {beat: ((Math.floor(b) % 4) + 4) % 4, fr: b - Math.floor(b)}; };
+  const py = LH, ph = d => { if (!d.beatLen || !d.buffer) return null; const b = (d.vpos() - (d.firstBeat || 0)) / d.beatLen; return {beat: ((Math.floor(b) % 4) + 4) % 4, fr: b - Math.floor(b)}; };
   g.fillStyle = '#0a1214'; g.fillRect(0, py, W, PH);
   const cw = 22 * k, ch = PH * 0.38, drawCells = (d, x0) => { const p = ph(d); for (let i = 0; i < 4; i++){ g.fillStyle = p && p.beat === i ? cols[d.id] : '#1c2a2d'; g.fillRect(x0 + i * (cw + 4 * k), py + (PH - ch) / 2, cw, ch); } };
   drawCells(decks.A, cx - 4 * (cw + 4 * k) - 56 * k); drawCells(decks.B, cx + 56 * k);
@@ -7534,44 +7537,55 @@ const C = {lcd:'#03141a', wave:'#d2fbff', mute:'#3f7378', a:'#20e6e8', b:'#ff4fd
 const LCD_FONT = '"Share Tech Mono", ui-monospace, monospace';
 const dpr = () => Math.min(1.5, window.devicePixelRatio || 1);
 let sizeEpoch = 0; addEventListener('resize', () => sizeEpoch++); setTimeout(() => sizeEpoch++, 1500); try { document.fonts.ready.then(() => sizeEpoch++); } catch(e){} addEventListener('orientationchange', () => setTimeout(() => sizeEpoch++, 250));
-function fit(c){
+function fit(c, max){
   if (c._ep === sizeEpoch && c.width > 1) return false;
   c._ep = sizeEpoch;
-  const r = c.getBoundingClientRect(), k = dpr();
+  const r = c.getBoundingClientRect(), k = max && !LITE ? Math.min(max, window.devicePixelRatio || 1) : dpr();
   const w = Math.max(1, Math.round(r.width * k)), h = Math.max(1, Math.round(r.height * k));
   if (c.width !== w || c.height !== h){ c.width = w; c.height = h; return true; }
   return false;
 }
 const deckColor = d => d.id === 'A' ? C.a : C.b;
 
-function drawZoom(d){
-  const c = d.ui.zoom; fit(c); const g = c.getContext('2d'); const W = c.width, H = c.height, u = H / 160;
-  g.fillStyle = C.lcd; g.fillRect(0, 0, W, H);
-  if (!d.peaks) return;
-  const top = 26 * u, h = H - top - 10 * u, mid = top + h / 2;
-  const pos = d.pos(), pps = W / ZOOM_SPAN, t0 = pos - ZOOM_SPAN / 2;
-  if (d.bpm){
-    const bl = d.beatLen;
-    for (let k = Math.ceil((t0 - d.firstBeat) / bl); ; k++){
-      const t = d.firstBeat + k * bl; if (t > t0 + ZOOM_SPAN) break;
-      const x = Math.round((t - t0) * pps), down = mod(k, 4) === 0;
-      g.fillStyle = skinA(down ? 0.35 : 0.1);
-      g.fillRect(x, top, down ? 2 * u : u, h);
-    }
-  }
-  const {hi, lo, rms} = d.peaks, col = deckColor(d);
-  for (let x = 0; x < W; x++){
-    let b0 = Math.floor((t0 + x / pps) * RES), b1 = Math.floor((t0 + (x + 1) / pps) * RES);
+// v262 — l'horloge du son avance par paquets (jusqu'à 160 ms en Bluetooth) : on la lisse pour que l'onde glisse
+const VC = {e: 0, p: 0};
+function vNow(){ const c = ctx.currentTime, p = performance.now() / 1000;
+  if (ctx.state !== 'running'){ VC.p = 0; return c; }
+  const dt = p - VC.p; if (!VC.p || dt > 0.5){ VC.e = c; VC.p = p; return c; }
+  if (dt <= 0) return VC.e;
+  VC.p = p; VC.e += dt; const er = c - VC.e; VC.e = Math.abs(er) > 0.3 ? c : VC.e + er * Math.min(0.1, dt); return VC.e; }
+// L'onde est dessinée une seule fois par morceaux de 16 s, puis simplement glissée (au dixième de pixel près)
+const ZT = 16, ZP = 2;
+function zoomTile(d, k, W, H, top, h, u, col){
+  const key = [W, H, col, C.wave, C.lcd, d.firstBeat, d.bpm, skinA(0.35)].join('|'), Z = d._zt && d._zt.pk === d.peaks && d._zt.key === key ? d._zt : (d._zt = {pk: d.peaks, key, m: new Map()});
+  let c = Z.m.get(k); if (c){ Z.m.delete(k); Z.m.set(k, c); return c; }
+  if (Z.m.size >= 3){ const o = Z.m.keys().next().value; c = Z.m.get(o); Z.m.delete(o); } else c = document.createElement('canvas');
+  const pps = W / ZOOM_SPAN, w = Math.round(ZT * pps) + 2 * ZP, T0 = k * ZT - ZP / pps, mid = h / 2; c.width = w; c.height = Math.max(1, Math.ceil(h));
+  const g = c.getContext('2d'); g.fillStyle = C.lcd; g.fillRect(0, 0, w, c.height);
+  if (d.bpm){ const bl = d.beatLen;
+    for (let n = Math.ceil((T0 - d.firstBeat) / bl); ; n++){ const x = (d.firstBeat + n * bl - T0) * pps; if (x > w) break;
+      const down = mod(n, 4) === 0; g.fillStyle = skinA(down ? 0.35 : 0.1); g.fillRect(Math.round(x), 0, down ? 2 * u : u, h); } }
+  const {hi, lo, rms} = d.peaks;
+  for (let x = 0; x < w; x++){
+    let b0 = Math.floor((T0 + x / pps) * RES), b1 = Math.floor((T0 + (x + 1) / pps) * RES);
     if (b1 <= b0) b1 = b0 + 1;
     if (b1 <= 0 || b0 >= hi.length) continue;
     b0 = Math.max(0, b0); b1 = Math.min(hi.length, b1);
     let mh = 0, ml = 0, mr = 0; for (let b = b0; b < b1; b++){ if (hi[b] > mh) mh = hi[b]; if (lo[b] > ml) ml = lo[b]; if (rms[b] > mr) mr = rms[b]; }
-    const past = x < W / 2;
-    g.globalAlpha = past ? 0.2 : 0.35; g.fillStyle = C.wave; const hh = mh * h * 0.47; g.fillRect(x, mid - hh, 1, hh * 2);
-    g.globalAlpha = past ? 0.45 : 0.95; const rh = Math.pow(mr, 1.4) * h * 0.47; g.fillRect(x, mid - rh, 1, rh * 2);
-    g.globalAlpha = past ? 0.5 : 1; g.fillStyle = col; const lh = Math.pow(ml, 1.3) * h * 0.47; g.fillRect(x, mid - lh, 1, lh * 2);
+    g.globalAlpha = 0.35; g.fillStyle = C.wave; const hh = mh * h * 0.47; g.fillRect(x, mid - hh, 1, hh * 2);
+    g.globalAlpha = 0.95; const rh = Math.pow(mr, 1.4) * h * 0.47; g.fillRect(x, mid - rh, 1, rh * 2);
+    g.globalAlpha = 1; g.fillStyle = col; const lh = Math.pow(ml, 1.3) * h * 0.47; g.fillRect(x, mid - lh, 1, lh * 2);
   }
-  g.globalAlpha = 1;
+  g.globalAlpha = 1; Z.m.set(k, c); return c;
+}
+function drawZoom(d){
+  const c = d.ui.zoom; fit(c, 3); const g = c.getContext('2d'); const W = c.width, H = c.height, u = H / 160;
+  g.fillStyle = C.lcd; g.fillRect(0, 0, W, H);
+  if (!d.peaks) return;
+  const top = Math.round(26 * u), h = H - top - 10 * u;
+  const pos = d.vpos(), pps = W / ZOOM_SPAN, t0 = pos - ZOOM_SPAN / 2, col = deckColor(d);
+  for (let k = Math.floor(t0 / ZT); k * ZT < t0 + ZOOM_SPAN; k++) g.drawImage(zoomTile(d, k, W, H, top, h, u, col), (k * ZT - t0) * pps - ZP, top);
+  g.globalAlpha = 0.36; g.fillStyle = C.lcd; g.fillRect(0, top, W / 2, h); g.globalAlpha = 1;   // ce qui est déjà joué
   const st = d.item && d.item.struct;
   const k2 = plan && plan.o === d ? plan.oldStart : null;
   const used = [];
@@ -7644,7 +7658,7 @@ function drawOver(d){
     if (isFinite(xk)){ g.fillStyle = '#ff4fd8'; g.fillRect(Math.round(xk - u), 0, 2 * u, H);
       const kx = Math.min(xk, W - bw); g.fillRect(kx, H * 0.8, bw, H * 0.18); g.fillStyle = '#031216'; g.fillText('S2', kx + H * 0.02, H * 0.81); }
   }
-  const px = d.duration ? d.pos() / d.duration * W : 0;
+  const px = d.duration ? d.vpos() / d.duration * W : 0;
   g.fillStyle = 'rgba(5,10,16,.45)'; g.fillRect(0, 0, px, H);
   g.fillStyle = C.fg; g.fillRect(Math.round(px - u), 0, 2 * u, H);
 }
@@ -8152,19 +8166,21 @@ function phaseLock(){
   lockInfo = {t: now, txt: (__EN ? `NUDGE ${slave.id} ${late > 0 ? '+' : ''}${Math.round(late * 1000)} ms` : `CALAGE ${slave.id} ${late > 0 ? '+' : ''}${Math.round(late * 1000)} ms`)};
 }
 
+let lastZoom = 0;
 function frame(now){
+  if (now - lastZoom >= (LITE ? 30 : 12) && $('vis').hidden && !VT.on){ lastZoom = now; for (const d of Object.values(decks)) if (d.playing) drawZoom(d); }   // l'onde qui défile suit l'écran (60 images/s)
   if (now - lastDraw < (LITE ? 66 : 32)){ autoTick(); requestAnimationFrame(frame); return; }
   lastDraw = now;
   autoTick();
   phaseLock();
   const hid = !$('vis').hidden; if (hid !== frame.h){ frame.h = hid; document.body.classList.toggle('visfull', hid); }   // visuel plein écran : la console cachée n'est plus dessinée, tout va au visuel
   for (const d of Object.values(decks)){
-    if (!hid){ drawZoom(d); drawOver(d); }
+    if (!hid){ if (!d.playing) drawZoom(d); drawOver(d); }
     const has = !!d.buffer;
     d.ui.empty.hidden = has && !d.loading;
     setText(d.ui.empty, d.loading ? (__EN ? "ANALYSING…" : 'ANALYSE…') : 'LOAD AUDIO HERE');
     setText(d.ui.title, has ? d.item.name : '');
-    d.ui.time.textContent = has ? '-' + fmt(d.duration - d.pos()) : '';
+    d.ui.time.textContent = has ? '-' + fmt(d.duration - d.vpos()) : '';
     setText(d.ui.fname, d.loading || (has ? d.item.name : (__EN ? "No track" : 'Aucun morceau')));
     setText(d.ui.bpm, d.bpm ? (d.bpm * (d.nudging ? d.nudgeBase : d.rate)).toFixed(2) : '—');
     { const pe = $(`${d.id}-pct`), r = d.nudging ? d.nudgeBase : d.rate, pc = (r - 1) * 100, on = d.bpm && Math.abs(pc) >= 0.05;
@@ -8488,7 +8504,7 @@ const SFV = {n: 0, hot: null, rate: 0, b: 0, pu: null, dur: 0};
   const P = [[0, 2, 8.4], [1.7, 3, 7.6], [3.3, 2, 8.8], [4.8, 3, 7]]; P.forEach((p, i) => document.querySelectorAll(`#vsfxc .sfw:not(.sfh) .s${i + 1}`).forEach(e => { e.style.backgroundImage = S(...p); })); document.querySelector('#vsfxc .sfh .ss').style.backgroundImage = S(...P[1], true); }
 function sfFire(col, x){ if (!VT.on || !SFX.on || !col) return; const L = SFV.bs || (SFV.bs = [...document.querySelectorAll('#vsfxc .sfb')]), e = L[SFV.b = (SFV.b + 1) % L.length]; e.style.setProperty('--b', col); e.style.left = ((x == null ? Math.random() : x) * 100).toFixed(1) + '%';
   e.animate([{opacity: 0.95, transform: 'translateX(-50%) scaleX(.1)'}, {opacity: 0.6, transform: 'translateX(-50%) scaleX(.55)', offset: 0.35}, {opacity: 0, transform: 'translateX(-50%) scaleX(1)'}], {duration: 620, easing: 'cubic-bezier(.2,.6,.35,1)'}); }
-function sfDraw(){ const V = SFV, on = SFX.on, el = V.el || (V.el = $('vsfx')); V.n++; const d = on && (Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing)), beat = d && d.beatLen ? (d.pos() - (d.firstBeat || 0)) / d.beatLen : null;
+function sfDraw(){ const V = SFV, on = SFX.on, el = V.el || (V.el = $('vsfx')); V.n++; const d = on && (Object.values(decks).find(x => x.playing && isPublic(x)) || Object.values(decks).find(x => x.playing)), beat = d && d.beatLen ? (d.vpos() - (d.firstBeat || 0)) / d.beatLen : null;
   if (V.n % 6 === 1){ let h = false; if (beat != null) try { h = !!sfHot(d)(beat); } catch(e){} if (h !== V.hot){ V.hot = h; el.classList.toggle('sfhot', h); }
     const r = !on ? 0.45 : h ? 1.15 : 0.85; if (r !== V.rate || V.n % 60 === 1){ V.rate = r; for (const a of $('vsfxc').getAnimations({subtree: true})) if (a.animationName === 'sfRun' && Math.abs(a.playbackRate - r) > 0.01) a.updatePlaybackRate(r); } }
   // lumière : une respiration par temps, elle aussi animée par la puce graphique ; on la recale seulement si elle s'écarte

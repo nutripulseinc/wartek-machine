@@ -1859,7 +1859,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 258</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 259</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4748,7 +4748,7 @@ function sndTick(){ if (ctx.state !== 'running' || !Object.values(decks).some(d 
 function sndHtml(){ const mn = Math.floor(SND.t / 60), sc = Math.round(SND.t % 60); if (SND.t < 5) return (__EN ? "Play a track, then come back here: dropouts and clipping are counted." : 'Lance un son, puis reviens ici : je compte les coupures et la saturation.');
   const a = SND.n ? (__EN ? `<b style="color:#ff5470">⚠ ${SND.n} dropout(s)</b> (longest: ${Math.round(SND.big * 1000)} ms)<br>In the last 10 minutes: ${SND.at.filter(x => x > SND.t - 600).length}` : `<b style="color:#ff5470">⚠ ${SND.n} micro-coupure${SND.n > 1 ? 's' : ''}</b> (la plus longue : ${Math.round(SND.big * 1000)} ms)<br>Dans les 10 dernières minutes : ${SND.at.filter(x => x > SND.t - 600).length}`) : (__EN ? "<b style=\"color:#3dffb0\">✓ no dropouts</b>" : '<b style="color:#3dffb0">✓ aucune micro-coupure</b>'), p = SND.over / Math.max(1, SND.k);
   const b = p > 0.05 ? (__EN ? `<b style="color:#ffb13d">limiter working hard</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)}% of the time)` : `<b style="color:#ffb13d">limiteur souvent sollicité</b> (${LIMGR.toFixed(1)} dB, ${Math.round(p * 100)} % du temps)`) : (__EN ? `<b style="color:#3dffb0">✓ no clipping</b> (limiter: ${SND.lim.toFixed(1)} dB at most)` : `<b style="color:#3dffb0">✓ pas de saturation</b> (limiteur : ${SND.lim.toFixed(1)} dB au plus fort)`);
-  return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
+  return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>Tone: ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>Couleur du son : ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
 setInterval(() => { const e = $('sndchk'); if (e && !$('settings').hidden) e.innerHTML = sndHtml(); }, 1000);
 function levelTick(){ sndTick(); if (!wlim || !autoLevel) return; const now = ctx.currentTime, dt = clamp(now - LVS.t, 0.02, 1); LVS.t = now; let sum = 0, mn = 99, any = false, miss = false; const PU = 20 * Math.log10(alPush.gain.value);
   for (const d of Object.values(decks)){ const t = d.item; if (!t || !d.playing || !d.buffer) continue; if (!t.lmap){ levelMap(t); } const f = Math.pow(d.ctl.vol.value / 100, 1.6) * xfGain(d); if (f < 0.03) continue; any = true; const C = levelCurve(t); if (!C){ miss = true; continue; }
@@ -4767,13 +4767,16 @@ function toneOf(t){
   const st = t.struct, bar = 240 / t.bpm, D = t.buffer.duration, a = st && st.drop != null ? st.drop : Math.max(0, D * 0.35), b = Math.min(D - 1, a + 32 * bar);
   const L = bandLevels({...t, gainTrim: 1, mixTrim: 1}, a, b); if (!L) return null;
   return (t.tone = {lo: L.lo - L.mid, hi: L.hi - L.mid}); }
-const TONE = (() => { try { return JSON.parse(localStorage.getItem('wm-tone')) || {}; } catch(e){ return {}; } })();
-function toneLearn(t){ if (!t.file || /^Démo · /.test(t.name || '')) return; const tn = toneOf(t); if (!tn || TONE._seen && TONE._seen[t.id || t.name]) return;   // les démos (sons de synthèse) ne comptent pas
-  const k = t.id || t.name, add = key => { const r = TONE[key] = TONE[key] || {n: 0, lo: 0, hi: 0}; r.lo = (r.lo * r.n + tn.lo) / (r.n + 1); r.hi = (r.hi * r.n + tn.hi) / (r.n + 1); r.n = Math.min(r.n + 1, 200); };
-  add('*'); const sty = styleOf(t); if (sty) add(sty.n); (TONE._seen = TONE._seen || {})[k] = 1; try { localStorage.setItem('wm-tone', JSON.stringify(TONE)); } catch(e){} }
-function toneFix(t){ const tn = toneOf(t); if (!tn) return {lo: 0, hi: 0, txt: ''};
-  const sty = styleOf(t), r = (sty && TONE[sty.n] && TONE[sty.n].n >= 3) ? TONE[sty.n] : (TONE['*'] && TONE['*'].n >= 3 ? TONE['*'] : null); if (!r) return {lo: 0, hi: 0, txt: ''};
-  const lo = Math.round(clamp((r.lo - tn.lo) * 0.8, -3, 5) * 2) / 2, hi = Math.round(clamp((r.hi - tn.hi) * 0.8, -4, 3) * 2) / 2;
+// v259 — LE SON RESTE CLAIR : avant, la MOYENNE des sons joués servait de modèle dès le 3e son, et chaque morceau était tiré vers elle (jusqu'à −4 dB d'aigus, +5 dB de basses).
+// Quelques sons ternes (faits par IA, vieux MP3) assombrissaient donc tous les autres, et ça restait en mémoire. Ancienne mémoire effacée ; maintenant : valeur du MILIEU
+// (quelques sons à part ne la bougent pas), au moins 10 sons, et on ne touche qu'aux morceaux vraiment à part (plus de 3 dB d'écart), de 1,5 dB au plus. Les aigus ne sont plus jamais baissés de plus de 0,5 dB.
+try { localStorage.removeItem('wm-tone'); } catch(e){}
+const TONE = (() => { try { return JSON.parse(localStorage.getItem('wm-tone2')) || {}; } catch(e){ return {}; } })();
+function toneLearn(t){ if (!t.file || /^Démo · /.test(t.name || '')) return; const tn = toneOf(t), k = t.id || t.name; if (!tn || TONE[k]) return;
+  TONE[k] = [+tn.lo.toFixed(1), +tn.hi.toFixed(1)]; const K = Object.keys(TONE); if (K.length > 120) delete TONE[K[0]]; try { localStorage.setItem('wm-tone2', JSON.stringify(TONE)); } catch(e){} }
+function toneFix(t){ const tn = toneOf(t), V = Object.values(TONE); if (!tn || V.length < 10) return {lo: 0, hi: 0, txt: ''};
+  const med = i => V.map(v => v[i]).sort((a, b) => a - b)[V.length >> 1], soft = d => Math.abs(d) < 3 ? 0 : (d - Math.sign(d) * 3) * 0.5;
+  const lo = Math.round(clamp(soft(med(0) - tn.lo), -1.5, 1.5) * 2) / 2, hi = Math.round(clamp(soft(med(1) - tn.hi), -0.5, 1.5) * 2) / 2;
   return {lo, hi, txt: (lo || hi) ? `tonalité : graves ${lo >= 0 ? '+' : ''}${lo}, aigus ${hi >= 0 ? '+' : ''}${hi} dB` : ''}; }
 function applyTone(d){ try { const t = d.item; if (!t) return; toneLearn(t); const f = autoLevel ? toneFix(t) : {lo: 0, hi: 0};
   d.toneFix = f; d.tLo.gain.setTargetAtTime(f.lo, ctx.currentTime, 0.3); d.tHi.gain.setTargetAtTime(f.hi, ctx.currentTime, 0.3); } catch(e){} }
@@ -5037,10 +5040,10 @@ function makePlan(o, n){
   if (synced && I > 0){ const A = bandLevels(o.item, P, P + 16 * ob), B = bandLevels(n.item, bDropT, bDropT + 16 * nb);
     if (A && B){ const rel = X => { const t = Math.max(X.lo, X.mid, X.hi); return {lo: X.lo - t, mid: X.mid - t, hi: X.hi - t}; }, ra = rel(A), rb = rel(B), r1 = v => Math.round(v);
       // basses : B prend le relais à la MÊME puissance que A (après correction de tonalité des deux et mise au niveau)
-      const fo = o.toneFix || {lo: 0, hi: 0}, fn = n.toneFix || {lo: 0, hi: 0}, tOn = autoLevel && (fo.lo || fo.hi || fn.lo || fn.hi || (TONE['*'] && TONE['*'].n >= 3));
+      const fo = o.toneFix || {lo: 0, hi: 0}, fn = n.toneFix || {lo: 0, hi: 0}, tOn = autoLevel;   // v259 : le nouveau son garde ses propres médiums et aigus, il n'est plus teinté par celui qui sort
       const la = lowLevel(o.item, P, P + 16 * ob), lb = lowLevel(n.item, bDropT, bDropT + 16 * nb);
       const loM = la && lb ? clamp(20 * Math.log10(la / lb) + 0.85 * (fo.lo - fn.lo) - 20 * Math.log10(match), -4, 4) : null;
-      eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -4, 4)),
+      eq = {bLo: r1(loM != null ? loM : clamp((ra.lo - rb.lo) * 0.7, -4, 4)), bMid: tOn ? 0 : r1(clamp((ra.mid - rb.mid) * 0.7, -4, 4)), bHi: tOn ? 0 : r1(clamp((ra.hi - rb.hi) * 0.7, -1, 3)),
             // v254 : pendant B1 sur B2 le son qui ENTRE est devant, celui qui sort un peu derrière (v257 : 3 dB en médiums, 2 dB en aigus, entre 1 et 5 dB retirés) (mesuré sur le passage, corrections comprises).
             // Avant il arrivait 1 à 5 dB PLUS FORT que le nouveau : deux kicks saturés à égalité = impression de saturation.
             aMid: r1(clamp(-3 - (A.mid - B.mid - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.mid - rb.mid) * 0.7, -4, 4))), -5, -1)), aHi: r1(clamp(-2 - (A.hi - B.hi + (fo.hi || 0) - (fn.hi || 0) - 20 * Math.log10(match) - (tOn ? 0 : clamp((ra.hi - rb.hi) * 0.7, -4, 4))), -5, -1))};

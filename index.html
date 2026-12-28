@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="WARTEK">
 <meta property="og:type" content="website"><meta property="og:site_name" content="WARTEK MACHINE"><meta property="og:title" content="WARTEK MACHINE · console DJ"><meta property="og:description" content="Mixe tes propres sons sur téléphone, tablette ou ordi. Smart Mix, Smart FX, visuels. Gratuit, sans inscription."><meta property="og:url" content="https://www.wartekmachine.com/"><meta property="og:image" content="https://www.wartekmachine.com/partage/wartek-dj.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=166" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=166">
+<link rel="icon" href="icon-192.png?v=266" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=266">
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;overscroll-behavior:none}
@@ -59,22 +59,41 @@ img{max-width:100%}
 <body>
 <div id="tuto" role="dialog" aria-label="Guide de démarrage" hidden></div>
 <div id="wkIntro" aria-hidden="true"><div class="wk-in">
-<img class="wk-logo" alt="" src="assets/a8512ce8f31b.png">
-<div class="wk-row"><i class="wk-l"></i><b class="wk-m">MACHINE</b><i class="wk-r"></i></div></div></div>
+<div class="wk-sym"><img alt="" src="assets/1840243900cb.webp" fetchpriority="high"></div>
+<div class="wk-lg"><img class="wk-glow" alt="" src="assets/338be4fefb60.webp"><img class="wk-logo" alt="" src="assets/142dab13803c.webp"><i class="wk-sh"></i></div>
+<div class="wk-row"><i class="wk-l"></i><b class="wk-m"><s>M</s><s>A</s><s>C</s><s>H</s><s>I</s><s>N</s><s>E</s></b><i class="wk-r"></i></div></div></div>
 <style>
-#wkIntro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#0a1e24 0%,#030709 60%,#010203 100%);transition:opacity .5s ease,transform .5s ease}
+@font-face{font-family:"WkOrb";src:url(data:font/woff2;base64,d09GMgABAAAAAANgABAAAAAABxgAAAMGAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGiAbVhwqBmA/U1RBVCoAVBEICoJ0gh4BNgIkAyALEgAEIAWENAcgDAcbmAVIHoVx4xOLWlyix7J5DYfyFA9Pl/n+zNWGl2JQGmDt3ii8RsFgOLQgEWo6/vP7w3P/e6NZ4TjHVdl1rotCSAD+0dqawxNU4qCaLIlI9DmTvcV6o6RP8f/vVI0lGIF8jEgoiHN02Fg85gSMYIEW2LKjaLQFKeBZra+25RQe4YfAojCLQ0Qc4pc5FAEGAAKRQggBCpNAj7k6z8bWfA/hxzNuQhgHiihAPFwxE0IgQOAE0oi+LY+DoEpAGCJZbhHosZRNJqMoADRSSTaGH1IlJAP712PiWD3SKT9Iv0R+Y/ghxDK/FAXIP15AAGkj7YF1HoRII7AggCXP043MBYCEgGgyYwASyGDBG0LyCQYGpAm4ED0DE8siwqHHFh8rn2WnbJfNsoZa/xoV0RjQAUyADrgEXgFoAEhoD3Aqpykvz+Vl5STKTk/lFBqOj8F7JA/ZgyGVdcvK13cC/erkhBjSrwTFahbC25yJyTWdAgXy5IycoMDkuCyTF8jkWzzlYMQzrtnKfBbMCd9ga8vg4LT1ivWJsgo+3363fNfaUri8yUzZ+EhsYveVsHRW0drANn1lZZW8425l/Tb41r1tks1j7WPNkm3wqVuNdoxa541I1i178K77fuy/7fv32r6YJ/f4vM1Pvr238wtMf3wCECAJnbcVZJ8j/m/SjF0CX0zBBcC30a5DjBB1/QrsArQIgIDlR5snAPX36AOi/64Tr9RzuFb2RCP9881xmv5gnkfhnYM1CKAjjp8/X8ZzCYGufF7UkAH8gwWi7B8EiiEJjGeoA2ccsSBBN/IYScZRySJgEJNhS0A1VhHGYvtiFBIZh+qqahrQnoygFeZGwTEWE1pLUUXusYA6njiZhXGhLBnH2VwtFRUSBXT96abszmKoMF5ER64kT8QiqrBK23OK0DvnNrRFXIR5IQ9oiGKMQ0tXBtKC4v3948q+lCg1uKa7YurKqt/Q37a0sjQwC/lAKbgY4cLxI8K4FNGL1kvPndCCUgOfEuyvuiy6By9AGeQKaOMHiVXvvAkA) format("woff2");font-weight:800}
+/* v266 — l'intro reprend le symbole là où Android vient de l'afficher (même place, même taille, même fond), puis il monte et le logo s'allume dessous */
+#wkIntro{--lw:min(80vw,118vh,720px);--lh:calc(var(--lw)*.2049);--s0:min(40.6vw,46vh,190px);--k:.72;--sh:calc(var(--s0)*.743);--g1:calc(var(--lw)*.075);--g2:calc(var(--lw)*.065);--mh:calc(var(--lw)*.052);
+  position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:#030709;transition:opacity .45s ease,transform .45s ease}
+#wkIntro::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#0b2630 0%,rgba(8,24,32,.55) 45%,rgba(3,7,9,0) 100%);opacity:0;animation:wkF .9s ease-out .6s forwards}
 #wkIntro.out{opacity:0;transform:scale(1.04);pointer-events:none}
-.wk-in{display:flex;flex-direction:column;align-items:center;gap:2.2vh}
-.wk-logo{width:min(64vw,110vh);height:auto;opacity:0;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #20e6e8) drop-shadow(0 0 22px #20e6e8) drop-shadow(0 0 48px rgba(32,230,232,.7));animation:wkOn 1.1s steps(1) .15s forwards,wkPulse 2.4s ease-in-out 1.3s infinite}
-.wk-row{display:flex;align-items:center;gap:2vw}
-.wk-m{font:800 min(4.6vw,8vh)/1 "Orbitron","Exo 2",system-ui,sans-serif;letter-spacing:1.2em;margin-right:-1.2em;color:#ffe3f8;opacity:0;text-shadow:0 0 4px #ff4fd8,0 0 14px #ff4fd8,0 0 30px rgba(255,79,216,.7);animation:wkM .7s ease-out .9s forwards}
-.wk-l,.wk-r{display:block;height:3px;width:0;border-radius:3px;animation:wkLine .7s ease-out 1s forwards}
-.wk-l{background:linear-gradient(90deg,transparent,#20e6e8);box-shadow:0 0 12px #20e6e8}
-.wk-r{background:linear-gradient(90deg,#ff4fd8,transparent);box-shadow:0 0 12px #ff4fd8}
-@keyframes wkOn{0%{opacity:0}8%{opacity:.9}14%{opacity:.1}24%{opacity:1}30%{opacity:.3}40%,100%{opacity:1}}
-@keyframes wkPulse{0%,100%{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #20e6e8) drop-shadow(0 0 22px #20e6e8) drop-shadow(0 0 48px rgba(32,230,232,.7))}50%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 12px #20e6e8) drop-shadow(0 0 34px #20e6e8) drop-shadow(0 0 80px rgba(32,230,232,.9))}}
-@keyframes wkM{from{opacity:0;letter-spacing:2.4em;margin-right:-2.4em}to{opacity:1;letter-spacing:1.2em;margin-right:-1.2em}}
-@keyframes wkLine{to{width:min(14vw,26vh)}}
+.wk-in{position:relative;display:flex;flex-direction:column;align-items:center}
+.wk-sym{width:var(--s0);height:calc(var(--sh)*var(--k));position:relative;animation:wkUp .62s cubic-bezier(.5,0,.15,1) .42s both}
+.wk-sym img{max-width:none;max-height:none;position:absolute;left:50%;top:50%;width:calc(var(--s0)*1.4025);height:auto;transform:translate(-50%,-50%) scale(var(--k));animation:wkSc .62s cubic-bezier(.5,0,.15,1) .42s both}
+.wk-lg{position:relative;width:var(--lw);height:var(--lh);margin-top:var(--g1)}
+.wk-lg img{max-width:none;max-height:none;position:absolute;left:50%;top:50%;width:116.4%;height:auto;transform:translate(-50%,-50%)}
+.wk-logo{opacity:0;animation:wkOn .75s steps(1) .72s forwards}
+.wk-glow{opacity:0;animation:wkOn .75s steps(1) .72s forwards,wkP 2.2s ease-in-out 1.5s infinite}
+.wk-sh{position:absolute;left:50%;top:50%;width:116.4%;aspect-ratio:1800/571;transform:translate(-50%,-50%);-webkit-mask:url(assets/142dab13803c.webp) center/100% 100% no-repeat;mask:url(assets/142dab13803c.webp) center/100% 100% no-repeat;overflow:hidden}
+.wk-sh::after{content:"";position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(100deg,transparent,rgba(255,120,232,.95),transparent);transform:translateX(-110%);animation:wkSh .7s ease-in-out 1.45s forwards}
+.wk-row{display:flex;align-items:center;justify-content:center;width:var(--lw);gap:calc(var(--lw)*.03);margin-top:var(--g2);height:var(--mh)}
+.wk-m{display:flex;gap:calc(var(--mh)*.78);font:800 var(--mh)/1 "WkOrb","Orbitron",system-ui,sans-serif;color:#ffe9fa;text-shadow:0 0 3px #ff4fd8,0 0 12px #ff4fd8}
+.wk-m s{text-decoration:none;opacity:0;animation:wkM .3s ease-out forwards}
+.wk-m s:nth-child(1),.wk-m s:nth-child(7){animation-delay:1.24s}.wk-m s:nth-child(2),.wk-m s:nth-child(6){animation-delay:1.16s}.wk-m s:nth-child(3),.wk-m s:nth-child(5){animation-delay:1.08s}.wk-m s:nth-child(4){animation-delay:1s}
+.wk-l,.wk-r{flex:1;height:max(2px,calc(var(--lw)*.005));border-radius:3px;transform:scaleX(0);animation:wkL .5s ease-out 1.2s forwards}
+.wk-l{transform-origin:right;background:linear-gradient(90deg,transparent,#20e6e8);box-shadow:0 0 10px rgba(32,230,232,.6)}
+.wk-r{transform-origin:left;background:linear-gradient(90deg,#ff4fd8,transparent);box-shadow:0 0 10px rgba(255,79,216,.6)}
+@keyframes wkUp{from{transform:translateY(calc((var(--g1) + var(--lh) + var(--g2) + var(--mh))/2))}to{transform:none}}
+@keyframes wkSc{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(var(--k))}}
+@keyframes wkF{to{opacity:1}}
+@keyframes wkOn{0%{opacity:0}8%{opacity:.9}18%{opacity:.1}30%{opacity:1}40%{opacity:.35}52%,100%{opacity:1}}
+@keyframes wkP{0%,100%{opacity:1}50%{opacity:.68}}
+@keyframes wkSh{to{transform:translateX(420%)}}
+@keyframes wkM{from{opacity:0;transform:translateY(.4em)}to{opacity:1;transform:none}}
+@keyframes wkL{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.wk-sym,.wk-sym img,.wk-logo,.wk-glow,.wk-m s,.wk-l,.wk-r,#wkIntro::before{animation-duration:.01s;animation-delay:0s;animation-iteration-count:1}.wk-sh{display:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1859,7 +1878,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 265</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 266</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8611,7 +8630,7 @@ window.__wmReady = true;
 
 <script>
 // Intro WARTEK MACHINE : au moins 2,2 s, s'efface quand la console est prête (ou au toucher)
-(function(){ const el = document.getElementById('wkIntro'); if (!el) return; const go = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }; el.addEventListener('click', go); setTimeout(go, Math.max(0, 2200 - performance.now())); })();
+(function(){ const el = document.getElementById('wkIntro'); if (!el) return; const go = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }; el.addEventListener('click', go); setTimeout(go, Math.max(0, 2450 - performance.now())); })();
 // Appli installable (PWA) : hors ligne + mise à jour automatique
 if ('serviceWorker' in navigator){
   // MISE À JOUR : l'appli installée reste souvent ouverte des jours → elle vérifie s'il y a une nouvelle version quand on la

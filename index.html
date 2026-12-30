@@ -1896,7 +1896,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 268</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 269</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2899,6 +2899,10 @@ const SYNCED_FX = ['echo', 'delay', 'pingpong', 'spiral', 'helix', 'roll', 'tran
 const FX_LIST = [['delay', 'Delay'], ['echo', 'Echo'], ['pingpong', 'Ping Pong'], ['spiral', 'Spiral'], ['helix', 'Helix'], ['roll', 'Roll'], ['trans', 'Trans'],
   ['filter', 'Filter'], ['flanger', 'Flanger'], ['phaser', 'Phaser'], ['chorus', 'Chorus'], ['reverb', 'Reverb'], ['crush', 'Crush'], ['noise', 'Noise']];
 let NOISE_BUF = null;
+// v269 : FX_HP = effets sans leurs basses ; FX_DB = ce que chaque effet ajoute au volume (dB, à fond), compensé pour que le volume reste le même
+const FX_HP = {flanger: 1, chorus: 1, phaser: 1, echo: 1, delay: 1, pingpong: 1, spiral: 1, helix: 1}, FX_BK = {flanger: 1, chorus: 1, phaser: 1};
+const FX_DB = {flanger: 0.9, chorus: 0.8, phaser: 1.6, filter: 1.3, echo: 2, delay: 2.6, pingpong: 1.2, spiral: 2.6, helix: 3.2, noise: 2.2, reverb: 0.4};
+const fxComp = (nm, a) => Math.pow(10, -(FX_DB[nm] || 0) * a / 20);
 class Deck {
   constructor(id){
     this.id = id; this.buffer = null; this.src = null; this.playing = false;
@@ -2924,9 +2928,12 @@ class Deck {
     this.tHi = c.createBiquadFilter(); this.tHi.type = 'highshelf'; this.tHi.frequency.value = 5500; this.tHi.gain.value = 0;
     this.trimG.connect(this.tLo); this.tLo.connect(this.tHi); this.tHi.connect(this.lo); this.lo.connect(this.mid); this.mid.connect(this.hi); this.hi.connect(this.hDry); this.hDry.connect(this.filt); this.hi.connect(this.filtH); this.filtH.connect(this.hWet); this.hWet.connect(this.filt); this.filt.connect(this.post);
     this.post.connect(this.dry); this.dry.connect(this.out);
-    this.gate = gain(1); this.out.connect(this.gate); this.duck = gain(1); this.duckG = gain(0); this.duckG.connect(this.duck.gain); this.gate.connect(this.duck); this.duck.connect(this.fader); this.fader.connect(this.xf); this.xf.connect(masterBus); this.fader.connect(this.an);
+    this.gate = gain(1); this.fxC = gain(1); this.out.connect(this.fxC); this.fxC.connect(this.gate); this.duck = gain(1); this.duckG = gain(0); this.duckG.connect(this.duck.gain); this.gate.connect(this.duck); this.duck.connect(this.fader); this.fader.connect(this.xf); this.xf.connect(masterBus); this.fader.connect(this.an);
     this.out.connect(this.cue); this.cue.connect(cueBus);
     const lfo = (freq, depth, target) => { const o = c.createOscillator(); o.frequency.value = freq; const g = gain(depth); o.connect(g); if (target) g.connect(target); o.start(); return {o, g}; };
+    // v269 : les basses ne passent plus dans les effets (le flanger et le chorus les annulaient, l'écho les empilait) ; quand le son direct est baissé, ses basses restent
+    this.fxHP = c.createBiquadFilter(); this.fxHP.type = 'highpass'; this.fxHP.frequency.value = 140; this.fxHP.Q.value = 0.6; this.fxHP.connect(this.out);
+    this.bkF = c.createBiquadFilter(); this.bkF.type = 'lowpass'; this.bkF.frequency.value = 220; this.bkF.Q.value = 0.5; this.bkG = gain(0); this.post.connect(this.bkF); this.bkF.connect(this.bkG); this.bkG.connect(this.out);
     // Flanger
     this.flD = c.createDelay(0.05); this.flD.delayTime.value = 0.004; this.flL = lfo(0.25, 0.003, this.flD.delayTime);
     this.flFb = gain(0.6); this.flD.connect(this.flFb); this.flFb.connect(this.flD);
@@ -2941,7 +2948,7 @@ class Deck {
     this.ecWet = gain(0); this.post.connect(this.ecD); this.ecD.connect(this.ecWet); this.ecWet.connect(this.out);
     // Reverb
     this.conv = c.createConvolver(); this.rvTone = c.createBiquadFilter(); this.rvTone.type = 'lowpass'; this.rvTone.frequency.value = 6000;
-    this.rvWet = gain(0); this.rvOn = false; this.conv.connect(this.rvTone); this.rvTone.connect(this.rvWet); this.rvWet.connect(this.out);
+    this.rvWet = gain(0); this.rvOn = false; this.conv.connect(this.rvTone); this.rvTone.connect(this.rvWet); this.rvWet.connect(this.fxHP);
     this.irLen = 0; this.makeIR(2.5);
     // Crush (son écrasé lo-fi), utilisé par le Smart Mix
     this.crush = c.createWaveShaper(); const cv = new Float32Array(2048);
@@ -3098,11 +3105,11 @@ class Deck {
   fxGate(k, on){
     if (k === 'noise'){ if (on && !this.nzOn){ this.nzF.connect(this.nzWet); this.nzOn = true; } else if (!on && this.nzOn){ clearTimeout(this.fxOffT.nz); this.fxOffT.nz = setTimeout(() => { if (!this.fxOn('noise') || this.fxAmt < 0.002){ try { this.nzF.disconnect(this.nzWet); } catch(e){} this.nzOn = false; } }, 800); } return; }
     const ins = this.fxIn && this.fxIn[k]; if (!ins) return;
-    if (on){ clearTimeout(this.fxOutT[k]); if (this.fxOut[k] && !this.fxOutOn[k]){ this.fxOut[k].connect(this.out); this.fxOutOn[k] = true; } clearTimeout(this.fxOffT[k]); if (!this.fxLive[k]){ ins.forEach(n => this.post.connect(n)); this.fxLive[k] = true; } }
+    if (on){ clearTimeout(this.fxOutT[k]); if (this.fxOut[k] && !this.fxOutOn[k]){ this.fxOut[k].connect(FX_HP[k] ? this.fxHP : this.out); this.fxOutOn[k] = true; } clearTimeout(this.fxOffT[k]); if (!this.fxLive[k]){ ins.forEach(n => this.post.connect(n)); this.fxLive[k] = true; } }
     else if (this.fxLive[k] && !this.fxOffT[k + '_p']){
       clearTimeout(this.fxOffT[k]);
       this.fxOffT[k] = setTimeout(() => { if (!(this.fxOn(k) && this.fxAmt > 0.002) && !this.fxHold?.[k]){ ins.forEach(n => { try { this.post.disconnect(n); } catch(e){} }); this.fxLive[k] = false;
-        clearTimeout(this.fxOutT[k]); if (this.fxOut[k]) this.fxOutT[k] = setTimeout(() => { if (!this.fxLive[k] && this.fxOutOn[k]){ try { this.fxOut[k].disconnect(this.out); } catch(e){} this.fxOutOn[k] = false; } }, 25000); } }, 5000);   // 25 s : les dernières répétitions sont mortes
+        clearTimeout(this.fxOutT[k]); if (this.fxOut[k]) this.fxOutT[k] = setTimeout(() => { if (!this.fxLive[k] && this.fxOutOn[k]){ try { this.fxOut[k].disconnect(); } catch(e){} this.fxOutOn[k] = false; } }, 25000); } }, 5000);   // 25 s : les dernières répétitions sont mortes
     }
   }
   applyFx(){
@@ -3168,6 +3175,7 @@ class Deck {
     this.afL.o.frequency.setTargetAtTime(0.05 + r * 4, now, T); this.afF.Q.value = 1 + fb * 14; this.afWet.gain.setTargetAtTime(on('filter') * a, now, T);
     this.nzF.frequency.setTargetAtTime(300 * Math.pow(40, r), now, T); this.nzF.Q.value = 0.7 + fb * 8; this.nzWet.gain.setTargetAtTime(on('noise') * a * 0.22, now, T);
     this.crWet.gain.setTargetAtTime(on('crush') * a, now, T);
+    { const L = this.combo && this.combo.length ? this.combo : [this.fx]; this.fxC.gain.setTargetAtTime(a > 0.002 ? Math.min(...L.map(f => fxComp(f, a))) : 1, now, T); this.bkG.gain.setTargetAtTime(L.length && L.every(f => FX_BK[f]) ? 0.4 * a : 0, now, T); }
     const cutOf = f => (f === 'flanger' || f === 'chorus' || f === 'phaser') ? 1 - 0.4 * a : f === 'roll' && rollNow ? 1 - a : f === 'filter' ? 1 - a : f === 'crush' ? 1 - 0.85 * a : 1;
     const dryCut = Math.min(...(this.combo && this.combo.length ? this.combo : [this.fx]).map(cutOf));
     if (this.fxOn('roll') && rollNow && this.rollAt > now){   // pendant la capture le son direct reste, il se coupe pile au début de la répétition
@@ -4593,6 +4601,7 @@ function fxAt(d, v, t, tc = 0.05){
   const endRoll = d.rollOn && nm !== 'roll';
   [d.dlWet, d.ppWet, d.spWet, d.hxWet, d.rlWet, d.phWet, d.afWet, d.nzWet].forEach(g => set(g, 0)); if (d.rollOn){ d.rlFb.gain.setTargetAtTime(0, t, 0.05); d.rollOn = false; }
   if (d.trOsc){ try { d.trOsc.stop(t); } catch(e){} d.trOsc = null; d.trKey = ''; } d.trans.gain.cancelScheduledValues(t); set(d.trans, 1);
+  set(d.fxC, a > 0 ? fxComp(nm, nm === 'filter' ? a * 1.7 : a) : 1); set(d.bkG, nm === 'flanger' ? 0.4 * a : 0);
   set(d.dry, nm === 'flanger' ? 1 - 0.4 * a : nm === 'crush' ? 1 - 0.85 * a : 1);
   if (nm === 'flanger'){ lfoSync(d.flL, t, 1 / (8 * bt)); d.flFb.gain.setTargetAtTime(0.75, t, 0.1); }
   if (nm === 'phaser'){ set(d.phWet, a * 0.9); if (!(d._phAt && t - d._phAt < 8 * bt + 0.1)){ lfoSync(d.phL, t, 1 / (4 * bt)); d._phAt = t; } d.phFb.gain.setTargetAtTime(0.55, t, 0.05); }
@@ -4819,6 +4828,9 @@ function sndHtml(){ const mn = Math.floor(SND.t / 60), sc = Math.round(SND.t % 6
   const K = Object.values(decks).filter(d => d.item && d.buffer && d.buffer._flat > 0.02).map(d => (__EN ? `Deck ${d.id}: track already clipped in the file (${d.buffer._flat.toFixed(2)}%)<br>` : `Platine ${d.id} : son déjà écrêté dans le fichier (${d.buffer._flat.toFixed(2)} %)<br>`)).join('');
   return (__EN ? `Measured listening: ${mn} min ${sc} s<br>${a}<br>${b}<br>${L ? (__EN ? `Tracks to watch:<br>${L}<br>` : `Sons à surveiller :<br>${L}<br>`) : ''}${K}Couleur du son : ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Audio buffer: ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}` : `Écoute mesurée : ${mn} min ${sc} s<br>${a}<br>${b}<br>${L ? (__EN ? `Tracks to watch:<br>${L}<br>` : `Sons à surveiller :<br>${L}<br>`) : ''}${K}Couleur du son : ${['A', 'B'].map(k => { const f = decks[k].toneFix || {lo: 0, hi: 0}; return (__EN ? `${k} lows ${f.lo > 0 ? '+' : ''}${f.lo} highs ${f.hi > 0 ? '+' : ''}${f.hi} dB` : `${k} graves ${f.lo > 0 ? '+' : ''}${f.lo} aigus ${f.hi > 0 ? '+' : ''}${f.hi} dB`); }).join(' · ')}<br>Réserve de son : ${Math.round((ctx.baseLatency || 0) * 1000)} ms · ${ctx.sampleRate / 1000} kHz${SND.saved ? (__EN ? "<br>Bigger buffer at the next app start." : '<br>Réserve agrandie au prochain démarrage de l\'appli.') : ''}`); }
 setInterval(() => { const e = $('sndchk'); if (e && !$('settings').hidden) e.innerHTML = sndHtml(); }, 1000);
+// v269 : un effet ou un pad est-il en train de sonner ? Le recul du volume qu'il provoque s'efface dès qu'il s'arrête (avant : jusqu'à 20 s pour remonter)
+function fxLoud(now){ for (const d of Object.values(decks)){ if (!d.playing) continue; for (const k in d.fxOutOn) if (d.fxOutOn[k] && d.fxOut[k].gain.value > 0.03) return true; if ((d.rvOn && d.rvWet.gain.value > 0.03) || (d.nzOn && d.nzWet.gain.value > 0.01)) return true; }
+  try { for (const i in VT.run){ const q = VT.run[i]; if (q && !q.loop && !q.dead && q.t0 <= now) return true; } } catch(e){} return false; }
 function levelTick(){ let fm = 0; const mq = []; sndTick(); if (!wlim || !autoLevel) return; const now = ctx.currentTime, dt = clamp(now - LVS.t, 0.02, 1); LVS.t = now; let sum = 0, mn = 99, any = false, miss = false; const PU = 20 * Math.log10(alPush.gain.value);
   for (const d of Object.values(decks)){ const t = d.item; if (!t || !d.playing || !d.buffer) continue; if (!t.lmap){ levelMap(t); } const f = Math.pow(d.ctl.vol.value / 100, 1.6) * xfGain(d); if (f < 0.03) continue; any = true; const C = levelCurve(t), tr = 20 * Math.log10((t.gainTrim ?? 1) * (t.mixTrim ?? 1) * LV_PATH) + PU;
     if (!C){ const li = t.lvlInfo; if (!li){ miss = true; continue; } const G0 = clamp(Math.min(LV_DROP - li.loudDb - 1, -li.peakDb) - tr, -14, 3); mq.push([G0, f]); fm = Math.max(fm, f); sum += f * f / Math.pow(10, G0 / 10); continue; }   // v263 : carte pas encore prête → estimation prudente (avant : jusqu'à 5 dB trop fort)
@@ -4827,7 +4839,8 @@ function levelTick(){ let fm = 0; const mq = []; sndTick(); if (!wlim || !autoLe
     mq.push([G, f]); fm = Math.max(fm, f); sum += f * f * (d.ctl.lo.value < -5 ? 0.5 : 1) / Math.pow(10, G / 10); }
   for (const [G, f] of mq) mn = Math.min(mn, G - 20 * Math.log10(f / fm));   // v268 : un son à peine ouvert ne baisse plus tout le volume d'un coup, il compte selon son fader
   if (!any){ if (LVS.au){ const pc = wlim.parameters.get('cap'), v = Math.min(LVS.last || 1, 0.8); pc.cancelScheduledValues(0); pc.setTargetAtTime(v, now, 0.3); } LVS.au = false; return; } let w = mn > 90 ? 1 : Math.min(mn, -10 * Math.log10(sum)); if (miss) w = Math.min(w, 1);
-  LVS.gu = LIMGR > 1.8 ? Math.min(4, (LVS.gu || 0) + (LIMGR - 1.8) * 0.3) : Math.max(0, (LVS.gu || 0) - 0.2 * dt); w -= LVS.gu;   // v263 : garde-fou — si le limiteur force quand même (effet, sample, son particulier), le volume recule un peu
+  { const fxOn = fxLoud(now); if (fxOn){ if (LVS.g0 == null) LVS.g0 = LVS.gu || 0; LVS.fxT = now; } }
+  LVS.gu = LIMGR > 1.8 ? Math.min(4, (LVS.gu || 0) + (LIMGR - 1.8) * 0.3) : Math.max(0, (LVS.gu || 0) - 0.2 * dt); if (LVS.g0 != null && now - LVS.fxT > 0.25){ LVS.gu = Math.max(LVS.g0, LVS.gu - 5 * dt); if (LVS.gu <= LVS.g0) LVS.g0 = null; } w -= LVS.gu;   // v263 : garde-fou — si le limiteur force quand même (effet, sample, son particulier), le volume recule un peu
   if (!LVS.au) LVS.cur = w; else if (w > LVS.cur) LVS.cur = Math.min(w, LVS.cur + 2.2 * dt); else LVS.cur = Math.max(w, LVS.cur - 9 * dt);
   const pc = wlim.parameters.get('cap'), v = Math.pow(10, LVS.cur / 20); pc.cancelScheduledValues(0); if (!LVS.au) pc.setValueAtTime(v, now); else { pc.setValueAtTime(LVS.last || v, now); pc.linearRampToValueAtTime(v, now + 0.14); } LVS.last = v; LVS.au = true; }
 // Écran éteint, autre appli devant ou visuel lourd : l'affichage s'arrête, mais le mix doit continuer. Ce battement vient du moteur de son.
@@ -6740,7 +6753,7 @@ function soloFx(){
   else if (fx === 'echo') fxAt(d, {name: 'echo', amt: 0.6, rate: 0.5, fb: 0.5}, at(E - 2 * T), 0.02);
   else { setTimeout(() => { hudFx(d, {name: 'cfx', amt: 1}); }, Math.max(0, (at(E - 4 * T) - now) * 1000)); setTimeout(() => hudFx(d, {name: 'none'}), Math.max(0, (tE - now) * 1000)); for (let i = 0; i < 4; i++){ const v = Math.round(10 + 9 * i), tt = at(E - (4 - i) * T); paramAt(d, 'filt', v, tt, 0.2); setTimeout(() => d.ctl.filt.set(v, false), (tt - ctx.currentTime) * 1000); }
     paramAt(d, 'filt', 0, tE, 0.01); setTimeout(() => d.ctl.filt.set(0, false), (tE - ctx.currentTime) * 1000 + 50); }
-  if (fx !== 'sweep'){ fxAt(d, {name: 'none'}, tE, 0.02);
+  if (fx !== 'sweep'){ fxAt(d, {name: 'none'}, fx === 'roll' ? tE : tE - 0.02, fx === 'roll' ? 0.02 : 0.006);   // v269 : l'effet s'efface juste avant le kick, qui tombe net
     setTimeout(() => { if (!(plan && plan.scheduled)) d.applyFx(); }, ((tE) - ctx.currentTime) * 1000 + 80); }
   lockInfo = {t: tE - 4 * bt, txt: (__EN ? `FX ${fx.toUpperCase()} · end of block` : `FX ${fx.toUpperCase()} · fin du bloc`)};
 }

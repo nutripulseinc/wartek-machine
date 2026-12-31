@@ -1897,7 +1897,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 271</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 272</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8795,12 +8795,13 @@ function sfDropPack(d, b, calm, x, mix){ const Q = [], S = SFX, bpm = vBpm(d), r
   if (vi >= 0){ const s = VT.pads[vi], a = sAn(s), k = s.bpm ? s.bpm : bpm, len = (a.fin - (s.bpm ? 0 : a.on)) * k / 60, st = s.bpm ? Math.max(1, Math.round(len)) : Math.ceil(len * 2 - 0.12) / 2; if (st <= Math.min(room, 12)){ Q.push({b: b - st, i: vi, v: 0.68, so: s.bpm ? Math.max(0, a.fin - st * 60 / k) : a.on}); vb = st; } }
   if (!mix || calm >= 16){ const us = sfUser('snare'), cl = us >= 0 ? us : sfRole('clap'); if (cl >= 0) for (const [n, o] of [4, 5, 6, 6.5, 7, 7.25, 7.5, 7.75].entries()) if (8 - o > vb + 0.01 || vb === 0){ const w = b - 8 + o; if (w > x + 0.15) Q.push({b: w, i: cl, v: 0.42 + 0.04 * n}); } }
   sfHit(Q, b, 1); return Q; }
-function sfHit(Q, b, v){ const im = sfUser('impact'), cy = sfUser('cymbal'), bi = sfRole('impact'); if (im >= 0) Q.push({b, i: im, v: 0.5 * v}); else if (bi >= 0) Q.push({b, i: bi, v: 0.75 * v}); if (cy >= 0) Q.push({b, i: cy, v: 0.55 * v}); }
+// v272 : l'impact ne tombe QUE sur le premier temps d'une coupure (cut), jamais sur une bassline ; ailleurs, la cymbale seule
+function sfHit(Q, b, v, cut){ const im = cut ? sfUser('impact') : -1, cy = sfUser('cymbal'), bi = cut ? sfRole('impact') : -1; if (im >= 0) Q.push({b, i: im, v: 0.5 * v}); else if (bi >= 0) Q.push({b, i: bi, v: 0.75 * v}); if (cy >= 0) Q.push({b, i: cy, v: 0.55 * v}); }
 function sfAhead(d, x){ const S = SFX, M = sfMap(d), mix = plan && !plan.manual && (plan.scheduled || (plan.sfT && plan.o === d)), add = q => { S.q = S.q.concat(q).sort((a, c) => a.b - c.b || (c.up || 0) - (a.up || 0)); }; if (!S.seen) S.seen = new Set(); const id = (d.item && (d.item.id || d.item.name)) + '|';
   if (mix){ const T = d.beatLen, fb = d.firstBeat || 0, p = plan.o === d ? plan.P : plan.n === d ? plan.bStart + plan.Lp * T : null; if (p == null) return; const b = plan.o === d && plan.scheduled ? (plan.tDrop - ctx.currentTime) * d.rate / T + x : (p - fb) / T, w = b - x; if (w > 0.3 && w <= 17.5 && !plan.sfPk){ plan.sfPk = true; add(sfDropPack(d, b, 16, x, true)); } return; }
   const near = plan && plan.o === d ? (plan.oldStart - (d.firstBeat || 0)) / d.beatLen : 1e9;
   for (const q of M.drops){ const w = q.b - x; if (w < 0.3 || w > 33.5 || q.b > near + 1) continue; const L = Math.min(q.calm, 32) >= 32 ? 32 : q.calm >= 16 ? 16 : 8, u = VT.pads.some(s => s && s.buffer && vRole(s) === 'riser' && !(sAn(s).bars && sAn(s).bars < 32)); if (w > (u ? L : Math.min(L, 16)) + 1.5 || S.seen.has(id + q.b)) continue; S.seen.add(id + q.b); if (q.calm >= 16) add(sfDropPack(d, q.b, q.calm, x, false)); else { const Q = []; sfHit(Q, q.b, 0.8); add(Q); } }
-  for (const q of M.cuts){ const w = q.b - x; if (w < 0.3 || w > 4 || S.seen.has(id + 'c' + q.b)) continue; S.seen.add(id + 'c' + q.b); const Q = []; sfHit(Q, q.b, 0.9); const lg = VT.pads.map((s, i) => s && s.buffer && !s.loop && vRole(s) === 'acc' && s.buffer.duration > 2.5 ? i : -1).filter(i => i >= 0); if (lg.length && sfP(0.6)) Q.push({b: q.b, i: sfRnd(lg), v: 0.65}); add(Q); } }
+  for (const q of M.cuts){ const w = q.b - x; if (w < 0.3 || w > 4 || S.seen.has(id + 'c' + q.b)) continue; S.seen.add(id + 'c' + q.b); const Q = []; sfHit(Q, q.b, 0.9, true); const lg = VT.pads.map((s, i) => s && s.buffer && !s.loop && vRole(s) === 'acc' && s.buffer.duration > 2.5 ? i : -1).filter(i => i >= 0); if (lg.length && sfP(0.6)) Q.push({b: q.b, i: sfRnd(lg), v: 0.65}); add(Q); } }
 // ===== LES 3 TRANSITIONS DU SMART FX =====
 // Seulement quand Smart FX est allumé, jamais dans un set. A joue jusqu'à son B2, le geste se fait juste avant, et B part pile sur son B1 à fond.
 const SFT = {c: {}, last: '', force: null, N: {wash: 'WASH-OUT', spin: 'BACKSPIN', swap: 'FILTER SWAP'}};

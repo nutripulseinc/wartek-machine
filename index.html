@@ -1897,7 +1897,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 273</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 274</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8563,8 +8563,8 @@ try { VT.q = +(localStorage.getItem('wm-vq') ?? 1); VT.vol = +(localStorage.getI
 VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 // v271 : les sons de base des pads (snare, impact, oxygene et voix de WARTEK ; riser, cymbale et droïde fabriqués pour l'appli)
-const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc'], ['w_riser2', 'RISER', 150], ['w_droid1', 'WARTEK MACHINE', 150, 'voc'], ['w_droid2', 'ARE YOU READY', 150, 'voc'], ['w_droid3', 'THE BASS', 150, 'voc'], ['w_droid4', "LET'S GO", 150, 'voc']];
-const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', w_snare: 'assets/hc_w_snare.flac', w_impact: 'assets/hc_w_impact.flac', w_cymbale: 'assets/hc_w_cymbale.flac', w_oxygene: 'assets/hc_w_oxygene.flac', w_blackblood: 'assets/hc_w_blackblood.flac', w_riser2: 'assets/hc_w_riser2.flac', w_droid1: 'assets/hc_w_droid1.flac', w_droid2: 'assets/hc_w_droid2.flac', w_droid3: 'assets/hc_w_droid3.flac', w_droid4: 'assets/hc_w_droid4.flac'};
+const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc'], ['w_riser2', 'RISER', 150], ['w_wartek', 'WARTEK', null, 'voc', 3], ['w_hellbreed', 'HELLBREED', null, 'voc', 2], ['w_voc2bar', 'VOC 2 BAR', 160, 'vbass', 4, true], ['w_droid4', "LET'S GO", 150, 'voc']];
+const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', w_snare: 'assets/hc_w_snare.flac', w_impact: 'assets/hc_w_impact.flac', w_cymbale: 'assets/hc_w_cymbale.flac', w_oxygene: 'assets/hc_w_oxygene.flac', w_blackblood: 'assets/hc_w_blackblood.flac', w_riser2: 'assets/hc_w_riser2.flac', w_wartek: 'assets/hc_w_wartek.flac', w_hellbreed: 'assets/hc_w_hellbreed.flac', w_voc2bar: 'assets/hc_w_voc2bar.flac', w_droid4: 'assets/hc_w_droid4.flac'};
 const VCOL = ['#ff3b52', '#ff6a3d', '#ff9226', '#ffb81f', '#ffe02e', '#c8ee2c', '#5fe83a', '#2fe594', '#25e3df', '#35bdff', '#4a8dff', '#7a78ff', '#a566ff', '#d058ff', '#ff55dc', '#ff4f96'];
 const VMODES = [['samp', 'SAMPLER'], ['hot', 'HOT CUE'], ['roll', 'ROLL'], ['slicer', 'SLICER'], ['perf', 'FX']];
 async function vLoad(){
@@ -8573,7 +8573,7 @@ async function vLoad(){
     const rec = await idb('samples', 'readonly', st => st.get('V' + i)); if (rec && rec.empty) return;
     if (rec && rec.blob){ VT.pads[i] = await recSmp(rec); return; }
     const df = VDEF[i]; if (!df) return; const r = await fetch(VURL[df[0]]); if (!r.ok) return; const blob = await r.blob();
-    VT.pads[i] = {name: df[1], label: null, blob, custom: true, builtin: true, role: df[3] || null, bpm: df[2] || null, start: 0, k: null, end: null, q: 'now', vol: df[4] || 0, loop: false, buffer: await decode(await blob.arrayBuffer())};
+    VT.pads[i] = {name: df[1], label: null, blob, custom: true, builtin: true, role: df[3] || null, bpm: df[2] || null, start: 0, k: null, end: null, q: 'now', vol: df[4] || 0, loop: !!df[5], buffer: await decode(await blob.arrayBuffer())};
   } catch(e){} })); vPads(); }
 function vWav(buf){ const n = buf.length, C = Math.min(2, buf.numberOfChannels), sr = buf.sampleRate, a = new ArrayBuffer(44 + n * C * 2), v = new DataView(a), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + n * C * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, C, true); v.setUint32(24, sr, true); v.setUint32(28, sr * C * 2, true); v.setUint16(32, C * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * C * 2, true);
@@ -8591,7 +8591,7 @@ function vStart(i, d, t){   // lance la boucle du pad i à l'heure t, à la bonn
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); src.start(t, a + b * T);
   const r = {s: src, g, v, t0: t, rate, off: b * T, T, loop: true, len: beats * T}; src.onended = () => { if (VT.run[i] === r) VT.run[i] = null; }; return r; }
 function vPlay(i, tF, vk = 1, ex = null){ const s = VT.pads[i]; if (!s || !s.buffer) return; const d = vRef(), old = VT.run[i], now = ctx.currentTime;
-  if (s.loop && s.bpm){ const t = tF ?? vWhen(d, Math.max(1, VT.q));
+  if (s.loop && s.bpm && !ex){ const t = tF ?? vWhen(d, Math.max(1, VT.q));
     if (old && !old.dead){ if (old.t0 > now){ try { old.s.stop(); } catch(e){} VT.run[i] = null; } else { vFade(old, t, 0.008); old.dead = t; } return; }
     return VT.run[i] = vStart(i, d, t); }
   const t = tF ?? vWhen(d, VT.q); if (tF == null && old && old.t0 > now + 0.02) return;   // déjà programmé sur ce temps
@@ -8762,7 +8762,7 @@ function sfHot(d){ const t = d.item; if (!t) return () => true; if (t._sfE !== t
 // ===== v270 — SMART FX : LES BONS SAMPLES AU BON MOMENT =====
 // Chaque pad a un rôle, lu dans son nom (riser, impact, cymbal, snare, voc…) ou choisi à la main dans sa fiche.
 const SROLE = [['riser', /ris(e|er)\b|riser|uplift|build|mont[eé]e/i], ['cymbal', /cymb|crash|\bride\b/i], ['snare', /snare|clap|caisse|percu/i], ['voc', /voc|voix|voice|vox|shout|speech|predrop/i], ['impact', /impact|boom|bomb|downlift|sub ?drop/i], ['kick', /kick/i]];
-const SRN = {riser: 'Riser', impact: 'Impact', cymbal: (__EN ? "Cymbal" : 'Cymbale'), snare: 'Snare / clap', voc: (__EN ? "Voice" : 'Voix'), acc: 'Accent', off: (__EN ? "Never" : 'Jamais')};
+const SRN = {riser: 'Riser', impact: 'Impact', cymbal: (__EN ? "Cymbal" : 'Cymbale'), snare: 'Snare / clap', voc: (__EN ? "Voice" : 'Voix'), vbass: (__EN ? "Bassline voice" : 'Voix bassline'), acc: 'Accent', off: (__EN ? "Never" : 'Jamais')};
 const vRole = s => { if (!s || !s.buffer) return null; if (s.role) return s.role; const n = (s.name || '').replace(/_/g, ' '); for (const [r, re] of SROLE) if (re.test(n)) return r; return 'acc'; };
 // Lecture d'un sample : début, fin utile (là où ça retombe), sommet d'un riser, longueur en temps si le tempo est connu
 function sAn(s){ if (s._an && s._anB === s.buffer && s._anP === s.bpm) return s._an; const b = s.buffer, sr = b.sampleRate, h = Math.round(sr * 0.01), x = b.getChannelData(0), y = b.numberOfChannels > 1 ? b.getChannelData(1) : x, n = Math.floor(b.length / h), e = new Float32Array(n);
@@ -8777,6 +8777,7 @@ function sAn(s){ if (s._an && s._anB === s.buffer && s._anP === s.bpm) return s.
   s._anB = b; s._anP = s.bpm; return (s._an = r); }
 const SFU = {}; // dernier pad joué par rôle : on varie
 function sfUser(r){ const A = VT.pads.map((s, i) => s && s.buffer && !s.loop && vRole(s) === r ? i : -1).filter(i => i >= 0), U = A.filter(i => !VT.pads[i].builtin), L = U.length ? U : A; if (!L.length) return -1; const c = L.length > 1 ? L.filter(i => i !== SFU[r]) : L; return SFU[r] = sfRnd(c); }
+const sfVBass = () => { const A = VT.pads.map((s, i) => s && s.buffer && s.bpm && vRole(s) === 'vbass' ? i : -1).filter(i => i >= 0), U = A.filter(i => !VT.pads[i].builtin), L = U.length ? U : A; return L.length ? sfRnd(L) : -1; };
 // Carte du son : ses drops (la basse arrive après un passage calme) et ses coupures (la basse s'arrête), au temps près
 function sfMap(d){ const t = d.item, key = t.bpm + '|' + t.firstBeat; if (t._sfM && t._sfK === key) return t._sfM; const M = {drops: [], cuts: []}; t._sfM = M; t._sfK = key;
   try { const H = sfHot(d), h = [...(t._sfB || [])], T = 60 / t.bpm, fb = t.firstBeat || 0, lo = t.peaks.lo, nB = Math.floor((d.duration - fb) / T), e = new Float32Array(Math.max(0, nB)); H(0);
@@ -8908,12 +8909,13 @@ function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { i
   if (plan && (plan.scheduled || plan.sfT)) return Q;   // v270 : le mix, les drops et les coupures sont préparés par sfAhead
   const M = sfMap(d), nr = k => M.drops.some(q => Math.abs(q.b - k) < 2) || M.cuts.some(q => Math.abs(q.b - k) < 2), bd = M.drops.some(q => q.b >= b && q.b <= b + 8) || M.cuts.some(q => q.b > b && q.b < b + 8); if (bd) return Q;
   if (!h0){   // passage calme : on laisse respirer
-    if (sfP(0.35)) pad(sfRnd([0, 4]), acc(), 0.55); const L = sfLoops(); if (L.length && q === 16 && sfP(0.6)){ const i = sfRnd(L); if (!VT.run[i]){ Q.push({b, i, v: 1, lp: 1}); Q.push({b: b + 8, i, off: 1}); } } return Q; }
+    if (sfP(0.35)) pad(sfRnd([0, 4]), acc(), 0.55); const L = sfLoops().filter(i => vRole(VT.pads[i]) !== 'vbass'); if (L.length && q === 16 && sfP(0.6)){ const i = sfRnd(L); if (!VT.run[i]){ Q.push({b, i, v: 1, lp: 1}); Q.push({b: b + 8, i, off: 1}); } } return Q; }
   // v273 : fin de phrase = un vrai geste DJ, jamais le même deux fois de suite ; milieu de phrase = un petit geste de temps en temps. Toujours fini pile sur le premier temps.
   const pf = (E, sh) => { let r = null; try { r = pfPick(d, E, D, sh); } catch(e){ SFX.err = e.message; } if (r) Q.push({b: r.b, pf: r}); };
   if (q === 24){ if (free && h1 && !nr(b + 8) && sfP(0.95)) pf(b + 8, false); if (h1 && !nr(b + 8) && sfP(0.6)) sfHit(Q, b + 8, 0.8); return Q; }
   if (q === 8){ if (free && h1 && sfP(0.6)) pf(b + 8, true); }
-  else if (q === 16 && sfP(0.4)) pad(0, acc(), 0.6);
+  else if (q === 16){   // v274 : voix SUR la bassline — 8 temps à la fois, au tempo ; une phrase sur deux la première moitié de la boucle, puis la suite
+    const ok = free && h1, vb = ok && (SFX.vbM || sfP(0.75)) ? sfVBass() : -1; if (ok) SFX.vbM = vb < 0; if (vb >= 0){ const s = VT.pads[vb], T8 = 480 / s.bpm, a = s.start || 0, n = Math.max(1, Math.floor(((s.end ?? s.buffer.duration) - a) / T8 + 0.02)), k = SFX.vbN = ((SFX.vbN ?? -1) + 1) % n; Q.push({b, i: vb, v: 0.8, so: a + k * T8, se: Math.min(a + (k + 1) * T8, s.buffer.duration)}); } else if (sfP(0.4)) pad(0, acc(), 0.6); }
   return Q; }
 function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.currentTime;
   if (S.hold && S.hold.pf && !S.hold.d.playing) sfUp(); if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); S.d = null; S.nb = null; } sfText((__EN ? "play a track" : 'lance un son')); sfBar(0); return; }

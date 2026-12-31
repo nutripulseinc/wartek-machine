@@ -1897,7 +1897,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 274</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 275</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8915,7 +8915,7 @@ function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { i
   if (q === 24){ if (free && h1 && !nr(b + 8) && sfP(0.95)) pf(b + 8, false); if (h1 && !nr(b + 8) && sfP(0.6)) sfHit(Q, b + 8, 0.8); return Q; }
   if (q === 8){ if (free && h1 && sfP(0.6)) pf(b + 8, true); }
   else if (q === 16){   // v274 : voix SUR la bassline — 8 temps à la fois, au tempo ; une phrase sur deux la première moitié de la boucle, puis la suite
-    const ok = free && h1, vb = ok && (SFX.vbM || sfP(0.75)) ? sfVBass() : -1; if (ok) SFX.vbM = vb < 0; if (vb >= 0){ const s = VT.pads[vb], T8 = 480 / s.bpm, a = s.start || 0, n = Math.max(1, Math.floor(((s.end ?? s.buffer.duration) - a) / T8 + 0.02)), k = SFX.vbN = ((SFX.vbN ?? -1) + 1) % n; Q.push({b, i: vb, v: 0.8, so: a + k * T8, se: Math.min(a + (k + 1) * T8, s.buffer.duration)}); } else if (sfP(0.4)) pad(0, acc(), 0.6); }
+    const ok = free && H(b) && H(b + 4), vb = ok && (SFX.vbM || sfP(0.75)) ? sfVBass() : -1; if (ok) SFX.vbM = vb < 0; if (vb >= 0){ const s = VT.pads[vb], T8 = 480 / s.bpm, a = s.start || 0, n = Math.max(1, Math.floor(((s.end ?? s.buffer.duration) - a) / T8 + 0.02)), k = SFX.vbN = ((SFX.vbN ?? -1) + 1) % n; Q.push({b, i: vb, v: 0.8, so: a + k * T8, se: Math.min(a + (k + 1) * T8, s.buffer.duration)}); } else if (sfP(0.4)) pad(0, acc(), 0.6); }
   return Q; }
 function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.currentTime;
   if (S.hold && S.hold.pf && !S.hold.d.playing) sfUp(); if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); S.d = null; S.nb = null; } sfText((__EN ? "play a track" : 'lance un son')); sfBar(0); return; }

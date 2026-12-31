@@ -1897,7 +1897,7 @@ body.vert #mixrate:not(.vis) .mrt{font-weight:600;opacity:.8}body.vert #mixrate:
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 275</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 276</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8563,8 +8563,8 @@ try { VT.q = +(localStorage.getItem('wm-vq') ?? 1); VT.vol = +(localStorage.getI
 VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 // v271 : les sons de base des pads (snare, impact, oxygene et voix de WARTEK ; riser, cymbale et droïde fabriqués pour l'appli)
-const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc'], ['w_riser2', 'RISER', 150], ['w_wartek', 'WARTEK', null, 'voc', 3], ['w_hellbreed', 'HELLBREED', null, 'voc', 2], ['w_voc2bar', 'VOC 2 BAR', 160, 'vbass', 4, true], ['w_droid4', "LET'S GO", 150, 'voc']];
-const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', w_snare: 'assets/hc_w_snare.flac', w_impact: 'assets/hc_w_impact.flac', w_cymbale: 'assets/hc_w_cymbale.flac', w_oxygene: 'assets/hc_w_oxygene.flac', w_blackblood: 'assets/hc_w_blackblood.flac', w_riser2: 'assets/hc_w_riser2.flac', w_wartek: 'assets/hc_w_wartek.flac', w_hellbreed: 'assets/hc_w_hellbreed.flac', w_voc2bar: 'assets/hc_w_voc2bar.flac', w_droid4: 'assets/hc_w_droid4.flac'};
+const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc'], ['w_riser2', 'RISER', 150], ['w_wartek1', 'WARTEK', null, 'voc', 3], ['w_hellbreed', 'HELLBREED', null, 'voc', 2], ['w_voc2bar', 'VOC 2 BAR', 160, 'vbass', 4, true], ['w_droid4b', "LET'S GO", 150, 'voc']];
+const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', w_snare: 'assets/hc_w_snare.flac', w_impact: 'assets/hc_w_impact.flac', w_cymbale: 'assets/hc_w_cymbale.flac', w_oxygene: 'assets/hc_w_oxygene.flac', w_blackblood: 'assets/hc_w_blackblood.flac', w_riser2: 'assets/hc_w_riser2.flac', w_wartek1: 'assets/hc_w_wartek1.flac', w_hellbreed: 'assets/hc_w_hellbreed.flac', w_voc2bar: 'assets/hc_w_voc2bar.flac', w_droid4b: 'assets/hc_w_droid4b.flac'};
 const VCOL = ['#ff3b52', '#ff6a3d', '#ff9226', '#ffb81f', '#ffe02e', '#c8ee2c', '#5fe83a', '#2fe594', '#25e3df', '#35bdff', '#4a8dff', '#7a78ff', '#a566ff', '#d058ff', '#ff55dc', '#ff4f96'];
 const VMODES = [['samp', 'SAMPLER'], ['hot', 'HOT CUE'], ['roll', 'ROLL'], ['slicer', 'SLICER'], ['perf', 'FX']];
 async function vLoad(){
@@ -8745,6 +8745,10 @@ function sfSet(on){ if (on === SFX.on) return; SFX.on = on; const b = $('vsfx');
   if (on){ Object.assign(SFX, {q: [], d: null, nb: null, last: '', man: 0, seen: new Set()}); if (VT.edit || VT.sheet >= 0){ VT.edit = false; vSheet(-1); } if (VT.mode !== 'samp'){ VT.mode = 'samp'; } vPads(); }
   else { sfClear(); const t = ctx.currentTime + 0.01; for (const r of SFX.runs) if (!r.dead) vFade(r, Math.max(t, r.t0 > t ? t : t), 0.08); SFX.runs.clear(); sfTab('samp'); sfText(''); } }
 function sfClear(){ SFX.q = []; sfUp(); }
+// coupe ce qui est déjà programmé mais pas encore joué
+function sfQuiet(){ const now = ctx.currentTime; for (const r of SFX.runs) if (r && !r.dead && r.t0 > now + 0.02){ try { r.s.stop(); r.g.disconnect(); } catch(e){} r.dead = now; for (const i in VT.run) if (VT.run[i] === r) VT.run[i] = null; } SFX.lt = {}; }
+// écho des voix : au demi-temps du morceau, léger ; le mot n'est dit qu'une fois
+function sfVEcho(r, d, t, fin){ if (!fin) return; const T = d.beatLen / d.rate, k = gain(0.5); r.g.connect(k); k.connect(sfTail(0.36, 0.5 * T, 0.34, t, Math.max(t + 0.06, fin), fin + 2.5 * T)); }
 function sfText(t){ if (SFX.txt === t) return; SFX.txt = t; $('vsfxt').textContent = t; }
 function sfTab(m){ if (VT.mode === m || VT.ptr.size || performance.now() < SFX.man) return; VT.mode = m; vPads(); }
 const sfLit = (i, ms) => { const e = VT.els && VT.els[i]; if (!e) return; if (SFX.on) sfFire(e.style.getPropertyValue('--pc').trim(), 0.06 + 0.88 * ((i % 4) + 0.5) / 4); e.classList.add('hit'); clearTimeout(e._sf); if (ms) e._sf = setTimeout(() => e.classList.remove('hit'), ms); };
@@ -8771,7 +8775,8 @@ function sAn(s){ if (s._an && s._anB === s.buffer && s._anP === s.bpm) return s.
   let on = 0; while (on < n - 1 && e[on] < 0.05 * mx) on++; let fin = n - 1; while (fin > on && m[fin] < 0.36 * mx) fin--; let aud = n - 1; while (aud > on && m[aud] < 0.03 * mx) aud--;
   let pk = fin + 1, best = 2.2; const av = (i, j) => { let a = 0, c = 0; for (let k = Math.max(0, i); k < Math.min(n, j); k++){ a += e[k]; c++; } return c ? a / c : 0; };   // riser : là où ça tombe d'un coup après la montée
   for (let i = on + 40; i < n; i++){ const p = av(i - 30, i), q = av(i, i + 30); if (p > 0.2 * mx && p / (q + 0.01 * mx) > best){ best = p / (q + 0.01 * mx); pk = i; } }
-  const r = {on: s.start || on * 0.01, fin: Math.min(s.end ?? 1e9, (fin + 1) * 0.01, b.duration), pk: Math.min(s.end ?? 1e9, pk * 0.01, b.duration), aud: (aud + 1) * 0.01};
+  let vo = on; while (vo < n - 1 && e[vo] < 0.35 * mx) vo++;
+  const r = {vo: Math.max(0, vo * 0.01 - 0.015), on: s.start || on * 0.01, fin: Math.min(s.end ?? 1e9, (fin + 1) * 0.01, b.duration), pk: Math.min(s.end ?? 1e9, pk * 0.01, b.duration), aud: (aud + 1) * 0.01};
   if (s.bpm){ const T = 60 / s.bpm, k = Math.round(r.pk / T); if (Math.abs(r.pk - k * T) < 0.2 * T) r.pk = Math.min(k * T, b.duration); }
   const bm = /(\d+)\s*(?:bar|mesure)/i.exec((s.name || '').replace(/_/g, ' ')); r.bars = bm ? +bm[1] * 4 : 0;
   s._anB = b; s._anP = s.bpm; return (s._an = r); }
@@ -8795,12 +8800,13 @@ function sfMap(d){ const t = d.item, key = t.bpm + '|' + t.firstBeat; if (t._sfM
       let c = 0; while (b + c + 1 < nB && c < 64 && med(b + c + 1, b + c + 5) < bf - 5) c++; M.cuts.push({b, calm: c}); k = b + 15; }
   } catch(e){ M.err = e.message; } return M; }
 // Prépare le paquet d'un drop : riser qui FINIT dessus, voix juste avant la basse, claps, puis impact + cymbale pile sur le premier temps
-function sfDropPack(d, b, calm, x, mix){ const Q = [], S = SFX, bpm = vBpm(d), room = b - x - 0.15, use = Math.min(calm, room); let txt = [];
+function sfDropPack(d, b, calm, x, mix){ const Q0 = sfDropPack0(d, b, calm, x, mix); for (const e of Q0){ e.ob = b; if (mix) e.mx = 1; } return Q0; }
+function sfDropPack0(d, b, calm, x, mix){ const Q = [], S = SFX, bpm = vBpm(d), room = b - x - 0.15, use = Math.min(calm, room); let txt = [];
   const ri = sfUser('riser'), rb = sfRole('riser'); let rs = null;
   if (ri >= 0){ const s = VT.pads[ri], a = sAn(s), T = 60 / (s.bpm || bpm), av = (a.pk - a.on) / T + 0.05; let L = [32, 16, 8, 4].find(l => l <= Math.min(use, av, a.bars || 32)); if (L){ Q.push({b: b - L, i: ri, v: mix ? 0.75 : 0.9, so: Math.max(0, a.pk - L * T), se: a.pk}); rs = L; } }
   if (rs == null && rb >= 0 && room >= 8) Q.push({b: b - 8, i: rb, v: mix ? 0.7 : 0.85});
   let vb = 0; const vi = sfP(0.8) ? sfUser('voc') : -1;
-  if (vi >= 0){ const s = VT.pads[vi], a = sAn(s), k = s.bpm ? s.bpm : bpm, len = (a.fin - (s.bpm ? 0 : a.on)) * k / 60, st = s.bpm ? Math.max(1, Math.round(len)) : Math.ceil(len * 2 - 0.12) / 2; if (st <= Math.min(room, 12)){ Q.push({b: b - st, i: vi, v: 0.68, so: s.bpm ? Math.max(0, a.fin - st * 60 / k) : a.on}); vb = st; } }
+  if (vi >= 0){ const s = VT.pads[vi], a = sAn(s), k = s.bpm ? s.bpm : bpm, len = (a.fin - (s.bpm ? 0 : a.on)) * k / 60, st = s.bpm ? Math.max(1, Math.round(len)) : Math.max(1, Math.ceil(len - 0.15)); if (st <= Math.min(room, 12)){ Q.push({b: b - st, i: vi, v: 0.68, so: s.bpm ? Math.max(0, a.fin - st * 60 / k) : Math.max(0, a.vo ?? a.on), vl: len}); vb = st; } }
   // v273 : la snare ne joue QUE dans la montée avant une bassline, en roulement qui accélère, monte en volume et en hauteur (plus de coups répétés pareils)
   { const us = sfUser('snare'), z = b - vb, H4 = [0, .5, 1, 1.5, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75]; if (us >= 0 && vb <= 2 && calm >= 16 && (vb || sfP(0.7)) && z - 4 > x + 0.15) H4.forEach((o, n) => Q.push({b: z - 4 + o, i: us, v: 0.16 + 0.34 * Math.pow(n / 11, 1.3), so: VT.pads[us].start || 0, pr: 1 + 0.3 * o / 4})); }
   sfHit(Q, b, 1); return Q; }
@@ -8849,6 +8855,12 @@ function startSf(){ const {o, n} = plan, k = plan.sfT, R = plan.rewind, rap = !!
 // Chaque geste est fabriqué d'avance à partir du son (tranches coupées pile sur les kicks, raccords fondus, volume égalisé), puis joué par le moteur audio.
 // Le morceau continue dessous en silence : il revient exactement où il en serait, pile sur le premier temps.
 const PFX = {bag: [], last: []};
+// v276 : écart (s) entre les VRAIS kicks et la grille, juste autour du temps b (les sons faits par IA flottent de 5 à 30 ms). dir 1 = kicks d'après (drop), -1 = d'avant, 0 = autour
+function sfOff(d, b, dir = 0){ try { const t = d.item, T = d.beatLen, fb = d.firstBeat || 0, K = t.fitInfo && t.fitInfo.kicks; b = Math.round(b);
+    if (K && K.length){ const lo = fb + (b + (dir > 0 ? -0.4 : dir < 0 ? -5 : -4)) * T, hi = fb + (b + (dir > 0 ? 4.4 : dir < 0 ? 0.4 : 4.4)) * T, v = []; let i = 0, j = K.length; while (i < j){ const m = (i + j) >> 1; if (K[m] < lo) i = m + 1; else j = m; }
+      for (; i < K.length && K[i] <= hi; i++){ const q = (K[i] - fb) / T, e = (q - Math.round(q)) * T; if (Math.abs(e) < 0.045) v.push(e); }
+      if (v.length >= (dir ? 3 : 4)){ v.sort((x, y) => x - y); const m = v[v.length >> 1], w = v.map(x => Math.abs(x - m)).sort((x, y) => x - y)[v.length >> 1]; if (w < 0.008) return m; } if (dir) return sfOff(d, b, dir > 0 ? -1 : 0); }
+    return d.kickOff ? d.kickOff(fb + b * T) : 0; } catch(e){ return 0; } }
 function pfSrc(d){ const s = d.src, own = s && !s._seg && s.buffer; return {b: own ? s.buffer : d.buffer, k: own ? s._k || 1 : 1}; }
 // niveau d'une tranche (en temps) dans le son
 function pfRms(S, d, a, l){ const sr = S.b.sampleRate, T = d.beatLen / S.k, i0 = Math.floor(((d.firstBeat || 0) / S.k + a * T) * sr), n = Math.floor(l * T * sr), x = S.b.getChannelData(0); let q = 0, c = 0; for (let i = Math.max(0, i0); i < i0 + n && i < x.length; i += 3){ q += x[i] * x[i]; c++; } return c ? Math.sqrt(q / c) : 0; }
@@ -8856,33 +8868,33 @@ function pfRms(S, d, a, l){ const sr = S.b.sampleRate, T = d.beatLen / S.k, i0 =
 function pfKick(S, d, a, z, D){ let best = a, bs = -1; for (let k = a; k < z; k++){ const hit = pfRms(S, d, k, 0.22), pre = pfRms(S, d, k - 0.12, 0.1), v = hit * Math.min(3, hit / (pre + 1e-4)) * (mod(k - D, 4) === 0 ? 1.15 : 1); if (v > bs){ bs = v; best = k; } } return best; }
 // segs : [place (temps), source (temps), longueur, {g volume, rev à l'envers, brk frein}] — place 0 = début du geste
 function pfRender(S, d, segs, L, ref){ const sr = S.b.sampleRate, T = d.beatLen / S.k, N = Math.round(L * T * sr), C = Math.min(2, S.b.numberOfChannels), out = ctx.createBuffer(2, N, sr), pre = Math.round(0.004 * sr), fb = (d.firstBeat || 0);
-  for (const [at, src, len, o = {}] of segs){ const s0 = Math.round(at * T * sr), n = Math.min(N, Math.round((at + len) * T * sr)) - s0, off = d.kickOff ? d.kickOff(fb + src * d.beatLen) : 0, i0 = Math.round(((fb + off) / S.k + src * T) * sr) - pre; if (n < 32) continue;
-    const r = pfRms(S, d, src, Math.max(0.12, len)), g = (o.g ?? 1) * (r > 1e-4 ? clamp(ref / r, 0.55, 1.2) : 1), fi = Math.round(0.002 * sr), fo = Math.round(Math.min(0.022 * sr, Math.max(0.004 * sr, n * (len < 0.6 ? 0.14 : 0.02))));   // volume de chaque tranche ramené à celui du morceau ; petite coupe propre à la fin
+  for (const [at, src, len, o = {}] of segs){ const s0 = Math.round(at * T * sr), n = Math.min(N, Math.round((at + len) * T * sr)) - s0, off = sfOff(d, src), i0 = Math.round(((fb + off) / S.k + src * T) * sr) - pre; if (n < 32) continue;
+    const r = pfRms(S, d, src, Math.max(0.12, len)), g = (o.g ?? 1) * (r > 1e-4 ? clamp(ref / r, 0.5, 1.08) * (len < 0.3 ? 0.84 : len < 0.6 ? 0.93 : 1) : 1), fi = Math.round(0.002 * sr), fo = Math.round(Math.min(0.022 * sr, Math.max(0.004 * sr, n * (len < 0.6 ? 0.14 : 0.02))));   // volume de chaque tranche ramené à celui du morceau ; petite coupe propre à la fin
     for (let c = 0; c < 2; c++){ const x = S.b.getChannelData(Math.min(c, C - 1)), y = out.getChannelData(c); for (let j = 0; j < n; j++){ let p; if (o.rev) p = i0 + n - 1 - j; else if (o.brk){ const u = j / n; p = i0 + n * (u - u * u * 0.5) * 1.0; } else p = i0 + j; const q = Math.floor(p), f = p - q, v = (x[q] || 0) * (1 - f) + (x[q + 1] || 0) * f; y[s0 + j] += v * g * Math.min(1, j / fi, (n - j) / fo) * (o.brk ? 1 - Math.pow(j / n, 3) : 1); } } }
   return out; }
 const pfRep = (at, src, len, n, o) => Array.from({length: n}, (_, i) => [at + i * len, src, len, o]);
 // Les recettes. K = meilleur kick de la mesure d'avant, A = premier temps remplacé, H / H2 = hot cues (les tiens, sinon le drop du son)
 function pfList(c){ const {K, A, H, H2, fast} = c, q = fast ? 0.25 : 0.125, nq = fast ? 4 : 8, end = (at, s) => fast ? pfRep(at, s, 0.25, 4) : [...pfRep(at, s, 0.25, 2), ...pfRep(at + 0.5, s, 0.125, 4)], hc = H != null, R = 'roll', Z = 'slicer', P = 'perf', C = 'hot'; 
   const L = [
-    {f: 'roll', n: 'ROLL', L: 4, s: [...pfRep(0, K, 1, 1), ...pfRep(1, K, 0.5, 2), ...pfRep(2, K, 0.5, 2), ...end(3, K)], hp: [[0, 20], [2, 60], [4, 260]], t: [[0, R, 5], [1, R, 4], [3, R, 3]]},
-    {f: 'roll', n: (__EN ? "TRIPLET ROLL" : 'ROLL TRIOLET'), L: 4, s: [...pfRep(0, K, 0.5, 4), ...pfRep(2, K, 1 / 3, 3), ...end(3, K)], hp: [[0, 20], [4, 320]], t: [[0, R, 4], [2, R, 4], [3, R, 3]]},
-    {f: 'roll', n: 'ROLL', L: 2, short: 1, s: [...pfRep(0, K, 0.5, 2), ...end(1, K)], hp: [[0, 20], [2, 160]], t: [[0, R, 4], [1, R, 3]]},
+    {f: 'roll', n: 'ROLL', L: 4, s: [...pfRep(0, K, 1, 1), ...pfRep(1, K, 0.5, 2), ...pfRep(2, K, 0.5, 2), ...end(3, K)], hp: [[0, 20], [2, 45], [4, 150]], t: [[0, R, 5], [1, R, 4], [3, R, 3]]},
+    {f: 'roll', n: (__EN ? "TRIPLET ROLL" : 'ROLL TRIOLET'), L: 4, s: [...pfRep(0, K, 0.5, 4), ...pfRep(2, K, 1 / 3, 3), ...end(3, K)], hp: [[0, 20], [4, 160]], t: [[0, R, 4], [2, R, 4], [3, R, 3]]},
+    {f: 'roll', n: 'ROLL', L: 2, short: 1, s: [...pfRep(0, K, 0.5, 2), ...end(1, K)], hp: [[0, 20], [2, 120]], t: [[0, R, 4], [1, R, 3]]},
     {f: 'slice', n: 'SLICER', L: 4, s: [[0, A, .5], [.5, A, .5], [1, A + 1, .5], [1.5, A, .5], [2, A + 2, .5], [2.5, A + 2, .5], [3, A + 3, .5], [3.5, A + 2, .25], [3.75, A + 2, .25]], t: [[0, Z, 0], [1, Z, 2], [2, Z, 4], [3, Z, 6], [3.5, Z, 4]]},
     {f: 'slice', n: 'SLICER', L: 4, s: [[0, A, .75], [.75, A, .75], [1.5, A + 1.5, .5], [2, A, .75], [2.75, A, .75], [3.5, A + 3.5, .5]], t: [[0, Z, 0], [.75, Z, 0], [1.5, Z, 3], [2, Z, 0], [2.75, Z, 0], [3.5, Z, 7]]},
     {f: 'slice', n: 'SLICER', L: 2, short: 1, s: [[0, A, .5], [.5, A, .25], [.75, A, .25], [1, A + 1, .5], [1.5, A, .5]], t: [[0, Z, 0], [1, Z, 2], [1.5, Z, 0]]},
     hc && {f: 'hot', n: 'HOT CUE', L: 4, s: [[0, H, 1], [1, H, 1], [2, H, .5], [2.5, H, .5], [3, H, .5]], t: [[0, C, c.hi], [1, C, c.hi], [2, C, c.hi], [2.5, C, c.hi], [3, C, c.hi]], echo: [3, 3.5]},
     hc && {f: 'hot', n: 'HOT CUE', L: 4, s: [[0, H, .75], [.75, H, .75], [1.5, H, .5], [2, H2, .75], [2.75, H2, .75], [3.5, H2, .5]], t: [[0, C, c.hi], [.75, C, c.hi], [1.5, C, c.hi], [2, C, c.hi2], [2.75, C, c.hi2], [3.5, C, c.hi2]]},
-    {f: 'fx', n: 'REVERSE', L: 2, short: 1, s: [[0, A, 1, {rev: 1}], [1, A + 1, .85, {rev: 1}]], t: [[0, P, 2]]},
-    {f: 'fx', n: 'BRAKE', L: 2, short: 1, s: [[0, A, 1.8, {brk: 1}]], t: [[0, P, 0]]},
-    {f: 'fx', n: 'ECHO OUT', L: 2, short: 1, s: [[0, A, .5]], echo: [0, .5], t: [[0, P, 4]]},
+    {f: 'fx', n: 'REVERSE', L: 2, short: 1, s: [[0, A, 1], [1, A + 1, .9, {rev: 1, g: .75}]], t: [[1, P, 2]]},
+    {f: 'fx', n: 'BRAKE', L: 2, short: 1, s: [[0, A, 1], [1, A + 1, .95, {brk: 1, g: .9}]], t: [[1, P, 0]]},
+    {f: 'fx', n: 'ECHO OUT', L: 2, short: 1, s: [[0, A, 1], [1, A + 1, .5]], echo: [1, 1.5], t: [[1, P, 4]]},
     {f: 'fx', n: 'GATE + PHASER', L: 4, s: Array.from({length: 8}, (_, i) => [i / 2, A + i / 2, .3]), fx: {name: 'phaser', amt: 0.6, rate: 1.2}, t: [[0, P, 5]]},
-    {f: 'fx', n: 'KICK KILL', L: 4, s: [[0, A, 4]], hp: [[0, 260], [3.99, 420]], t: [[0, P, 6]]},
-    {f: 'combo', n: 'SLICER + ROLL', L: 4, s: [[0, A, .5], [.5, A, .5], [1, A + 1, .5], [1.5, A, .5], ...pfRep(2, K, .5, 2), ...end(3, K)], hp: [[0, 20], [2, 30], [4, 240]], t: [[0, Z, 0], [1, Z, 2], [2, R, 4], [3, R, 3]]},
-    {f: 'combo', n: 'ROLL + REVERSE', L: 4, s: [...pfRep(0, K, 1, 1), ...pfRep(1, K, .5, 2), ...pfRep(2, K, .25, 4), [3, A + 3, .9, {rev: 1}]], hp: [[0, 20], [2, 90], [3, 60]], t: [[0, R, 5], [1, R, 4], [2, R, 3], [3, P, 2]]},
-    {f: 'combo', n: 'SLICER + ECHO', L: 4, s: [[0, A, .75], [.75, A, .75], [1.5, A + 1.5, .5], [2, A, .5], [2.5, A, .5]], echo: [2.5, 3], t: [[0, Z, 0], [.75, Z, 0], [1.5, Z, 3], [2, Z, 0], [2.5, P, 4]]},
-    {f: 'combo', n: 'KICK KILL + ROLL', L: 4, s: [[0, A, 2], ...pfRep(2, K, .5, 2), ...end(3, K)], hp: [[0, 260], [1.98, 260], [2, 40], [4, 240]], t: [[0, P, 6], [2, R, 4], [3, R, 3]]},
-    hc && {f: 'combo', n: 'HOT CUE + ROLL', L: 4, s: [[0, H, 1], [1, H, 1], ...pfRep(2, H, .5, 2), ...end(3, H)], hp: [[0, 20], [2, 30], [4, 260]], t: [[0, C, c.hi], [1, C, c.hi], [2, R, 4], [3, R, 3]]},
-    hc && {f: 'combo', n: 'HOT CUE + SLICER + BRAKE', L: 4, s: [[0, H, 1], [1, A, .5], [1.5, A, .5], [2, A + 2, 1.8, {brk: 1}]], t: [[0, C, c.hi], [1, Z, 0], [1.5, Z, 0], [2, P, 0]]}
+    {f: 'fx', n: 'KICK KILL', L: 4, s: [[0, A, 4]], hp: [[0, 90], [1, 170], [3.99, 200]], t: [[0, P, 6]]},
+    {f: 'combo', n: 'SLICER + ROLL', L: 4, s: [[0, A, .5], [.5, A, .5], [1, A + 1, .5], [1.5, A, .5], ...pfRep(2, K, .5, 2), ...end(3, K)], hp: [[0, 20], [2, 30], [4, 150]], t: [[0, Z, 0], [1, Z, 2], [2, R, 4], [3, R, 3]]},
+    {f: 'combo', n: 'ROLL + REVERSE', L: 4, s: [...pfRep(0, K, 1, 1), ...pfRep(1, K, .5, 2), ...pfRep(2, K, .25, 4), [3, A + 3, .9, {rev: 1, g: .75}]], hp: [[0, 20], [2, 90], [3, 60]], t: [[0, R, 5], [1, R, 4], [2, R, 3], [3, P, 2]]},
+    {f: 'combo', n: 'SLICER + ECHO', L: 4, s: [[0, A, .75], [.75, A, .75], [1.5, A + 1.5, .5], [2, A + 2, .5], [2.5, A, .5], [3, A + 3, .5]], echo: [3, 3.5], t: [[0, Z, 0], [.75, Z, 0], [1.5, Z, 3], [2, Z, 0], [3, P, 4]]},
+    {f: 'combo', n: 'KICK KILL + ROLL', L: 4, s: [[0, A, 2], ...pfRep(2, K, .5, 2), ...end(3, K)], hp: [[0, 90], [.5, 170], [1.98, 170], [2.2, 40], [4, 150]], t: [[0, P, 6], [2, R, 4], [3, R, 3]]},
+    hc && {f: 'combo', n: 'HOT CUE + ROLL', L: 4, s: [[0, H, 1], [1, H, 1], ...pfRep(2, H, .5, 2), ...end(3, H)], hp: [[0, 20], [2, 30], [4, 150]], t: [[0, C, c.hi], [1, C, c.hi], [2, R, 4], [3, R, 3]]},
+    hc && {f: 'combo', n: 'HOT CUE + SLICER + BRAKE', L: 4, s: [[0, H, 1], [1, A, .5], [1.5, A, .5], [2, A + 2, 1], [3, A + 3, .95, {brk: 1, g: .9}]], t: [[0, C, c.hi], [1, Z, 0], [1.5, Z, 0], [3, P, 0]]}
   ]; return L.filter(Boolean); }
 // Choix : on fait le tour des familles (roll, slicer, hot cue, FX, enchaînement) avant de revenir à la même ; jamais deux fois de suite le même geste
 function pfPick(d, E, D, short){ const T = d.beatLen, S = pfSrc(d), n = Math.floor((d.duration - (d.firstBeat || 0)) / T); if (E < 12 || E > n - 4) return null; const c = {A: E - 4, fast: vBpm(d) >= 135, H: null};
@@ -8893,12 +8905,13 @@ function pfPick(d, E, D, short){ const T = d.beatLen, S = pfSrc(d), n = Math.flo
   const fam = [...new Set(all.map(r => r.f))]; PFX.bag = PFX.bag.filter(f => f); let i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0){ const all5 = ['roll', 'slice', 'hot', 'fx', 'combo', 'combo'].sort(() => Math.random() - 0.5); PFX.bag.push(...all5); i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0) i = PFX.bag.findIndex(f => fam.includes(f)); }
   const f = i >= 0 ? PFX.bag.splice(i, 1)[0] : fam[0], L = all.filter(r => r.f === f), fr = L.filter(r => !PFX.last.includes(r.n)), r = sfRnd(fr.length ? fr : L); PFX.lf = f; PFX.last = [...PFX.last, r.n].slice(-3);
   return {...r, E, b: E - r.L, buf: pfRender(S, d, r.s, r.L, ref), k: S.k, key: S.b}; }
-function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || !d.src || d.loop || d.slRef || d.revS || d.vfx || d.perfBusy || d.nudging || d.kkMode || !sfFree(d) || (r.k !== 1 && d.src.buffer !== r.key)) return false;
-  const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T = d.beatLen / d.rate, tE = t0 + r.L * T, ip = d.input.gain; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k; h.type = 'highpass'; h.Q.value = 0.6; h.frequency.value = 20;
+function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || !d.src || d.loop || d.slRef || d.revS || d.vfx || d.perfBusy || d.nudging || d.kkMode || (d.settling && d.settling > now) || !sfFree(d) || (r.k !== 1 && d.src.buffer !== r.key)) return false;
+  const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T0 = d.beatLen / d.rate, o0 = sfOff(d, r.b) / d.rate, oE = sfOff(d, r.E) / d.rate, tE = t0 + r.L * T0 + oE, ip = d.input.gain; t0 += Math.abs(o0 - oE) < 0.012 ? o0 : oE; const T = (tE - t0) / r.L; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k * T0 / T;   // le geste commence et finit sur un vrai kick : le son repart sans décalage
+  h.type = 'highpass'; h.Q.value = 0.6; h.frequency.value = 20;
   if (r.hp){ h.frequency.setValueAtTime(r.hp[0][1], Math.max(now, t0 - 0.004)); for (const [b, f] of r.hp.slice(1)) h.frequency.exponentialRampToValueAtTime(f, t0 + b * T); }
   s.connect(h); h.connect(g); g.connect(d.trimG); s.start(t0 - 0.004); s.stop(tE + 0.01);
   ip.cancelScheduledValues(now); ip.setValueAtTime(1, Math.max(now, t0 - 0.0055)); ip.linearRampToValueAtTime(0, t0 - 0.0025); ip.setValueAtTime(0, tE - 0.0065); ip.linearRampToValueAtTime(1, tE - 0.0035);
-  const p = {s, g, tE}; if (r.echo){ const lk = gain((d.item.gainTrim ?? 1) * (d.item.mixTrim ?? 1) * d.fader.gain.value * 0.8); g.connect(lk); lk.connect(p.tl = sfTail(0.5, 0.5 * T, 0.6, t0 + r.echo[0] * T - 0.05, t0 + r.echo[1] * T, tE + 0.5 * T)); }
+  const p = {s, g, tE}; (SFX.pfl || (SFX.pfl = [])).push([r.n, r.b, r.E, t0, tE]); if (r.echo){ const lk = gain((d.item.gainTrim ?? 1) * (d.item.mixTrim ?? 1) * d.fader.gain.value * 0.8); g.connect(lk); lk.connect(p.tl = sfTail(0.5, 0.5 * T, 0.6, t0 + r.echo[0] * T - 0.05, t0 + r.echo[1] * T, tE + 0.5 * T)); }
   if (r.fx){ fxAt(d, r.fx, t0, 0.2); fxAt(d, {name: 'none'}, tE - 0.02, 0.006); p.fx = true; }
   SFX.hold = {d, pf: p}; const off = d.id === 'A' ? 0 : 8; p.to = (r.t || []).map(([b, m, k]) => setTimeout(() => { if (!SFX.on) return; sfTab(m); if (VT.mode === m) sfLit(off + k, Math.min(260, 0.4 * T * 1000)); }, Math.max(0, (t0 + b * T - now) * 1000)));
   p.to.push(setTimeout(() => { if (SFX.hold && SFX.hold.pf === p) SFX.hold = null; if (p.fx) d.applyFx(); }, (tE - now) * 1000 + 40)); SFX.say = r.n; SFX.sayT = tE; return true; }
@@ -8918,18 +8931,20 @@ function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { i
     const ok = free && H(b) && H(b + 4), vb = ok && (SFX.vbM || sfP(0.75)) ? sfVBass() : -1; if (ok) SFX.vbM = vb < 0; if (vb >= 0){ const s = VT.pads[vb], T8 = 480 / s.bpm, a = s.start || 0, n = Math.max(1, Math.floor(((s.end ?? s.buffer.duration) - a) / T8 + 0.02)), k = SFX.vbN = ((SFX.vbN ?? -1) + 1) % n; Q.push({b, i: vb, v: 0.8, so: a + k * T8, se: Math.min(a + (k + 1) * T8, s.buffer.duration)}); } else if (sfP(0.4)) pad(0, acc(), 0.6); }
   return Q; }
 function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.currentTime;
-  if (S.hold && S.hold.pf && !S.hold.d.playing) sfUp(); if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); S.d = null; S.nb = null; } sfText((__EN ? "play a track" : 'lance un son')); sfBar(0); return; }
+  if (S.hold && S.hold.pf && !S.hold.d.playing) sfUp(); if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); sfQuiet(); S.d = null; S.nb = null; } sfText((__EN ? "play a track" : 'lance un son')); sfBar(0); return; }
   const bl = d.beatLen, fb = d.firstBeat || 0, sr = d.slipRef || d.slRef, p = sr && sr.p != null ? sr.p + (now - sr.t) * d.rate : d.revS ? d.revS.p0 + (now - d.revS.t) * d.rate : d.pos(), x = (p - fb) / bl;   // place « normale » du son, même pendant un roll
-  if (S.d !== d || Math.abs(x - S.x) > 1.5){ const od = S.d, dt = now - (S.tx || now), keep = od && od !== d ? S.q.filter(e => e.i != null).map(e => ({...e, b: Math.round((x + (e.b - S.x - dt * (S.vx || 0)) * d.rate / bl / (S.vx || d.rate / bl)) * 4) / 4})).filter(e => e.b > x && e.b < x + 8) : [];   // en plein mix, le son de référence change : l'impact prévu tombe quand même au bon moment
+  if (S.d !== d || Math.abs(x - S.x - (now - (S.tx || now)) * (S.vx || 0)) > 0.6){ const od = S.d, dt = now - (S.tx || now), keep = od && od !== d ? S.q.filter(e => e.i != null).map(e => ({...e, b: Math.round((x + (e.b - S.x - dt * (S.vx || 0)) * d.rate / bl / (S.vx || d.rate / bl)) * 4) / 4})).filter(e => e.b > x && e.b < x + 8) : [];   // en plein mix, le son de référence change : l'impact prévu tombe quand même au bon moment
     sfClear(); S.q = keep; S.d = d; S.nb = null; } S.x = x; S.tx = now; S.vx = d.rate / bl;
   let D = 0; try { const st = structureOf(d.item); if (st && st.drop != null) D = Math.round((st.drop - fb) / bl); } catch(e){}
   if (S.nb == null) S.nb = D + Math.ceil((x - D + 0.5) / 8) * 8;
   if (x > S.nb - 1.2){ const b = S.nb; S.nb += 8; if (b * bl + fb < d.duration - 4 * bl) S.q = S.q.concat(sfPlan(d, b, D)).sort((a, c) => a.b - c.b || (c.up || 0) - (a.up || 0)); }
   sfAhead(d, x);
-  for (let n = 0; n < S.q.length; n++){ const e = S.q[n], w = (e.b - x) * bl / d.rate;
-    if (e.i != null){ if (w > 0.09) continue; S.q.splice(n--, 1); if (w < -0.06) continue; if (e.off){ const r = VT.run[e.i]; if (r && r.sf && !r.dead){ const t = Math.max(now + 0.01, now + w); vFade(r, t, 0.01); r.dead = t; } continue; }
-      if (performance.now() >= S.man) sfTab('samp'); const r = vPlay(e.i, now + Math.max(0.005, w), e.v, e.so != null || e.se != null ? e : null); if (r){ r.sf = 1; S.runs.add(r); if (S.runs.size > 24) S.runs.delete(S.runs.values().next().value); S.log.push([e.b, e.i, r.t0, e.so ?? null, e.se ?? null]); if (S.log.length > 400) S.log.shift(); if (VT.mode === 'samp') setTimeout(() => sfLit(e.i, 110), Math.max(0, w * 1000)); S.say = sfName(e.i); S.sayT = now + 0.9; } }
-    else if (e.pf){ if (w > 0.13) continue; S.q.splice(n--, 1); if (w < 0.012) continue; const t0 = now + w; if (pfStart(d, e.pf, t0)){ S.log.push([e.b, 'GESTE ' + e.pf.n + ' ' + e.pf.L + 'T', t0]); if (S.log.length > 400) S.log.shift(); } }
+  for (let n = 0; n < S.q.length; n++){ const e = S.q[n]; let w = (e.b - x) * bl / d.rate;
+    if (e.i != null){ if (w > 0.75) continue; S.q.splice(n--, 1); if (!e.off && !e.mx) w += sfOff(d, e.ob ?? e.b, 1) / d.rate; const ro = e.off ? null : vRole(VT.pads[e.i]); if (w < (ro === 'riser' || ro === 'voc' || ro === 'vbass' ? -0.25 : -0.012)) continue; if (e.off){ const r = VT.run[e.i]; if (r && r.sf && !r.dead){ const t = Math.max(now + 0.01, now + w); vFade(r, t, 0.01); r.dead = t; } continue; }
+      // v276 : un même son ne part jamais deux fois de suite, ni deux voix à la fois
+      { const L = S.lt || (S.lt = {}), tw = now + w, gap = (tw - (L[e.i] ?? -99)) * d.rate / bl, gv = (tw - (L.voc ?? -99)) * d.rate / bl; if ((ro !== 'snare' && gap > -8 && gap < 8) || (ro === 'voc' && gv > -8 && gv < 16)){ S.dbl = (S.dbl || 0) + 1; continue; } L[e.i] = tw; if (ro === 'voc') L.voc = tw; }
+      if (performance.now() >= S.man) setTimeout(() => { if (SFX.on && performance.now() >= SFX.man) sfTab('samp'); }, Math.max(0, w * 1000 - 40)); const ex = {so: e.so ?? VT.pads[e.i].start ?? 0, se: e.se, pr: e.pr}; if (w < 0.005) ex.so += (0.005 - w); const r = vPlay(e.i, now + Math.max(0.005, w), e.v, ex); if (r && ro === 'voc' ) sfVEcho(r, d, now + w, now + w + (e.vl || 0) * bl / d.rate); if (r){ r.sf = 1; S.runs.add(r); if (S.runs.size > 24) S.runs.delete(S.runs.values().next().value); S.log.push([e.b, e.i, r.t0, e.so ?? null, e.se ?? null]); if (S.log.length > 400) S.log.shift(); setTimeout(() => { if (SFX.on && VT.mode === 'samp') sfLit(e.i, 110); }, Math.max(0, w * 1000)); S.say = sfName(e.i); S.sayT = now + 0.9; } }
+    else if (e.pf){ if (w > 0.6) continue; S.q.splice(n--, 1); if (w < 0.012) continue; const t0 = now + w; if (pfStart(d, e.pf, t0)){ S.log.push([e.b, 'GESTE ' + e.pf.n + ' ' + e.pf.L + 'T', t0]); if (S.log.length > 400) S.log.shift(); } }
     else if (e.up){ if (w > 0.07) continue; S.q.splice(n--, 1); sfUp(now + w); }
     else { if (w > (e.m === 'perf' ? 0.012 : 0.065)) continue; S.q.splice(n--, 1); if (w < (e.m === 'perf' ? -0.12 : e.m === 'slicer' ? 0.022 : -0.01)) continue; sfDown(d, e.m, e.k); if (S.hold){ S.log.push([e.b, e.m + e.k, e.m === 'slicer' ? d.t0 : e.m === 'roll' ? now + (fb + e.b * bl - p) / d.rate + (d.loop ? (d.loop.a - fb - e.b * bl) : 9) : now]); S.say = e.m === 'roll' ? 'ROLL ' + fmtB(ROLL_B[e.k]) : e.m === 'slicer' ? 'SLICER ' + (e.k + 1) : PERF[e.k][1]; S.sayT = now + 0.9; } } }
   if (S.sayT > now) sfText(S.say); else { const H = sfHot(d); let k = 0; for (let j = 1; j <= 8 && !k; j++) if (!H(x) && H(x + 4 * j)) k = Math.ceil(Math.floor(x / 4 + j) * 4 - x); sfText(plan && plan.scheduled ? (__EN ? "mixing" : 'mix en cours') : k ? (__EN ? `drop in ${k}` : `drop dans ${k}`) : (__EN ? "listening" : 'à l\'écoute')); }

@@ -1994,7 +1994,7 @@ html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 284</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 285</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -3553,15 +3553,15 @@ const PRO = {q: (() => { try { return localStorage.getItem('wm-q') !== '0'; } ca
 const proTake = d => { if (plan && plan.scheduled && (plan.o === d || plan.n === d)) takeOver(); };
 Object.assign(Deck.prototype, {
   // Relance sans trou à l'heure tS (horloge audio), à la position p du son (fondu 4 ms : aucun clic)
-  relaunch(tS, p){
+  relaunch(tS, p, xf = 0.004){
     p = clamp(p, 0, this.duration - 0.05);
     if (!this.playing || !this.src){ this.offset = p; return; }
     const old = this.src, hq = this.hqFor(this.rate), k = hq ? hq.k : 1, g = ctx.createGain(), s = ctx.createBufferSource();
     s.buffer = hq ? hq.buf : this.buffer; s._k = k; s._kl = !!(hq && hq.kl); s._g = g; s.playbackRate.value = this.rate / k;
     if (this.loop){ s.loop = true; s.loopStart = this.loop.a / k; s.loopEnd = this.loop.b / k; }
-    s.connect(g); g.connect(this.input); g.gain.setValueAtTime(0, tS); g.gain.linearRampToValueAtTime(1, tS + 0.004);
-    if (old._g){ old._g.gain.setValueAtTime(1, tS); old._g.gain.linearRampToValueAtTime(0, tS + 0.004); }
-    old.onended = null; try { old.stop(tS + 0.008); } catch(e){}
+    s.connect(g); g.connect(this.input); g.gain.setValueAtTime(0, tS); g.gain.linearRampToValueAtTime(1, tS + xf);
+    if (old._g){ old._g.gain.setValueAtTime(1, tS); old._g.gain.linearRampToValueAtTime(0, tS + xf); }
+    old.onended = null; try { old.stop(tS + xf + 0.004); } catch(e){}
     s.onended = () => { if (this.src === s){ this.offset = this.duration; this.playing = false; this.src = null; onTrackEnd(this); } };
     s.start(tS, p / k); this.offset = p; this.t0 = tS; this.src = s;
   },
@@ -3593,7 +3593,7 @@ Object.assign(Deck.prototype, {
     else this.loop = null; },
   autoLoop(beats){ const bl = this.beatLen; if (!bl) return; const len = bl * beats;
     if (this.loop && Math.abs((this.loop.b - this.loop.a) - len) < 0.002){ this.exitLoop(); return; }
-    this.slipArm(); const p = this.posAt(ctx.currentTime + 0.02), ko = PRO.q ? this.kickOff(p) : 0, st = Math.min(bl, len), a = PRO.q ? this.gridFloor(p - ko + Math.min(0.07 * this.rate, st * 0.3), st) + ko : p, z = PRO.q ? this.seam(a, len) : 0; this.setLoop(a - z, a - z + len); },
+    this.slipArm(); const p = this.posAt(ctx.currentTime + 0.02), hs = PRO.q && sfHS(this), ko = PRO.q ? sfKO(this, p) : 0, st = Math.min(bl, len), a = PRO.q ? this.gridFloor(p - ko + Math.min(0.07 * this.rate, st * 0.3), st) + ko : p, h = hs ? Math.max(HSL, pfHit(this, (a + len - (this.firstBeat || 0) - ko) / bl) / 1000) : 0, z = hs ? h + this.seam(a - h, len) : PRO.q ? this.seam(a, len) : 0; this.setLoop(a - z, a - z + len); },
   // v252 : la boucle se raccorde 2 à 9 ms avant le kick, là où la fin et le début de la tranche se ressemblent le plus (plus de clic)
   seam(a, len){ const b = this.buffer, sr = b.sampleRate, C = Math.min(2, b.numberOfChannels), i0 = Math.round(a * sr), i1 = Math.round((a + len) * sr); if (i0 < sr * 0.012 || i1 >= b.length) return 0; let bs = 0, bv = 1e9;
     for (let k = Math.round(sr * 0.002); k <= sr * 0.009; k++){ let e = 0; for (let c = 0; c < C; c++){ const x = b.getChannelData(c); for (let j = -2; j <= 2; j++) e += Math.abs(x[i0 - k + j] - x[i1 - k + j]); } if (e < bv){ bv = e; bs = k; } } return bs / sr; },
@@ -3685,6 +3685,7 @@ Object.assign(Deck.prototype, {
   // SLICER : la mesure de 8 temps découpée en 8 ; tenir un pad = rejoue cette tranche en boucle, lâcher = reprend où le son en serait
   sliceDown(i){ const bl = this.beatLen; if (!bl || !this.playing || !this.buffer) return; proTake(this); const now = ctx.currentTime;
     if (!this.slRef){ const p = this.posAt(now); this.slRef = {p, t: now, loop: this.loop ? {...this.loop} : null, dom: this.gridFloor(p, 8 * bl)}; }
+    if (PRO.q && sfHS(this)){ const r = this.slRef, fb = this.firstBeat || 0, n = Math.round((r.dom - fb) / bl) + i, a = fb + n * bl + sfKO(this, fb + n * bl) - HSL, tS = now + 0.02, pN = r.p + (tS - r.t) * this.rate, ph = mod(pN - fb - sfKO(this, pN) + HSL, bl); this.slHeld = i; this.loop = {a, b: a + bl}; this.relaunch(tS, a + ph, 0.01); return; }   // la tranche part tout de suite mais reste sur le temps, même si le doigt arrive en retard
     this.slHeld = i; const a = this.slRef.dom + i * bl; this.loop = {a, b: a + bl}; this.relaunch(this.stepTime(bl / 4), a); },
   sliceUp(i){ if (this.slHeld !== i) return; this.slHeld = null; const r = this.slRef; this.slRef = null; if (!r || !this.playing) return;
     const tS = ctx.currentTime + 0.02; this.loop = r.loop; this.relaunch(tS, r.p + (tS - r.t) * this.rate); },
@@ -9012,12 +9013,27 @@ function sfAtk(d, b){ const t = d.item, k0 = t.bpm + '|' + t.firstBeat; if (t._a
   for (let o = 0; o < 91; o++){ const k = o + 10; let p = 0, q = 0; for (let j = 1; j <= 6; j++) p += e[k - j]; for (let j = 0; j < 3; j++) q += e[k + j]; a[o] = Math.max(0, q / 3 - p / 6); } if (t._atk.size > 400) t._atk.clear(); t._atk.set(b, a); return a; }
 function sfOffH(d, b, dir){ try { b = Math.round(b); const A = new Float32Array(91), [l, h] = dir > 0 ? [0, 4] : dir < 0 ? [-4, 0] : [-3, 3]; for (let k = l; k <= h; k++) if (b + k >= 0){ const a = sfAtk(d, b + k); for (let o = 0; o < 91; o++) A[o] += a[o]; }
   let z = 0, zi = 45, m = 0, mi = 45; for (let o = 0; o < 91; o++){ const v = A[o]; if (Math.abs(o - 45) <= 4 && v > z){ z = v; zi = o; } if (v > m){ m = v; mi = o; } } if (m < 0.25 * (h - l + 1)) return 0; return (m > 1.5 * z ? mi - 45 : zi - 45) / 1000; } catch(e){ return 0; } }
+// roll / slicer au doigt en hardstyle : vrai kick, et raccord 16 ms avant lui
+const HSL = 0.016, sfKO = (d, p) => sfHS(d) ? sfOffH(d, (p - (d.firstBeat || 0)) / d.beatLen, 0) : d.kickOff(p);
 // début de la phrase en cours : dernière bassline ou coupure passée (les parties d'un hardstyle repartent souvent 8, 16 ou 24 temps à côté du compte fait depuis B1)
 function sfPh(d, b, D){ let o = D; if (D > b) o = D - 32 * Math.ceil((D - b) / 32); try { const M = sfMap(d); for (const q of M.drops) if (q.b <= b + 0.5 && q.calm >= 8 && q.b > o) o = q.b; for (const q of M.cuts) if (q.b <= b + 0.5 && q.calm >= 8 && q.b > o && mod(q.b - o, 4) === 0) o = q.b; } catch(e){} return o; }
 function pfLow(x, sr, f){ const w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) * Math.SQRT1_2, a0 = 1 + al, b1 = (1 - c) / a0, b0 = b1 / 2, a1 = -2 * c / a0, a2 = (1 - al) / a0, n = x.length; for (let p = 0; p < 2; p++){ let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let k = 0; k < n; k++){ const i = p ? n - 1 - k : k, v = x[i], y = b0 * v + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y; } } }   // aller-retour : aucun décalage, donc geste − sa basse + basse du morceau = le morceau lui-même là où rien ne change
-// basse du morceau (continue, calée du premier au dernier kick du geste) + geste sans sa basse
-function pfBass(S, d, out, E, L){ const sr = S.b.sampleRate, T = d.beatLen / S.k, fb = (d.firstBeat || 0) / S.k, N = out.length, A = Math.round(0.06 * sr), C = Math.min(2, S.b.numberOfChannels), o0 = sfOff(d, E - L) / S.k, oE = sfOff(d, E) / S.k, oo = Math.abs(o0 - oE) < 0.012 ? o0 : oE, p0 = (fb + (E - L) * T + oo) * sr - Math.round(0.004 * sr), st = 1 + (oE - oo) / (L * T);
-  for (let c = 0; c < 2; c++){ const x = S.b.getChannelData(Math.min(c, C - 1)), y = out.getChannelData(c), n = N + 2 * A, l = new Float32Array(n), m = new Float32Array(n); for (let j = 0; j < n; j++){ const p = p0 + (j - A) * st, q = Math.floor(p), f = p - q; l[j] = q < 0 ? 0 : (x[q] || 0) * (1 - f) + (x[q + 1] || 0) * f; m[j] = j < A || j >= A + N ? l[j] : y[j - A]; } pfLow(l, sr, 170); pfLow(m, sr, 170); for (let j = 0; j < N; j++) y[j] += l[j + A] * (1 - 0.22 * j / N) - m[j + A]; let pk = 0.1; for (let j = Math.max(0, Math.floor(p0)), z = Math.min(x.length, Math.floor(p0 + N * st)); j < z; j++) pk = Math.max(pk, Math.abs(x[j])); const a = 0.84 * pk, w = 0.26 * pk; for (let j = 0; j < N; j++){ const v = Math.abs(y[j]); if (v > a) y[j] = Math.sign(y[j]) * (a + w * Math.tanh((v - a) / w)); } } return out; }   // crêtes ramenées à celles du morceau : le limiteur ne travaille pas plus
+// v285 : « un micro temps avant ». Le geste démarre 24 ms AVANT le kick et rend la main 24 ms avant celui de la fin. Chaque tranche entre en fondu 20 à 5 ms avant son kick, avec la vraie
+// amorce qui le précède dans le morceau : plus de trou entre deux coups (ils claquaient deux fois trop sec), et plus de double attaque au retour (le son revenait 6 ms avant le kick).
+// La basse du morceau continue dessous, calée du premier au dernier kick.
+const PFP = 0.024;
+// un coup de basse juste avant l'endroit où l'on coupe (20 à 40 ms) ferait un doublon à chaque répétition : on coupe avant lui. Rend l'avance (ms) à prendre, 0 si rien
+function pfHit(d, b){ const o = Math.round(sfOffH(d, b, 0) * 1000), a = sfAtk(d, b); let m = 0, k = 0; for (let t = -40; t <= -7; t++){ const v = a[t + o + 45] || 0; if (v > m){ m = v; k = t; } } return m > 0.7 ? Math.min(46, 6 - k) : 0; }
+function pfRenderS(S, d, segs, L, ref, E, full){ const sr = S.b.sampleRate, T = d.beatLen / S.k, fb = (d.firstBeat || 0) / S.k, N = Math.round(L * T * sr), P = Math.round(PFP * sr), ms = v => Math.round(v * sr / 1000), C = Math.min(2, S.b.numberOfChannels), out = ctx.createBuffer(2, N, sr), A = ms(60);
+  const o0 = sfOff(d, E - L) / S.k, oE = sfOff(d, E) / S.k, oo = Math.abs(o0 - oE) < 0.012 ? o0 : oE, p0 = (fb + (E - L) * T + oo) * sr - P, st = 1 + (oE - oo) / (L * T), rc = (j, a, z) => j <= a ? 0 : j >= z ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (j - a) / (z - a));
+  const G = segs.map(([at, src, len, o = {}], i) => { const k = P + Math.round(at * T * sr), nx = segs[i + 1], e = at + len, joint = nx ? nx[0] - e < 0.02 : e > L - 0.02, kz = P + Math.round((joint ? (nx ? nx[0] : L) : e) * T * sr), q = pfRms(S, d, src, Math.max(0.12, len)), g = (o.g ?? 1) * (q > 1e-4 ? clamp(ref / q, 0.6, 1.05) : 1);
+    const h = joint && nx && Math.abs(nx[1] - src - len) > 0.01 ? pfHit(d, src + len) : 0; return {k, i0: (fb + sfOff(d, src) / S.k + src * T) * sr, a0: k - ms(20), a1: k - ms(5), z0: joint ? kz - ms(nx ? 20 : 46) : kz - ms(55), z1: joint ? kz - ms(nx ? 5 : 27) : kz, g, h}; }); G.forEach((q, i) => { if (q.h){ const n = G[i + 1]; q.z1 = n.a1 = n.k - ms(q.h); q.z0 = n.a0 = q.z1 - ms(10); } });
+  const F = G[0], Z = G[G.length - 1], ends = Z.z1 === P + Math.round(L * T * sr) - ms(27), e0 = P + Math.round(L * T * sr) - ms(46), e1 = e0 + ms(19);
+  for (let c = 0; c < 2; c++){ const x = S.b.getChannelData(Math.min(c, C - 1)), y = out.getChannelData(c), n = N + 2 * A, l = new Float32Array(n), m = new Float32Array(n); for (let j = 0; j < n; j++){ const p = p0 + (j - A) * st, q = Math.floor(p), f = p - q; l[j] = q < 0 ? 0 : (x[q] || 0) * (1 - f) + (x[q + 1] || 0) * f; }
+    for (const q of G) for (let j = Math.max(0, q.a0), z = Math.min(N, q.z1); j < z; j++){ const p = q.i0 + j - q.k, u = Math.floor(p), f = p - u; y[j] += q.g * ((x[u] || 0) * (1 - f) + (x[u + 1] || 0) * f) * rc(j, q.a0, q.a1) * (1 - rc(j, q.z0, q.z1)); }
+    for (let j = 0; j < N; j++) y[j] += l[j + A] * (j < F.a1 ? 1 - rc(j, F.a0, F.a1) : rc(j, e0, e1));
+    if (!full){ for (let j = 0; j < n; j++) m[j] = j < A || j >= A + N ? l[j] : y[j - A]; const b = l.slice(); pfLow(b, sr, 170); pfLow(m, sr, 170); for (let j = 0; j < N; j++) y[j] += b[j + A] * (1 - 0.2 * j / N * (1 - rc(j, e0, e1))) - m[j + A];
+      let pk = 0.1; for (let j = A; j < A + N; j++) pk = Math.max(pk, Math.abs(l[j])); const a = 0.84 * pk, w = 0.26 * pk; for (let j = 0; j < N; j++){ const v = Math.abs(y[j]); if (v > a && j > F.a1 && j < e0) y[j] = Math.sign(y[j]) * (a + w * Math.tanh((v - a) / w)); } } } return out; }
 function pfSoft(c){ const {K, A, H} = c, hc = H != null, R = 'roll', Z = 'slicer', P = 'perf', C = 'hot', q = {g: .8}, u = {g: .66}; return [
     {f: 'roll', n: 'ROLL', L: 4, s: [[0, K, 1], [1, K, 1], ...pfRep(2, K, .5, 2, q), ...pfRep(3, K, .5, 2, q)], t: [[0, R, 5], [2, R, 4]]},
     {f: 'roll', n: 'ROLL', L: 4, s: [[0, K, 1], ...pfRep(1, K, .5, 2, q), ...pfRep(2, K, .5, 2, q), ...pfRep(3, K, .25, 4, u)], t: [[0, R, 5], [1, R, 4], [3, R, 3]]},
@@ -9083,13 +9099,14 @@ function pfPick(d, E, D, short){ const T = d.beatLen, S = pfSrc(d), n = Math.flo
   const mk = len => { c.A = E - len; c.K = (soft ? pfKickS : pfKick)(S, d, E - len - 4, E - len, D); return (soft ? pfSoft(c) : pfList(c)).filter(r => r.L === len && (short ? r.short : !r.short)); }, all = mk(short ? 2 : 4); if (!all.length) return null;
   const fam = [...new Set(all.map(r => r.f))]; PFX.bag = PFX.bag.filter(f => f); let i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0){ const all5 = ['roll', 'slice', 'hot', 'fx', 'combo', 'combo'].sort(() => Math.random() - 0.5); PFX.bag.push(...all5); i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0) i = PFX.bag.findIndex(f => fam.includes(f)); }
   const f = i >= 0 ? PFX.bag.splice(i, 1)[0] : fam[0], L = all.filter(r => r.f === f), fr = L.filter(r => !PFX.last.includes(r.n)), r = sfRnd(fr.length ? fr : L); PFX.lf = f; PFX.last = [...PFX.last, r.n].slice(-3);
-  return {...r, E, b: E - r.L, buf: soft ? (o => r.full ? o : pfBass(S, d, o, E, r.L))(pfRender(S, d, r.s, r.L, ref, true)) : pfRender(S, d, r.s, r.L, ref), k: S.k, key: S.b}; }
+  return {...r, E, b: E - r.L, buf: soft ? pfRenderS(S, d, r.s, r.L, ref, E, r.full) : pfRender(S, d, r.s, r.L, ref), pre: soft ? PFP : 0, k: S.k, key: S.b}; }
 function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || !d.src || d.loop || d.slRef || d.revS || d.vfx || d.perfBusy || d.nudging || d.kkMode || (d.settling && d.settling > now) || !sfFree(d) || (r.k !== 1 && d.src.buffer !== r.key)) return false;
   const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T0 = d.beatLen / d.rate, o0 = sfOff(d, r.b) / d.rate, oE = sfOff(d, r.E) / d.rate, tE = t0 + r.L * T0 + oE, ip = d.input.gain; t0 += Math.abs(o0 - oE) < 0.012 ? o0 : oE; const T = (tE - t0) / r.L; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k * T0 / T;   // le geste commence et finit sur un vrai kick : le son repart sans décalage
   h.type = 'highpass'; h.Q.value = 0.6; h.frequency.value = 20;
   if (r.hp){ h.frequency.setValueAtTime(r.hp[0][1], Math.max(now, t0 - 0.004)); for (const [b, f] of r.hp.slice(1)) h.frequency.exponentialRampToValueAtTime(f, t0 + b * T); }
-  s.connect(h); h.connect(g); g.connect(d.trimG); s.start(t0 - 0.004); s.stop(tE + 0.01);
-  ip.cancelScheduledValues(now); ip.setValueAtTime(1, Math.max(now, t0 - 0.0055)); ip.linearRampToValueAtTime(0, t0 - 0.0025); ip.setValueAtTime(0, tE - 0.0065); ip.linearRampToValueAtTime(1, tE - 0.0035);
+  s.connect(h); h.connect(g); g.connect(d.trimG); const P = r.pre ? r.pre / s.playbackRate.value : 0.004; s.start(t0 - P); s.stop(tE + 0.01);
+  ip.cancelScheduledValues(now); if (r.pre){ const a = Math.max(now + 0.001, t0 - P + 0.001), z = tE - P - 0.006, X = (q, u, v) => { q.setValueAtTime(u, a); q.linearRampToValueAtTime(v, a + 0.004); q.setValueAtTime(v, z); q.linearRampToValueAtTime(u, z + 0.004); }; g.gain.setValueAtTime(0, now); X(ip, 1, 0); X(g.gain, 0, 1); }   // même son des deux côtés au moment du passage : il ne s'entend pas
+  else { ip.setValueAtTime(1, Math.max(now, t0 - 0.0055)); ip.linearRampToValueAtTime(0, t0 - 0.0025); ip.setValueAtTime(0, tE - 0.0065); ip.linearRampToValueAtTime(1, tE - 0.0035); }
   const p = {s, g, tE}; (SFX.pfl || (SFX.pfl = [])).push([r.n, r.b, r.E, t0, tE]); if (r.echo){ const lk = gain((d.item.gainTrim ?? 1) * (d.item.mixTrim ?? 1) * d.fader.gain.value * 0.8); g.connect(lk); lk.connect(p.tl = sfTail(0.5, 0.5 * T, 0.6, t0 + r.echo[0] * T - 0.05, t0 + r.echo[1] * T, tE + 0.5 * T)); }
   if (r.fx){ fxAt(d, r.fx, t0, 0.2); fxAt(d, {name: 'none'}, tE - 0.02, 0.006); p.fx = true; }
   SFX.hold = {d, pf: p}; const off = d.id === 'A' ? 0 : 8; p.to = (r.t || []).map(([b, m, k]) => setTimeout(() => { if (!SFX.on) return; sfTab(m); if (VT.mode === m) sfLit(off + k, Math.min(260, 0.4 * T * 1000)); }, Math.max(0, (t0 + b * T - now) * 1000)));

@@ -1099,7 +1099,7 @@ body[data-skin="horror"]{--a:#c4001a;--b:#ff7a1a;--neon:#c4001a;--font-ui:"WK El
 body[data-skin="horror"] .phead h2{font-family:"WK Creep",serif;font-weight:400;letter-spacing:.06em;font-size:30px;color:#e8d8d0;text-shadow:0 2px 0 #000,0 0 10px rgba(196,0,26,.5)}
 body[data-skin="horror"] .phead h2::after{content:""}
 body[data-skin="horror"] .sechead,body[data-skin="horror"] .sechead *,body[data-skin="horror"] .klabel,body[data-skin="horror"] .eq .lab,body[data-skin="horror"] .cap{font-family:"WK Creep",serif;font-weight:400;letter-spacing:.06em}
-body[data-skin="horror"] .sechead{font-size:26px}
+body[data-skin="horror"] .sechead{font-size:26px}body[data-skin="horror"]:not(.pro) .fxsec .sechead,body[data-skin="horror"]:not(.pro) .fxsec .sechead *{font-size:22px;letter-spacing:.01em}
 body[data-skin="horror"] .bsync,body[data-skin="horror"] .cuebtn,body[data-skin="horror"] .browse,body[data-skin="horror"] .qadd,body[data-skin="horror"] .pad b,body[data-skin="horror"] .smartbtn{font-family:"WK Creep",serif;font-weight:400;letter-spacing:.06em}
 body[data-skin="horror"] .fxb,body[data-skin="horror"] .padlbl,body[data-skin="horror"] .mini,body[data-skin="horror"] .dbtn,body[data-skin="horror"] .skinbtn{font-family:"WK Elite","Courier New",monospace;font-weight:400;letter-spacing:0}
 body[data-skin="horror"] .bpmlcd{color:var(--deck);text-shadow:0 0 7px var(--deck)}
@@ -1741,6 +1741,18 @@ body.vert:is([data-skin="apo"],[data-skin="horror"]) #vsfx .sfl{left:9%;right:9%
 html body[data-skin="apo"] .stage::before{display:none!important}
 html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
 @media (pointer:coarse) and (orientation:portrait) and (display-mode:fullscreen){body.vert .viewport{padding-top:max(22px,env(safe-area-inset-top,0px));padding-bottom:max(26px,env(safe-area-inset-bottom,0px))}}
+
+/* v290 : modules des thèmes redessinés (une image par module, fenêtre de l'onde encadrée) */
+body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) .vdk.vdk{border-image:none;border:0;background:var(--mod) 0 0/100% 100% no-repeat}body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) .vdk.vdk .vt b{text-shadow:0 1px 3px #000,0 0 6px #000}body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) .vdk.vdk .vt small{text-shadow:0 1px 3px #000,0 0 5px #000}
+body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) #vsfx#vsfx{height:66px;--sfi:28.5% 11.6% 28.5%}body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) #vsfx#vsfx::before{border-image:none;border:0;inset:-2px -1px;background:var(--mod) 0 0/100% 100% no-repeat}
+body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) #vsfx#vsfx .sfl{left:12.5%;right:12.5%;inset-block:15.8%;background:linear-gradient(90deg,var(--l1) 42%,var(--l2) 58%);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 0/100% 2.5px no-repeat,repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 100%/100% 2.5px no-repeat;mask:repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 0/100% 2.5px no-repeat,repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent 0 2.5%) 0 100%/100% 2.5px no-repeat}
+body.vert[data-skin="apo"]{--l1:#7dff3c;--l2:#ffc21f}body.vert[data-skin="apo"] #vd-A{--mod:url("assets/34cb3086ef88.webp")}body.vert[data-skin="apo"] #vd-B{--mod:url("assets/93f673ac382a.webp")}body.vert[data-skin="apo"] #vsfx{--mod:url("assets/fc5a23ce9a38.webp")}
+body.vert[data-skin="horror"]{--l1:#ff2a2a;--l2:#ff8a2a}body.vert[data-skin="horror"] #vd-A{--mod:url("assets/530f59423e64.webp")}body.vert[data-skin="horror"] #vd-B{--mod:url("assets/327b9c4bdefe.webp")}body.vert[data-skin="horror"] #vsfx{--mod:url("assets/19a630c3915b.webp")}
+body.vert[data-skin="y90"]{--l1:#2fd6c8;--l2:#ff5f8f}body.vert[data-skin="y90"] #vd-A{--mod:url("assets/b124f68a2392.webp")}body.vert[data-skin="y90"] #vd-B{--mod:url("assets/8381dbc621a4.webp")}body.vert[data-skin="y90"] #vsfx{--mod:url("assets/c743647da24d.webp")}
+body.vert[data-skin="psy"]{--l1:#2ff3ff;--l2:#ff4fd8}body.vert[data-skin="psy"] #vd-A{--mod:url("assets/7202152083e0.webp")}body.vert[data-skin="psy"] #vd-B{--mod:url("assets/d15059a3ddd3.webp")}body.vert[data-skin="psy"] #vsfx{--mod:url("assets/3866c0145097.webp")}
+body.vert[data-skin="apo"] #vsfx :is(.sfc,.sfv){border-radius:5px}body.vert[data-skin="y90"] #vsfx :is(.sfc,.sfv){border-radius:5px}body.vert[data-skin="psy"] #vsfx#vsfx :is(.sfc,.sfv){border-radius:14px}
+body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) #vgrid[data-m="samp"] .vp:has(small:not(:empty)) b:not([class]){font-size:12px;line-height:1;max-height:none;overflow:visible;overflow-wrap:normal}body.vert[data-skin="horror"] #vgrid[data-m="samp"] .vp:has(small:not(:empty)) b:not([class]){font-size:15px}body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) .vp small{line-height:1.1}
+@media (max-height:690px) and (orientation:portrait){body.vert:is([data-skin="apo"],[data-skin="y90"],[data-skin="horror"],[data-skin="psy"]) #vsfx#vsfx{height:52px}body.vert[data-skin="horror"] #vgrid .vp b.l10{font-size:12px!important;letter-spacing:0}body.vert[data-skin="horror"] #vgrid .vp b.l9{font-size:13px!important}}
 </style>
 
 <div class="viewport"><div class="fitbox" id="fitbox">
@@ -1995,7 +2007,7 @@ html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 289</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 290</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>

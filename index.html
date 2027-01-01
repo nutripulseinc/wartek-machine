@@ -134,6 +134,7 @@ button{cursor:pointer}
   padding-left:max(16px, calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 10px));
   padding-right:max(16px, calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 10px));
   padding-block:max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-bottom, 0px))}
+.hsrow{display:flex;gap:8px;align-items:center;margin:8px 0}.hsrow b{flex:1;text-align:center;font-size:14px}.hsrow [data-hsa],.hsrow [data-hsr]{min-width:60px;min-height:42px}.hstest .dbtn{flex:1;min-height:46px;padding-left:4px;padding-right:4px;white-space:nowrap}#hsbass.on{border-color:#3fe0c8}
 /* v284 : écrans tactiles aux coins arrondis — un peu d'air partout, et un cadre arrondi comme l'écran */
 @media (pointer:coarse){.viewport{padding-left:max(20px, calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 10px));padding-right:max(20px, calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 10px));padding-block:max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px))}}
 .fitbox{position:relative;width:100%;height:100%}
@@ -1994,7 +1995,7 @@ html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 286</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 287</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2008,8 +2009,11 @@ html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
         </div>
         <div class="sgroup">
           <h3>Smart FX hardstyle</h3>
-          <p class="snote">Moment où les rolls, le slicer et les FX rendent la main au morceau. Plus le chiffre est grand, plus ils relâchent tôt.</p>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="dbtn" data-hsr="-10" aria-label="Relâcher plus tard" style="min-width:64px">−</button><b id="hsrel" style="flex:1 1 220px;text-align:center"></b><button class="dbtn" data-hsr="10" aria-label="Relâcher plus tôt" style="min-width:64px">+</button><button class="dbtn" data-hsr="0">Par défaut</button></div>
+          <p class="snote" id="hsnow"></p>
+          <div class="hsrow"><button class="dbtn" data-hsa="-10" aria-label="Moins">−</button><b id="hsact"></b><button class="dbtn" data-hsa="10" aria-label="Plus">+</button></div><div class="hsrow"><button class="dbtn" data-hsr="-10" aria-label="Moins">−</button><b id="hsrel"></b><button class="dbtn" data-hsr="10" aria-label="Plus">+</button></div>
+          <div class="hsrow"><button class="dbtn" id="hsbass" style="flex:1"></button><button class="dbtn" id="hsdef">Par défaut</button></div>
+          <p class="snote">Mets un son hardstyle en lecture, puis touche un geste : il se joue tout de suite, avec tes réglages.</p>
+          <div class="hsrow hstest"><button class="dbtn" data-hst="roll">Roll</button><button class="dbtn" data-hst="slice">Slicer</button><button class="dbtn" data-hst="hot">Hot cue</button><button class="dbtn" data-hst="fx">FX</button></div>
         </div>
         <div class="sgroup">
           <h3>Sons de départ</h3>
@@ -8657,9 +8661,18 @@ if ($('appver').textContent.includes('__' + 'VER__')) $('appver').textContent = 
   const show = () => { const on = get(); b.setAttribute('aria-pressed', String(on)); b.textContent = (__EN ? `Stay in the style: ${on ? 'oui' : 'non'}` : `Rester dans le style : ${on ? 'oui' : 'non'}`); }; show();
   b.addEventListener('click', () => { try { localStorage.setItem('wm-keepstyle', get() ? '0' : '1'); } catch(e){} show(); }); }
 // v286 : combien de temps avant le kick le geste rend la main au morceau (réglable : Réglages → Smart FX hardstyle)
+let HSA = 0, HSB = true; try { HSA = clamp(+localStorage.getItem('wm-hsact') || 0, -40, 80); HSB = localStorage.getItem('wm-hsbass') !== '0'; } catch(e){}   // départ (ms plus tôt) et basse du morceau gardée sous le geste
 let HSR = 80; try { const v = localStorage.getItem('wm-hsrel'); if (v != null) HSR = clamp(+v || 0, 30, 160); } catch(e){}
-{ const show = () => { $('hsrel').textContent = (__EN ? `Releases ${HSR} ms before the kick` : `Relâche ${HSR} ms avant le kick`); }; show();
-  document.querySelectorAll('[data-hsr]').forEach(b => b.addEventListener('click', () => { const v = +b.dataset.hsr; HSR = v ? clamp(HSR + v, 30, 160) : 80; try { localStorage.setItem('wm-hsrel', HSR); } catch(e){} show(); })); }
+{ const save = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} }, cur = () => { const L = Object.values(decks).filter(d => d.playing && d.item && d.beatLen); return L.sort((a, b) => b.fader.gain.value - a.fader.gain.value)[0] || null; };
+  const show = () => { $('hsact').textContent = HSA > 0 ? (__EN ? `Start: ${HSA} ms earlier` : `Départ : ${HSA} ms plus tôt`) : HSA < 0 ? (__EN ? `Start: ${-HSA} ms later` : `Départ : ${-HSA} ms plus tard`) : (__EN ? "Start: right on the kick" : 'Départ : pile sur le kick'); $('hsrel').textContent = (__EN ? `Release: ${HSR} ms before the kick` : `Relâche : ${HSR} ms avant le kick`); $('hsbass').textContent = HSB ? (__EN ? "Track bass: keeps playing" : 'Basse du morceau : continue') : (__EN ? "Track bass: cut" : 'Basse du morceau : coupée'); $('hsbass').classList.toggle('on', HSB);
+    const d = cur(), y = d && styleOf(d.item); $('hsnow').textContent = !d ? (__EN ? "No track playing." : 'Aucun son en lecture.') : sfHS(d) ? (__EN ? `Track playing: ${y.n} ✓ these settings apply.` : `Son en lecture : ${y.n} ✓ ces réglages jouent dessus.`) : (__EN ? `Track playing: ${y ? y.n : '?'}. These settings only apply to Hardstyle and Rawstyle: change its style in the library.` : `Son en lecture : ${y ? y.n : '?'}. Ces réglages ne jouent que sur Hardstyle et Rawstyle : change son style dans la bibliothèque.`); };
+  setTimeout(show, 0); setInterval(() => { if (!$('settings').hidden) show(); }, 700);
+  const B = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); show(); }));
+  B('[data-hsa]', b => { HSA = clamp(HSA + +b.dataset.hsa, -40, 80); save('wm-hsact', HSA); }); B('[data-hsr]', b => { HSR = clamp(HSR + +b.dataset.hsr, 30, 160); save('wm-hsrel', HSR); });
+  B('#hsbass', () => { HSB = !HSB; save('wm-hsbass', HSB ? '1' : '0'); }); B('#hsdef', () => { HSA = 0; HSR = 80; HSB = true; save('wm-hsact', 0); save('wm-hsrel', 80); save('wm-hsbass', '1'); });
+  B('[data-hst]', b => { const d = cur(); if (!d){ toast((__EN ? "Play a track first." : 'Mets d\'abord un son en lecture.')); return; } if (!sfHS(d)){ toast((__EN ? "This track is not filed under Hardstyle or Rawstyle." : 'Ce son n\'est pas classé Hardstyle ou Rawstyle.')); return; } if (SFX.hold) return;
+    try { const T = d.beatLen, fb = d.firstBeat || 0, st = structureOf(d.item), D = st && st.drop != null ? Math.round((st.drop - fb) / T) : 0, x = (d.pos() - fb) / T, o = mod(D, 4), s0 = Math.ceil((x + 0.7 * d.rate / T - o) / 4) * 4 + o, r = pfPick(d, s0 + 4, D, false, b.dataset.hst), now = ctx.currentTime;
+      if (!r || !pfStart(d, r, now + (fb + r.b * T - d.pos()) / d.rate)) toast((__EN ? "Not possible here, try again." : 'Pas possible à cet endroit, réessaie.')); else toast((__EN ? `${r.n} coming up` : `${r.n} dans un instant`), 1500); } catch(e){ toast((__EN ? "Not possible here, try again." : 'Pas possible à cet endroit, réessaie.')); } }); }
 // Réglages : profil de mix par bac (Auto = réglage conseillé)
 { const draw = () => { const u = profUser();
     $('profrows').innerHTML = BACS.map(b => { const def = PROF_DEF[b.n] || 'hard', cur = u[b.n] || '';
@@ -9033,11 +9046,11 @@ function pfLow(x, sr, f){ const w = 2 * Math.PI * f / sr, c = Math.cos(w), al = 
 const PFP = 0.024;
 // un coup de basse juste avant l'endroit où l'on coupe (20 à 40 ms) ferait un doublon à chaque répétition : on coupe avant lui. Rend l'avance (ms) à prendre, 0 si rien
 function pfHit(d, b){ const o = Math.round(sfOffH(d, b, 0) * 1000), a = sfAtk(d, b); let m = 0, k = 0; for (let t = -40; t <= -7; t++){ const v = a[t + o + 45] || 0; if (v > m){ m = v; k = t; } } return m > 0.7 ? Math.min(46, 6 - k) : 0; }
-function pfRenderS(S, d, segs, L, ref, E, full){ const sr = S.b.sampleRate, T = d.beatLen / S.k, fb = (d.firstBeat || 0) / S.k, N = Math.round(L * T * sr), P = Math.round(PFP * sr), ms = v => Math.round(v * sr / 1000), C = Math.min(2, S.b.numberOfChannels), out = ctx.createBuffer(2, N, sr), A = ms(60);
+function pfRenderS(S, d, segs, L, ref, E, full){ const sr = S.b.sampleRate, T = d.beatLen / S.k, fb = (d.firstBeat || 0) / S.k, ms = v => Math.round(v * sr / 1000), H = ms(HSA), P = Math.round(PFP * sr) + Math.max(0, H), N = Math.round(L * T * sr) + Math.max(0, H), C = Math.min(2, S.b.numberOfChannels), out = ctx.createBuffer(2, N, sr), A = ms(60);
   const o0 = sfOff(d, E - L) / S.k, oE = sfOff(d, E) / S.k, oo = Math.abs(o0 - oE) < 0.012 ? o0 : oE, p0 = (fb + (E - L) * T + oo) * sr - P, st = 1 + (oE - oo) / (L * T), rc = (j, a, z) => j <= a ? 0 : j >= z ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (j - a) / (z - a));
-  const G = segs.map(([at, src, len, o = {}], i) => { const k = P + Math.round(at * T * sr), nx = segs[i + 1], e = at + len, joint = nx ? nx[0] - e < 0.02 : e > L - 0.02, kz = P + Math.round((joint ? (nx ? nx[0] : L) : e) * T * sr), q = pfRms(S, d, src, Math.max(0.12, len)), g = (o.g ?? 1) * (q > 1e-4 ? clamp(ref / q, 0.6, 1.05) : 1);
+  const G = segs.map(([at, src, len, o = {}], i) => { const k = P - H + Math.round(at * T * sr), nx = segs[i + 1], e = at + len, joint = nx ? nx[0] - e < 0.02 : e > L - 0.02, kz = P - H + Math.round((joint ? (nx ? nx[0] : L) : e) * T * sr), q = pfRms(S, d, src, Math.max(0.12, len)), g = (o.g ?? 1) * (q > 1e-4 ? clamp(ref / q, 0.6, 1.05) : 1);
     const h = joint && nx && Math.abs(nx[1] - src - len) > 0.01 ? pfHit(d, src + len) : 0; return {k, i0: (fb + sfOff(d, src) / S.k + src * T) * sr, a0: k - ms(20), a1: k - ms(5), z0: joint ? kz - ms(nx ? 20 : 46) : kz - ms(55), z1: joint ? kz - ms(nx ? 5 : 27) : kz, g, h}; }); G.forEach((q, i) => { if (q.h){ const n = G[i + 1]; q.z1 = n.a1 = n.k - ms(q.h); q.z0 = n.a0 = q.z1 - ms(10); } });
-  const F = G[0], Z = G[G.length - 1], kE = P + Math.round(L * T * sr), R = Math.max(ms(27), Math.min(ms(HSR), Math.round(0.45 * (kE - Z.k)))), e1 = kE - R, e0 = e1 - ms(20); if (Z.z1 > e0){ Z.z0 = e0; Z.z1 = e1; }
+  const F = G[0], Z = G[G.length - 1], kE = P + Math.round(L * T * sr), R = Math.max(ms(27), Math.min(ms(HSR), Math.round(0.45 * (kE - Z.k)))), e1 = kE - R, e0 = e1 - ms(20); { const q = segs[segs.length - 1]; if (q[0] + q[2] > L - 0.02 || Z.z1 > e0){ Z.z0 = e0; Z.z1 = e1; } }
   for (let c = 0; c < 2; c++){ const x = S.b.getChannelData(Math.min(c, C - 1)), y = out.getChannelData(c), n = N + 2 * A, l = new Float32Array(n), m = new Float32Array(n); for (let j = 0; j < n; j++){ const p = p0 + (j - A) * st, q = Math.floor(p), f = p - q; l[j] = q < 0 ? 0 : (x[q] || 0) * (1 - f) + (x[q + 1] || 0) * f; }
     for (const q of G) for (let j = Math.max(0, q.a0), z = Math.min(N, q.z1); j < z; j++){ const p = q.i0 + j - q.k, u = Math.floor(p), f = p - u; y[j] += q.g * ((x[u] || 0) * (1 - f) + (x[u + 1] || 0) * f) * rc(j, q.a0, q.a1) * (1 - rc(j, q.z0, q.z1)); }
     for (let j = 0; j < N; j++) y[j] += l[j + A] * (j < F.a1 ? 1 - rc(j, F.a0, F.a1) : rc(j, e0, e1));
@@ -9101,21 +9114,22 @@ function pfList(c){ const {K, A, H, H2, fast} = c, q = fast ? 0.25 : 0.125, nq =
     hc && {f: 'combo', n: 'HOT CUE + SLICER + BRAKE', L: 4, s: [[0, H, 1], [1, A, .5], [1.5, A, .5], [2, A + 2, 1], [3, A + 3, .95, {brk: 1, g: .9}]], t: [[0, C, c.hi], [1, Z, 0], [1.5, Z, 0], [3, P, 0]]}
   ]; return L.filter(Boolean); }
 // Choix : on fait le tour des familles (roll, slicer, hot cue, FX, enchaînement) avant de revenir à la même ; jamais deux fois de suite le même geste
-function pfPick(d, E, D, short){ const T = d.beatLen, S = pfSrc(d), n = Math.floor((d.duration - (d.firstBeat || 0)) / T); if (E < 12 || E > n - 4) return null; const soft = sfHS(d), c = {A: E - 4, fast: vBpm(d) >= 135, H: null};
+function pfPick(d, E, D, short, want){ const T = d.beatLen, S = pfSrc(d), n = Math.floor((d.duration - (d.firstBeat || 0)) / T); if (E < 12 || E > n - 4) return null; const soft = sfHS(d), c = {A: E - 4, fast: vBpm(d) >= 135, H: null};
   const ref = pfRms(S, d, E - 8, 4), hot = ((d.item && d.item.hot) || []).map((h, i) => h != null ? [(h - (d.firstBeat || 0)) / T, i] : null).filter(h => h && h[0] >= 0 && h[0] < n - 2 && pfRms(S, d, h[0], 0.5) > 0.6 * ref).map(h => [Math.abs(h[0] - Math.round(h[0])) < 0.12 ? Math.round(h[0]) : h[0], h[1]]);
   const M = sfMap(d), auto2 = M.drops.map((q, i) => [q.b, Math.min(7, i)]).filter(h => Math.abs(h[0] - E) > 16 && h[0] < n - 2 && pfRms(S, d, h[0], 0.5) > 0.6 * ref), hs = hot.length ? hot : soft ? auto2.map(h => [pfKickS(S, d, h[0], h[0] + 4, D), h[1]]) : auto2;   // pas de hot cue posé : les premiers temps de ses basslines
   if (hs.length){ const a = sfRnd(hs), b = hs.length > 1 ? sfRnd(hs.filter(x => x !== a)) : a; c.H = a[0]; c.hi = a[1]; c.H2 = b[0]; c.hi2 = b[1]; }
-  const mk = len => { c.A = E - len; c.K = (soft ? pfKickS : pfKick)(S, d, E - len - 4, E - len, D); return (soft ? pfSoft(c) : pfList(c)).filter(r => r.L === len && (short ? r.short : !r.short)); }, all = mk(short ? 2 : 4); if (!all.length) return null;
+  const mk = len => { c.A = E - len; c.K = (soft ? pfKickS : pfKick)(S, d, E - len - 4, E - len, D); return (soft ? pfSoft(c) : pfList(c)).filter(r => r.L === len && (short ? r.short : !r.short) && (!want || r.f === want)); }, all = mk(short ? 2 : 4); if (!all.length) return null;
+  if (want){ const r = sfRnd(all); return {...r, E, b: E - r.L, buf: soft ? pfRenderS(S, d, r.s, r.L, ref, E, r.full || !HSB) : pfRender(S, d, r.s, r.L, ref), pre: soft ? PFP + Math.max(0, HSA) / 1000 : 0, k: S.k, key: S.b}; }   // bouton « tester » : ne compte pas dans le tirage
   const fam = [...new Set(all.map(r => r.f))]; PFX.bag = PFX.bag.filter(f => f); let i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0){ const all5 = ['roll', 'slice', 'hot', 'fx', 'combo', 'combo'].sort(() => Math.random() - 0.5); PFX.bag.push(...all5); i = PFX.bag.findIndex(f => fam.includes(f) && f !== PFX.lf); if (i < 0) i = PFX.bag.findIndex(f => fam.includes(f)); }
   const f = i >= 0 ? PFX.bag.splice(i, 1)[0] : fam[0], L = all.filter(r => r.f === f), fr = L.filter(r => !PFX.last.includes(r.n)), r = sfRnd(fr.length ? fr : L); PFX.lf = f; PFX.last = [...PFX.last, r.n].slice(-3);
-  return {...r, E, b: E - r.L, buf: soft ? pfRenderS(S, d, r.s, r.L, ref, E, r.full) : pfRender(S, d, r.s, r.L, ref), pre: soft ? PFP : 0, k: S.k, key: S.b}; }
+  return {...r, E, b: E - r.L, buf: soft ? pfRenderS(S, d, r.s, r.L, ref, E, r.full || !HSB) : pfRender(S, d, r.s, r.L, ref), pre: soft ? PFP + Math.max(0, HSA) / 1000 : 0, k: S.k, key: S.b}; }
 function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || !d.src || d.loop || d.slRef || d.revS || d.vfx || d.perfBusy || d.nudging || d.kkMode || (d.settling && d.settling > now) || !sfFree(d) || (r.k !== 1 && d.src.buffer !== r.key)) return false;
   const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T0 = d.beatLen / d.rate, o0 = sfOff(d, r.b) / d.rate, oE = sfOff(d, r.E) / d.rate, tE = t0 + r.L * T0 + oE, ip = d.input.gain; t0 += Math.abs(o0 - oE) < 0.012 ? o0 : oE; const T = (tE - t0) / r.L; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k * T0 / T;   // le geste commence et finit sur un vrai kick : le son repart sans décalage
   h.type = 'highpass'; h.Q.value = 0.6; h.frequency.value = 20;
   if (r.hp){ h.frequency.setValueAtTime(r.hp[0][1], Math.max(now, t0 - 0.004)); for (const [b, f] of r.hp.slice(1)) h.frequency.exponentialRampToValueAtTime(f, t0 + b * T); }
   if (r.back){ const q = tE - Math.max(0.03, HSR / 1000); h.frequency.setValueAtTime(r.hp[r.hp.length - 1][1], q - 0.03); h.frequency.exponentialRampToValueAtTime(20, q); }
   s.connect(h); h.connect(g); g.connect(d.trimG); const P = r.pre ? r.pre / s.playbackRate.value : 0.004; s.start(t0 - P); s.stop(tE + 0.01);
-  ip.cancelScheduledValues(now); if (r.pre){ const a = Math.max(now + 0.001, t0 - P + 0.001), z = tE - P - 0.006, X = (q, u, v) => { q.setValueAtTime(u, a); q.linearRampToValueAtTime(v, a + 0.004); q.setValueAtTime(v, z); q.linearRampToValueAtTime(u, z + 0.004); }; g.gain.setValueAtTime(0, now); X(ip, 1, 0); X(g.gain, 0, 1); }   // même son des deux côtés au moment du passage : il ne s'entend pas
+  ip.cancelScheduledValues(now); if (r.pre){ const a = Math.max(now + 0.001, t0 - P + 0.001), z = tE - PFP / s.playbackRate.value - 0.006, X = (q, u, v) => { q.setValueAtTime(u, a); q.linearRampToValueAtTime(v, a + 0.004); q.setValueAtTime(v, z); q.linearRampToValueAtTime(u, z + 0.004); }; g.gain.setValueAtTime(0, now); X(ip, 1, 0); X(g.gain, 0, 1); }   // même son des deux côtés au moment du passage : il ne s'entend pas
   else { ip.setValueAtTime(1, Math.max(now, t0 - 0.0055)); ip.linearRampToValueAtTime(0, t0 - 0.0025); ip.setValueAtTime(0, tE - 0.0065); ip.linearRampToValueAtTime(1, tE - 0.0035); }
   const p = {s, g, tE}; (SFX.pfl || (SFX.pfl = [])).push([r.n, r.b, r.E, t0, tE]); if (r.echo){ const lk = gain((d.item.gainTrim ?? 1) * (d.item.mixTrim ?? 1) * d.fader.gain.value * 0.8); g.connect(lk); lk.connect(p.tl = sfTail(0.5, 0.5 * T, 0.6, t0 + r.echo[0] * T - 0.05, t0 + r.echo[1] * T, tE + 0.5 * T)); }
   if (r.fx){ fxAt(d, r.fx, t0, 0.2); fxAt(d, {name: 'none'}, tE - (r.pre ? HSR / 1000 : 0.02), r.pre ? 0.012 : 0.006); p.fx = true; }

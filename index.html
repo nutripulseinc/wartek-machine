@@ -1995,7 +1995,7 @@ html body[data-skin="neon"]:not(.pro) .stage::before{border-radius:36px}
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 288</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 289</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -8715,7 +8715,7 @@ try { VT.q = +(localStorage.getItem('wm-vq') ?? 1); VT.vol = +(localStorage.getI
 VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 // v271 : les sons de base des pads (snare, impact, oxygene et voix de WARTEK ; riser, cymbale et droïde fabriqués pour l'appli)
-const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc'], ['w_riser2', 'RISER', 150], ['w_wartek1', 'WARTEK', null, 'voc', 3], ['w_hellbreed', 'HELLBREED', null, 'voc', 2], ['w_voc2bar', 'VOC 2 BAR', 160, 'vbass', 4, true], ['w_droid4b', "LET'S GO", 150, 'voc']];
+const VDEF = [['kick', 'KICK'], ['kickroll', 'KICK ROLL', 160], ['w_snare', 'SNARE'], ['w_impact', 'IMPACT'], ['w_cymbale', (__EN ? "CYMBAL" : 'CYMBALE')], ['w_oxygene', 'OXYGENE', null, 'acc'], ['w_blackblood', 'BLACKBLOOD', null, 'voc', 3.5], ['w_riser2', 'RISER', 150], ['w_wartek1', 'WARTEK', null, 'voc', 6.5], ['w_hellbreed', 'HELLBREED', null, 'voc', 5.5], ['w_voc2bar', 'VOC 2 BAR', 160, 'vbass', 4, true], ['w_droid4b', "LET'S GO", 150, 'voc']];
 const VURL = {kick: 'assets/hc_kick.flac', kickroll: 'assets/hc_kickroll.flac', w_snare: 'assets/hc_w_snare.flac', w_impact: 'assets/hc_w_impact.flac', w_cymbale: 'assets/hc_w_cymbale.flac', w_oxygene: 'assets/hc_w_oxygene.flac', w_blackblood: 'assets/hc_w_blackblood.flac', w_riser2: 'assets/hc_w_riser2.flac', w_wartek1: 'assets/hc_w_wartek1.flac', w_hellbreed: 'assets/hc_w_hellbreed.flac', w_voc2bar: 'assets/hc_w_voc2bar.flac', w_droid4b: 'assets/hc_w_droid4b.flac'};
 const VCOL = ['#ff3b52', '#ff6a3d', '#ff9226', '#ffb81f', '#ffe02e', '#c8ee2c', '#5fe83a', '#2fe594', '#25e3df', '#35bdff', '#4a8dff', '#7a78ff', '#a566ff', '#d058ff', '#ff55dc', '#ff4f96'];
 const VMODES = [['samp', 'SAMPLER'], ['hot', 'HOT CUE'], ['roll', 'ROLL'], ['slicer', 'SLICER'], ['perf', 'FX']];
@@ -8723,7 +8723,7 @@ async function vLoad(){
   if (VT.loaded) return; VT.loaded = true;
   await Promise.all(VT.pads.map(async (_, i) => { try {
     const rec = await idb('samples', 'readonly', st => st.get('V' + i)); if (rec && rec.empty) return;
-    if (rec && rec.blob){ VT.pads[i] = await recSmp(rec); return; }
+    if (rec && rec.blob){ const s = VT.pads[i] = await recSmp(rec), o = {BLACKBLOOD: [0, 3.5], WARTEK: [3, 6.5], HELLBREED: [2, 5.5]}[rec.name]; if (rec.bi && o && (rec.vol || 0) === o[0]) s.vol = o[1]; return; }   // v289 : voix remontées, sauf si le volume a été réglé à la main
     const df = VDEF[i]; if (!df) return; const r = await fetch(VURL[df[0]]); if (!r.ok) return; const blob = await r.blob();
     VT.pads[i] = {name: df[1], label: null, blob, custom: true, builtin: true, role: df[3] || null, bpm: df[2] || null, start: 0, k: null, end: null, q: 'now', vol: df[4] || 0, loop: !!df[5], buffer: await decode(await blob.arrayBuffer())};
   } catch(e){} })); vPads(); }
@@ -8969,12 +8969,16 @@ function sfMap(d){ const t = d.item, key = t.bpm + '|' + t.firstBeat; if (t._sfM
       while (k > 9 && P[k - 1] < bf - 4) k--; const m4 = mod(k - D, 4); let b = m4 === 1 ? k - 1 : m4 === 0 ? k : k + 4 - m4; if (mod(b - D, 8) === 4 && P[b + 4] > bf - 7.5 && med(b + 5, b + 9) < bf - 7) b += 4;   // la basse lâche 4 temps avant la fin de la phrase, puis un gros coup tape sur le vrai premier temps
       let c = 0; while (b + c + 1 < nB && c < 64 && med(b + c + 1, b + c + 5) < bf - 5) c++; M.cuts.push({b, calm: c}); k = b + 15; }
   } catch(e){ M.err = e.message; } return M; }
+// v289 : le riser joue 1 à 2 fois par son, pas plus. Smart Mix allumé : une fois dans le son, une fois au mix. Sinon deux fois. Dans le son, il attend le plus gros drop encore à venir.
+function sfRz(d, b, calm, mix){ const S = SFX; if (!S.rz) S.rz = new WeakMap(); const n = S.rz.get(d.buffer) || 0; if (mix) return n < 2; if (n >= (auto ? 1 : 2)) return false;
+  const near = plan && plan.o === d ? (plan.oldStart - (d.firstBeat || 0)) / d.beatLen : 1e9, L = sfMap(d).drops.filter(q => q.b > b + 8 && q.b <= near + 1 && q.calm >= 16).map(q => Math.min(64, q.calm)).sort((x, y) => y - x), c = Math.min(64, calm); return L.length < (auto ? 1 : 2) - n || c >= 0.8 * L[(auto ? 1 : 2) - n - 1]; }
 // Prépare le paquet d'un drop : riser qui FINIT dessus, voix juste avant la basse, claps, puis impact + cymbale pile sur le premier temps
 function sfDropPack(d, b, calm, x, mix){ const Q0 = sfDropPack0(d, b, calm, x, mix); for (const e of Q0){ e.ob = b; if (mix) e.mx = 1; } return Q0; }
 function sfDropPack0(d, b, calm, x, mix){ const Q = [], S = SFX, bpm = vBpm(d), room = b - x - 0.15, use = Math.min(calm, room); let txt = [];
-  const ri = sfUser('riser'), rb = sfRole('riser'); let rs = null;
+  const rz = sfRz(d, b, calm, mix), ri = rz ? sfUser('riser') : -1, rb = rz ? sfRole('riser') : -1; let rs = null;
   if (ri >= 0){ const s = VT.pads[ri], a = sAn(s), T = 60 / (s.bpm || bpm), av = (a.pk - a.on) / T + 0.05; let L = [32, 16, 8, 4].find(l => l <= Math.min(use, av, a.bars || 32)); if (L){ Q.push({b: b - L, i: ri, v: mix ? 0.75 : 0.9, so: Math.max(0, a.pk - L * T), se: a.pk}); rs = L; } }
   if (rs == null && rb >= 0 && room >= 8) Q.push({b: b - 8, i: rb, v: mix ? 0.7 : 0.85});
+  if (Q.length) SFX.rz.set(d.buffer, (SFX.rz.get(d.buffer) || 0) + 1);
   let vb = 0; const vi = sfP(0.8) ? sfUser('voc') : -1;
   if (vi >= 0){ const s = VT.pads[vi], a = sAn(s), k = s.bpm ? s.bpm : bpm, len = (a.fin - (s.bpm ? 0 : a.on)) * k / 60, st = s.bpm ? Math.max(1, Math.round(len)) : Math.max(1, Math.ceil(len - 0.15)); if (st <= Math.min(room, 12)){ Q.push({b: b - st, i: vi, v: 0.68, so: s.bpm ? Math.max(0, a.fin - st * 60 / k) : Math.max(0, a.vo ?? a.on), vl: len}); vb = st; } }
   // v273 : la snare ne joue QUE dans la montée avant une bassline, en roulement qui accélère, monte en volume et en hauteur (plus de coups répétés pareils)

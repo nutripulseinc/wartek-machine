@@ -2007,7 +2007,7 @@ body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 305</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 306</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -6355,7 +6355,7 @@ $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; 
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
 // ===== v230 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
-const VS_HEAD = `#version 305 es
+const VS_HEAD = `#version 306 es
 precision highp float; precision highp int; out vec4 o;
 uniform vec2 R; uniform float LO, TZ, VT, CR, T, Z, Y, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform vec3 Q; uniform vec4 PL, PC, LZ; uniform vec2 LB[12]; uniform sampler2D S, L, WV, SK, AD; uniform vec2 ADS; uniform vec4 SG, HD; uniform float NS, SH; float DP = 1., ZO = 0.;
 #define PI 3.14159265
@@ -6371,7 +6371,7 @@ const VS_TAIL = `
 void main(){ vec2 u = (2. * gl_FragCoord.xy - R) / min(R.x, R.y); vec3 c = max(scene(u), 0.); o = vec4(sqrt(min(c * .25, 1.)), 1.); }`;
 const VS_TAIL2 = `
 void main(){ vec3 c = vec3(0); float d = 0.; int n = int(NS + .5); for (int i = 0; i < 4; i++){ if (i >= n) break; float k = float(i); ZO = SH * ((k + .5) / NS - .5); vec2 j = n > 1 ? vec2(fract(k * .5 + .25) - .5, fract(k * .7549 + .3) - .5) : vec2(0); c += min(max(scene((2. * (gl_FragCoord.xy + j) - R) / min(R.x, R.y)), 0.), 6.); d += DP; } o = vec4(sqrt(min(c / NS * .25, 1.)), d / NS); }`;
-const VS_SKY = `#version 305 es
+const VS_SKY = `#version 306 es
 precision highp float; out vec4 o; uniform vec2 R; uniform vec3 A, B;
 #define PI 3.14159265
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -6712,12 +6712,12 @@ vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.),
   if (u.y < hz + .40){ float occ = 0.; vec3 w0 = vec3(0); for (int i = 0; i < 22; i++){ float k = float(i) + fract(RW * .5) , z = 1. + k * .30, y0 = hz - (.62 + por * .5) / z, xx = u.x * z / (1.25 + por * .2); if (abs(xx) > 1.9) continue; float ax0 = abs(xx) / 1.9, e = sp(ax0 * .9, k * 2.); float am = (.05 + .46 * e * e) * (1. - ax0 * .55) / z * (.55 + .6 * E); float wy = i == 0 ? wvf(xx / 3.8 + .5) * .16 * (.5 + E) : sin(xx * 42. + k * 1.7 + T * 2.) * .18 * am; float yy = y0 + am + wy; float dy = u.y - yy, lw = max(.0040 / sqrt(z), px * .7); float fa = exp(-k * .115) * smoothstep(1.9, 1.3, abs(xx)) * min(1., k + .25); vec3 cc = pal(1. - ax0 * 1.1 + .1 * sin(k)); w0 += (1. - occ) * cc * fa * (exp(-dy * dy / (lw * lw)) * (.55 + 1.6 * e) + exp(-abs(dy) * 34.) * .10 * (1. + 2. * e)); float un = smoothstep(px, -px, dy) * smoothstep(y0 - .10 / z, yy, u.y); w0 += (1. - occ) * cc * un * fa * (.05 + .22 * e) * (.6 + .4 * sin(u.y * 260.)); occ = min(1., occ + .55 * smoothstep(px, -px, dy) * smoothstep(1.9, 1.7, abs(xx))); } 
     c = c * (1. - .75 * occ) + w0 * 1.9; c += pal(.5) * exp(-abs(u.y - hz) * 40.) * .10; }
   return c + F * pal(.5) * .8 * exp(-length(q)); }`};
-const VS_V = `#version 305 es
+const VS_V = `#version 306 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
-const VS_BL = `#version 305 es
+const VS_BL = `#version 306 es
 precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
 void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
-const VS_CO = `#version 305 es
+const VS_CO = `#version 306 es
 precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R, RS; uniform float K, T, F, BL, MB, GR; uniform vec2 VP; uniform vec3 LM;
 vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
 float lu(vec3 c){ return dot(c, vec3(.35, .45, .2)); }
@@ -7912,7 +7912,7 @@ $('mset').addEventListener('change', e => { if (e.target.id === 'ms-name'){ cons
   $('mset').addEventListener('pointercancel', () => { D = null; }); }
 // ══════════ v277 — DÉMOS : un petit set de WARTEK prêt à jouer, par style ══════════
 // Les sons viennent du site (gardés ensuite dans le téléphone), ne sont jamais rangés dans la bibliothèque et partent dès que la démo est finie.
-const DEMOS = [{n: (__EN ? "Electro" : 'Électro'), dir: 'demo/el2/', mo: 15, prof: 'blend', style: (__EN ? "Electro" : 'Électro'), items: [{f: '1', name: 'Widow', m: {bpm: 133.315, grid: 0.0521, kick: 0.0521, bass: 14.4541, ok: true}}, {f: '2', name: 'Wrong Door, Right Night', m: {bass2: 122.9807, out: 137.4413, cut: 137.4413, ok: true}}, {f: '3', name: 'Velvet Knife', m: {bpm: 132.1173, grid: 0.0614, kick: 0.0581, bass: 29.1094, bass2: 109.0005, out: 119.8947, cut: 119.8947, ok: true}}]}, {n: 'Tribe', dir: 'demo/ht2/', mo: 17, prof: 'dub', style: 'Tribe', items: [{f: '1', name: 'Inside Your Mind', m: {bass2: 173.8571, out: 196.9896, cut: 196.9896, ok: true}}, {f: '2', name: 'System Dead', m: {bass: 40.847, bass2: 116.0277, ok: true}}, {f: '3', name: 'Follow Me', m: {}}]}, {n: 'Hardstyle'}];
+const DEMOS = [{n: (__EN ? "Electro" : 'Électro'), dir: 'demo/el2/', mo: 15, prof: 'blend', style: (__EN ? "Electro" : 'Électro'), items: [{f: '1', name: 'Widow', m: {bpm: 133.315, grid: 0.0521, kick: 0.0521, bass: 14.4541, ok: true}}, {f: '2', name: 'Wrong Door, Right Night', m: {bass2: 122.9807, out: 137.4413, cut: 137.4413, ok: true}}, {f: '3', name: 'Velvet Knife', m: {bpm: 132.1173, grid: 0.0614, kick: 0.0581, bass: 29.1094, bass2: 109.0005, out: 119.8947, cut: 119.8947, ok: true}}]}, {n: 'Tribe', dir: 'demo/ht2/', mo: 17, prof: 'dub', style: 'Tribe', items: [{f: '1', name: 'Inside Your Mind', m: {bass2: 173.8571, out: 196.9896, cut: 196.9896, ok: true}}, {f: '2', name: 'System Dead', m: {bass: 40.847, bass2: 116.0277, ok: true}}, {f: '3', name: 'Follow Me', m: {}}]}, {n: 'Hardstyle', dir: 'demo/hs1/', mo: 14, prof: 'hard', style: 'Hardstyle', hs: [5, 75, true], vol: 0.38, items: [{f: '1', name: 'Warmachine', m: {exact: ['out'], bass: 18.1696, bass2: 130.7587, out: 142.2402, cut: 142.2402, ok: true}}, {f: '2', name: 'Bass Trap', p: {out: 178.1117}, m: {bpm: 160.008, grid: 1.4962, kick: 0, bass: 71.991, bass2: 155.9885, out: 167.9879, cut: 167.9879, ok: true}}, {f: '3', name: 'Feed the Beast', m: {bass: 15.0235, bass2: 161.3641, ok: true}}]}];
 const DEMO = {on: null, load: null, pc: 0, L: [], sfx: false, go: false};
 function demoView(){ msHead((__EN ? "Demo" : 'Démo'), (__EN ? "by WARTEK" : 'par WARTEK'), '', true);
   $('ms-body').innerHTML = DEMOS.map((x, i) => { const on = DEMO.on === x, ld = DEMO.load === x; return `<div class="msr" data-dm="${i}"><div class="mst" style="cursor:auto"><b>${x.n}</b><span>${x.items ? (__EN ? `${x.items.length} tracks · ${x.mo} MB the first time` : `${x.items.length} sons · ${x.mo} Mo la première fois`) : (__EN ? "Coming soon" : 'Bientôt')}</span></div>${!x.items ? '' : on ? (__EN ? "<button class=\"dbtn msr2\" data-dmgo=\"stop\">■ Stop</button>" : '<button class="dbtn msr2" data-dmgo="stop">■ Arrêter</button>') : ld ? (__EN ? `<button class="dbtn" disabled>Loading ${DEMO.pc} %</button>` : `<button class="dbtn" disabled>Chargement ${DEMO.pc} %</button>`) : (__EN ? `<button class="dbtn msc" data-dmgo="run">▶ Start</button>` : `<button class="dbtn msc" data-dmgo="run">▶ Lancer</button>`)}</div>`; }).join('')
@@ -7939,9 +7939,10 @@ async function demoGo(x){ if (DEMO.load || DEMO.on || MS.busy) return; if (REC.o
   } catch(e){ DEMO.load = null; demoPaint(); toast((__EN ? "The demo could not load: check your connection." : 'La démo n\'a pas pu se charger : vérifie ta connexion.'), 4000); return; }
   if (busy() || REC.on){ DEMO.load = null; demoPaint(); toast(REC.on ? (__EN ? "Recording in progress: demo cancelled." : 'Enregistrement en cours : démo annulée.') : (__EN ? "A track is already playing: demo cancelled." : 'Un son joue déjà : démo annulée.')); return; }
   Object.values(decks).forEach(d => { if (d.item) d.unload(); }); plan = null; MS.run = null; DEMO.L = L; lib.push(...L); DEMO.on = x; DEMO.load = null; DEMO.go = false; $('tuto').hidden = true; TU.step = 0;
+  if (x.hs){ DEMO.keep = [HSA, HSR, HSB, VT.vol]; [HSA, HSR, HSB] = x.hs; VT.vol = x.vol; if (VT.bus) VT.bus.gain.setTargetAtTime(VT.vol, ctx.currentTime, 0.02); }
   DEMO.sfx = VT.on && !SFX.on; if (DEMO.sfx) sfSet(true);
-  await msLaunch({id: 'demo', name: (__EN ? "Demo " : 'Démo ') + x.n, ok: true, items: L.map(t => ({id: t.id, name: t.name, p: {}}))}); DEMO.go = true; if (!MS.run) demoEnd(); demoPaint(); }
-function demoEnd(){ if (!DEMO.on) return; DEMO.on = null; if (MS.run && MS.run.id === 'demo'){ setAuto(false); if (plan && plan.scheduled) finishTransition(); plan = null; waitFree = null; MS.run = null; }
+  await msLaunch({id: 'demo', name: (__EN ? "Demo " : 'Démo ') + x.n, ok: true, items: L.map((t, i) => ({id: t.id, name: t.name, p: {...(x.items[i].p || {})}}))}); DEMO.go = true; if (!MS.run) demoEnd(); demoPaint(); }
+function demoEnd(){ if (!DEMO.on) return; DEMO.on = null; if (DEMO.keep){ [HSA, HSR, HSB, VT.vol] = DEMO.keep; DEMO.keep = null; if (VT.bus) VT.bus.gain.setTargetAtTime(VT.vol, ctx.currentTime, 0.02); } if (MS.run && MS.run.id === 'demo'){ setAuto(false); if (plan && plan.scheduled) finishTransition(); plan = null; waitFree = null; MS.run = null; }
   const mine = t => t && t._demo; if (plan && (mine(plan.o.item) || mine(plan.n.item))) plan = null; Object.values(decks).forEach(d => { if (mine(d.item)) d.unload(); d.queue = d.queue.filter(t => !mine(t)); }); for (let i = lib.length - 1; i >= 0; i--) if (mine(lib[i])) lib.splice(i, 1);
   if (DEMO.sfx && SFX.on) sfSet(false); DEMO.L = []; DEMO.sfx = false; endOfList = false; rateHide(); Object.values(decks).forEach(d => { d.overDirty = true; renderQueue(d); }); msPaint(); demoPaint(); if (!$('drawer').hidden) renderLib(); }
 setInterval(() => { if (DEMO.on && DEMO.go && !MS.busy && (!auto || !MS.run || MS.run.id !== 'demo')){ demoEnd(); toast((__EN ? "Demo finished. Your turn: add your tracks." : 'Démo terminée. À toi : ajoute tes sons.'), 4000); } }, 400);
@@ -9007,15 +9008,15 @@ if ($('appver').textContent.includes('__' + 'VER__')) $('appver').textContent = 
   const show = () => { const on = get(); b.setAttribute('aria-pressed', String(on)); b.textContent = (__EN ? `Stay in the style: ${on ? (__EN ? "yes" : 'oui') : (__EN ? "no" : 'non')}` : `Rester dans le style : ${on ? (__EN ? "yes" : 'oui') : (__EN ? "no" : 'non')}`); }; show();
   b.addEventListener('click', () => { try { localStorage.setItem('wm-keepstyle', get() ? '0' : '1'); } catch(e){} show(); }); }
 // v286 : combien de temps avant le kick le geste rend la main au morceau (réglable : Réglages → Smart FX hardstyle)
-let HSA = 10, HSB = true; try { const v = localStorage.getItem('wm-hsact'); if (v != null) HSA = clamp(+v || 0, -40, 80); HSB = localStorage.getItem('wm-hsbass') !== '0'; } catch(e){}   // départ (ms plus tôt) et basse du morceau gardée sous le geste
-let HSR = 90; try { const v = localStorage.getItem('wm-hsrel'); if (v != null) HSR = clamp(+v || 0, 30, 160); } catch(e){}
+let HSA = 5, HSB = true; try { const v = localStorage.getItem('wm-hsact'); if (v != null) HSA = clamp(+v || 0, -40, 80); HSB = localStorage.getItem('wm-hsbass') !== '0'; } catch(e){}   // départ (ms plus tôt) et basse du morceau gardée sous le geste
+let HSR = 75; try { const v = localStorage.getItem('wm-hsrel'); if (v != null) HSR = clamp(+v || 0, 30, 160); } catch(e){}
 { const save = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} }, cur = () => { const L = Object.values(decks).filter(d => d.playing && d.item && d.beatLen); return L.sort((a, b) => b.fader.gain.value - a.fader.gain.value)[0] || null; };
   const show = () => { $('hsact').textContent = HSA > 0 ? (__EN ? `Start: ${HSA} ms earlier` : `Départ : ${HSA} ms plus tôt`) : HSA < 0 ? (__EN ? `Start: ${-HSA} ms later` : `Départ : ${-HSA} ms plus tard`) : (__EN ? "Start: right on the kick" : 'Départ : pile sur le kick'); $('hsrel').textContent = (__EN ? `Release: ${HSR} ms before the kick` : `Relâche : ${HSR} ms avant le kick`); $('hsbass').textContent = HSB ? (__EN ? "Track bass: keeps playing" : 'Basse du morceau : continue') : (__EN ? "Track bass: cut" : 'Basse du morceau : coupée'); $('hsbass').classList.toggle('on', HSB);
     const d = cur(), y = d && styleOf(d.item); $('hsnow').textContent = !d ? (__EN ? "No track playing." : 'Aucun son en lecture.') : sfHS(d) ? (__EN ? `Track playing: ${y.n} ✓ these settings apply.` : `Son en lecture : ${y.n} ✓ ces réglages jouent dessus.`) : (__EN ? `Track playing: ${y ? y.n : '?'}. These settings only apply to Hardstyle and Rawstyle: change its style in the library.` : `Son en lecture : ${y ? y.n : '?'}. Ces réglages ne jouent que sur Hardstyle et Rawstyle : change son style dans la bibliothèque.`); };
   setTimeout(show, 0); setInterval(() => { if (!$('settings').hidden) show(); }, 700);
   const B = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); show(); }));
   B('[data-hsa]', b => { HSA = clamp(HSA + +b.dataset.hsa, -40, 80); save('wm-hsact', HSA); }); B('[data-hsr]', b => { HSR = clamp(HSR + +b.dataset.hsr, 30, 160); save('wm-hsrel', HSR); });
-  B('#hsbass', () => { HSB = !HSB; save('wm-hsbass', HSB ? '1' : '0'); }); B('#hsdef', () => { HSA = 10; HSR = 90; HSB = true; save('wm-hsact', 10); save('wm-hsrel', 90); save('wm-hsbass', '1'); });
+  B('#hsbass', () => { HSB = !HSB; save('wm-hsbass', HSB ? '1' : '0'); }); B('#hsdef', () => { HSA = 5; HSR = 75; HSB = true; save('wm-hsact', 5); save('wm-hsrel', 75); save('wm-hsbass', '1'); });
   B('[data-hst]', b => { const d = cur(); if (!d){ toast((__EN ? "Play a track first." : 'Mets d\'abord un son en lecture.')); return; } if (!sfHS(d)){ toast((__EN ? "This track is not filed under Hardstyle or Rawstyle." : 'Ce son n\'est pas classé Hardstyle ou Rawstyle.')); return; } if (SFX.hold) return;
     try { const T = d.beatLen, fb = d.firstBeat || 0, st = structureOf(d.item), D = st && st.drop != null ? Math.round((st.drop - fb) / T) : 0, x = (d.pos() - fb) / T, o = mod(D, 4), s0 = Math.ceil((x + 0.7 * d.rate / T - o) / 4) * 4 + o, r = pfPick(d, s0 + 4, D, false, b.dataset.hst), now = ctx.currentTime;
       if (!r || !pfStart(d, r, now + (fb + r.b * T - d.pos()) / d.rate)) toast((__EN ? "Not possible here, try again." : 'Pas possible à cet endroit, réessaie.')); else toast((__EN ? `${r.n} coming up` : `${r.n} dans un instant`), 1500); } catch(e){ toast((__EN ? "Not possible here, try again." : 'Pas possible à cet endroit, réessaie.')); } }); }
@@ -9057,7 +9058,7 @@ window.__skinSync = pro => { if (document.body.dataset.skin !== (pro ? 'neon' : 
 // SAMPLER : 16 pads à toi (8 sons hardcore fournis), calés sur le temps du son qui passe, captures en boucle qui restent en phase.
 // HOT CUE / ROLL / SLICER / FX : 2 rangées pour la platine A, 2 pour la B (mêmes fonctions que la version ordi).
 const VT = {on: false, mode: 'samp', q: 1, edit: false, vol: 0.9, bus: null, pads: Array(16).fill(null), run: {}, ptr: new Map(), ref: null, sheet: -1, tk: 0};
-try { VT.q = +(localStorage.getItem('wm-vq') ?? 1); VT.vol = +(localStorage.getItem('wm-vvol') ?? 0.9); VT.mode = localStorage.getItem('wm-vm') || 'samp'; } catch(e){}
+try { VT.q = +(localStorage.getItem('wm-vq') ?? 1); VT.vol = +(localStorage.getItem('wm-vvol') ?? 0.38); VT.mode = localStorage.getItem('wm-vm') || 'samp'; } catch(e){}
 VT.bus = gain(VT.vol); VT.bus.connect(masterBus);
 const VD = {id: 'V', samples: VT.pads, base: VT.pads, padSrc: [], item: null, bpm: null, rate: 1};   // « platine » fictive : l'éditeur de sample marche aussi sur ces pads
 // v271 : les sons de base des pads (snare, impact, oxygene et voix de WARTEK ; riser, cymbale et droïde fabriqués pour l'appli)

@@ -2007,7 +2007,7 @@ body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 303</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 304</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -6355,7 +6355,7 @@ $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; 
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
 // ===== v230 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
-const VS_HEAD = `#version 303 es
+const VS_HEAD = `#version 304 es
 precision highp float; precision highp int; out vec4 o;
 uniform vec2 R; uniform float LO, TZ, VT, CR, T, Z, Y, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform vec3 Q; uniform vec4 PL, PC, LZ; uniform vec2 LB[12]; uniform sampler2D S, L, WV, SK, AD; uniform vec2 ADS; uniform vec4 SG, HD; uniform float NS, SH; float DP = 1., ZO = 0.;
 #define PI 3.14159265
@@ -6371,7 +6371,7 @@ const VS_TAIL = `
 void main(){ vec2 u = (2. * gl_FragCoord.xy - R) / min(R.x, R.y); vec3 c = max(scene(u), 0.); o = vec4(sqrt(min(c * .25, 1.)), 1.); }`;
 const VS_TAIL2 = `
 void main(){ vec3 c = vec3(0); float d = 0.; int n = int(NS + .5); for (int i = 0; i < 4; i++){ if (i >= n) break; float k = float(i); ZO = SH * ((k + .5) / NS - .5); vec2 j = n > 1 ? vec2(fract(k * .5 + .25) - .5, fract(k * .7549 + .3) - .5) : vec2(0); c += min(max(scene((2. * (gl_FragCoord.xy + j) - R) / min(R.x, R.y)), 0.), 6.); d += DP; } o = vec4(sqrt(min(c / NS * .25, 1.)), d / NS); }`;
-const VS_SKY = `#version 303 es
+const VS_SKY = `#version 304 es
 precision highp float; out vec4 o; uniform vec2 R; uniform vec3 A, B;
 #define PI 3.14159265
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -6712,12 +6712,12 @@ vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.),
   if (u.y < hz + .40){ float occ = 0.; vec3 w0 = vec3(0); for (int i = 0; i < 22; i++){ float k = float(i) + fract(RW * .5) , z = 1. + k * .30, y0 = hz - (.62 + por * .5) / z, xx = u.x * z / (1.25 + por * .2); if (abs(xx) > 1.9) continue; float ax0 = abs(xx) / 1.9, e = sp(ax0 * .9, k * 2.); float am = (.05 + .46 * e * e) * (1. - ax0 * .55) / z * (.55 + .6 * E); float wy = i == 0 ? wvf(xx / 3.8 + .5) * .16 * (.5 + E) : sin(xx * 42. + k * 1.7 + T * 2.) * .18 * am; float yy = y0 + am + wy; float dy = u.y - yy, lw = max(.0040 / sqrt(z), px * .7); float fa = exp(-k * .115) * smoothstep(1.9, 1.3, abs(xx)) * min(1., k + .25); vec3 cc = pal(1. - ax0 * 1.1 + .1 * sin(k)); w0 += (1. - occ) * cc * fa * (exp(-dy * dy / (lw * lw)) * (.55 + 1.6 * e) + exp(-abs(dy) * 34.) * .10 * (1. + 2. * e)); float un = smoothstep(px, -px, dy) * smoothstep(y0 - .10 / z, yy, u.y); w0 += (1. - occ) * cc * un * fa * (.05 + .22 * e) * (.6 + .4 * sin(u.y * 260.)); occ = min(1., occ + .55 * smoothstep(px, -px, dy) * smoothstep(1.9, 1.7, abs(xx))); } 
     c = c * (1. - .75 * occ) + w0 * 1.9; c += pal(.5) * exp(-abs(u.y - hz) * 40.) * .10; }
   return c + F * pal(.5) * .8 * exp(-length(q)); }`};
-const VS_V = `#version 303 es
+const VS_V = `#version 304 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
-const VS_BL = `#version 303 es
+const VS_BL = `#version 304 es
 precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
 void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
-const VS_CO = `#version 303 es
+const VS_CO = `#version 304 es
 precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R, RS; uniform float K, T, F, BL, MB, GR; uniform vec2 VP; uniform vec3 LM;
 vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
 float lu(vec3 c){ return dot(c, vec3(.35, .45, .2)); }
@@ -7912,7 +7912,7 @@ $('mset').addEventListener('change', e => { if (e.target.id === 'ms-name'){ cons
   $('mset').addEventListener('pointercancel', () => { D = null; }); }
 // ══════════ v277 — DÉMOS : un petit set de WARTEK prêt à jouer, par style ══════════
 // Les sons viennent du site (gardés ensuite dans le téléphone), ne sont jamais rangés dans la bibliothèque et partent dès que la démo est finie.
-const DEMOS = [{n: 'Hard Tribe', dir: 'demo/ht1/', mo: 17, prof: 'dub', style: 'Tribe', items: [{f: '1', name: 'Inside Your Mind', m: {bass2: 173.8571, out: 196.9896, cut: 196.9896, ok: true}}, {f: '2', name: 'System Dead', m: {bass: 40.847, bass2: 116.0277, ok: true}}, {f: '3', name: 'Follow Me', m: {}}]}, {n: (__EN ? "Electro" : 'Électro'), dir: 'demo/el1/', mo: 15, prof: 'blend', style: (__EN ? "Electro" : 'Électro'), items: [{f: '1', name: 'Widow', m: {bpm: 133.315, grid: 0.0521, kick: 0.0521, bass: 14.4541, ok: true}}, {f: '2', name: 'Wrong Door, Right Night', m: {bass2: 122.9807, out: 137.4413, cut: 137.4413, ok: true}}, {f: '3', name: 'Velvet Knife', m: {bpm: 132.1173, grid: 0.0614, kick: 0.0581, bass: 29.1094, bass2: 109.0005, out: 119.8947, cut: 119.8947, ok: true}}]}, {n: 'Hardstyle'}];
+const DEMOS = [{n: (__EN ? "Electro" : 'Électro'), dir: 'demo/el1/', mo: 15, prof: 'blend', style: (__EN ? "Electro" : 'Électro'), items: [{f: '1', name: 'Widow', m: {bpm: 133.315, grid: 0.0521, kick: 0.0521, bass: 14.4541, ok: true}}, {f: '2', name: 'Wrong Door, Right Night', m: {bass2: 122.9807, out: 137.4413, cut: 137.4413, ok: true}}, {f: '3', name: 'Velvet Knife', m: {bpm: 132.1173, grid: 0.0614, kick: 0.0581, bass: 29.1094, bass2: 109.0005, out: 119.8947, cut: 119.8947, ok: true}}]}, {n: 'Tribe', dir: 'demo/ht1/', mo: 17, prof: 'dub', style: 'Tribe', items: [{f: '1', name: 'Inside Your Mind', m: {bass2: 173.8571, out: 196.9896, cut: 196.9896, ok: true}}, {f: '2', name: 'System Dead', m: {bass: 40.847, bass2: 116.0277, ok: true}}, {f: '3', name: 'Follow Me', m: {}}]}, {n: 'Hardstyle'}];
 const DEMO = {on: null, load: null, pc: 0, L: [], sfx: false, go: false};
 function demoView(){ msHead((__EN ? "Demo" : 'Démo'), (__EN ? "by WARTEK" : 'par WARTEK'), '', true);
   $('ms-body').innerHTML = DEMOS.map((x, i) => { const on = DEMO.on === x, ld = DEMO.load === x; return `<div class="msr" data-dm="${i}"><div class="mst" style="cursor:auto"><b>${x.n}</b><span>${x.items ? (__EN ? `${x.items.length} tracks · ${x.mo} MB the first time` : `${x.items.length} sons · ${x.mo} Mo la première fois`) : (__EN ? "Coming soon" : 'Bientôt')}</span></div>${!x.items ? '' : on ? (__EN ? "<button class=\"dbtn msr2\" data-dmgo=\"stop\">■ Stop</button>" : '<button class="dbtn msr2" data-dmgo="stop">■ Arrêter</button>') : ld ? (__EN ? `<button class="dbtn" disabled>Loading ${DEMO.pc} %</button>` : `<button class="dbtn" disabled>Chargement ${DEMO.pc} %</button>`) : (__EN ? `<button class="dbtn msc" data-dmgo="run">▶ Start</button>` : `<button class="dbtn msc" data-dmgo="run">▶ Lancer</button>`)}</div>`; }).join('')

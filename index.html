@@ -2007,7 +2007,7 @@ body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 301</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 302</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -4758,7 +4758,7 @@ function duckStart(d, t, beat, tEnd){ duckStop(d); const sr = ctx.sampleRate, n 
   const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = n / (beat * sr); s.connect(d.duckG); s.start(Math.max(ctx.currentTime, t - 0.008)); s.stop(tEnd); s.onended = () => { try { s.disconnect(); } catch(e){} if (d._dk === s) d._dk = null; }; d._dk = s; }
 function duckStop(d){ if (d._dk){ try { d._dk.stop(); } catch(e){} d._dk = null; } d.duckG.gain.cancelScheduledValues(ctx.currentTime); d.duckG.gain.setTargetAtTime(0, ctx.currentTime, 0.01); }
 function restoreDeck(d){
-  const now = ctx.currentTime; duckStop(d);
+  const now = ctx.currentTime; duckStop(d); d.cfxQ = 0; lmStop();
   try { d.lo.frequency.cancelScheduledValues(now); d.lo.frequency.setValueAtTime(220, now); d.mid.frequency.cancelScheduledValues(now); d.mid.frequency.setValueAtTime(1000, now); } catch(e){}
   [d.gate.gain, d.input.gain].forEach(g => { g.cancelScheduledValues(now); g.setTargetAtTime(1, now, 0.01); });
   fxAt(d, {name: 'none'}, now, 0.02); d.applyFx();
@@ -5292,8 +5292,8 @@ function paramAt(d, key, v, t, tc = 0.03){
   else if (key === 'vol') d.fader.gain.setTargetAtTime(Math.pow(v / 100, 1.6), t, tc);
   else if (key === 'filt'){
     const l = d.filt, h = d.filtH, lo = v < -2, hi = v > 2;   // v216 : deux filtres fixes, jamais de changement de type
-    l.Q.setTargetAtTime(lo ? 0.8 : 0.7, t, 0.03); l.frequency.setTargetAtTime(lo ? 20000 * Math.pow(0.01, -v / 100) : FNEUT, t, tc);
-    h.Q.setTargetAtTime(hi ? 0.8 : 0.7, t, 0.03); h.frequency.setTargetAtTime(hi ? 20 * Math.pow(150, v / 100) : 20, t, Math.max(tc, 0.02)); d.hWet.gain.setTargetAtTime(hi ? 1 : 0, t, 0.02); d.hDry.gain.setTargetAtTime(hi ? 0 : 1, t, 0.02);
+    l.Q.setTargetAtTime(lo ? d.cfxQ || 0.8 : 0.7, t, 0.03); l.frequency.setTargetAtTime(lo ? 20000 * Math.pow(0.01, -v / 100) : FNEUT, t, tc);
+    h.Q.setTargetAtTime(hi ? (d.cfxQ ? -3 + (d.cfxQ + 3) * clamp((v - 22) / 24, 0, 1) : 0.8) : 0.7, t, 0.03); h.frequency.setTargetAtTime(hi ? 20 * Math.pow(150, v / 100) : 20, t, Math.max(tc, 0.02)); d.hWet.gain.setTargetAtTime(hi ? 1 : 0, t, 0.02); d.hDry.gain.setTargetAtTime(hi ? 0 : 1, t, 0.02);
   }
   else if (key === 'gate') d.gate.gain.setTargetAtTime(v, t, tc);
   else if (key === 'input') d.input.gain.setTargetAtTime(v, t, tc);
@@ -5544,6 +5544,11 @@ function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, p
 const A_LO = -12, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
 // LONG MIX : le son qui entre monte d'un seul geste jusqu'à B1, les basses se croisent sur 16 temps,
 // et le son qui sort s'allège au filtre avec un petit écho sur les 8 derniers temps. Rien n'est coupé net.
+const LMC = {last: Math.floor(Math.random() * 3)};
+// souffle (bruit blanc filtré) très discret qui monte jusqu'à B1, comme le CFX Noise d'une table Pioneer
+function lmNoise(t0, t1, beat){ try { const L = Math.max(1, t1 - t0), b = LMC.b || (LMC.b = (() => { const q = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate); for (let c = 0; c < 2; c++){ const x = q.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } return q; })()), s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), g = gain(0); s.buffer = b; s.loop = true; h.type = 'bandpass'; h.Q.value = 0.9;
+  h.frequency.setValueAtTime(500, t0); h.frequency.exponentialRampToValueAtTime(7000, t1); g.gain.setValueAtTime(0.0008, t0); g.gain.exponentialRampToValueAtTime(0.075, t1 - 0.05); g.gain.setTargetAtTime(0, t1 - 0.02, 0.012); s.connect(h); h.connect(g); g.connect(masterBus); s.start(t0); s.stop(t1 + 0.3); s.onended = () => { try { g.disconnect(); } catch(e){} }; LMC.g = g; LMC.s = s; LMC.end = t1 + 0.3; } catch(e){} }
+function lmStop(){ if (!LMC.s || ctx.currentTime > LMC.end) return; const now = ctx.currentTime; LMC.g.gain.cancelScheduledValues(now); LMC.g.gain.setTargetAtTime(0, now, 0.03); try { LMC.s.stop(now + 0.2); } catch(e){} LMC.s = null; }
 function longRise({o, n, L, T0, tDrop, beat, aLvl, now}){
   const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, W = Math.min(L, 64), at = k => tDrop - k * beat;   // k = temps restants avant B1
   const calm = k => { let v = 0; for (let j = 0; j < 8; j++) v += aLvl(plan.P - (k - j + 4) * o.beatLen); return 0.8 + 0.2 * v / 8; };   // A calme → B un peu plus bas, lissé sur 8 temps
@@ -5552,10 +5557,18 @@ function longRise({o, n, L, T0, tDrop, beat, aLvl, now}){
   for (let k = L - 1; k >= 1; k--){ const f = clamp(1 - k / W, 0, 1); schedule(n, 'vol', Math.round(vol(k)), at(k), beat * 0.6);
     if (k % 2 === 0){ schedule(n, 'mid', Math.round(-18 * (1 - f)) / 2, at(k), beat); schedule(n, 'hi', Math.round(-12 * (1 - f)) / 2, at(k), beat); } }
   const X = Math.min(16, L - 1); for (let k = X; k >= 1; k--){ const e = ease(1 - (k - 1) / X); schedule(n, 'lo', Math.round(-26 + 19 * e), at(k), beat * 0.6); schedule(o, 'lo', Math.round(-4 * e), at(k), beat * 0.6); }
-  const Y = Math.min(8, L - 1); for (let k = Y; k >= 1; k--){ const e = ease(1 - (k - 1) / Y); schedule(o, 'filt', Math.round(25 * e), at(k), beat * 0.6); schedule(o, 'vol', Math.round(100 - 7 * e), at(k), beat * 0.6); }
-  schedule(o, 'fx', {name: 'echo', amt: 0.22, rate: 0.75, fb: 0.4}, at(Math.min(4, Y)), beat); schedule(o, 'fx', {name: 'echo', amt: 0.4, rate: 0.75, fb: 0.45}, at(Math.min(2, Y)), beat * 0.5);
-  schedule(o, 'fx', {name: 'none'}, tDrop + beat, beat); for (let i = 1; i <= 4; i++) schedule(o, 'filt', Math.round(25 * (1 - i / 4)), tDrop + i * beat, beat * 0.5);
-  plan.entree = `${n.id} monte en continu sur ${Math.round(W)} temps · basses croisées sur ${X} temps · ${o.id} allégé au filtre avec un petit écho sur ${Y} temps`;
+  // CFX à la main d'un DJ : 32 temps de filtre. Le son qui sort perd ses basses petit à petit (coupe-graves), celui qui entre s'ouvre (coupe-aigus), tout est ouvert 4 temps avant B1.
+  const F = Math.min(32, L - 1); o.cfxQ = 3.5; n.cfxQ = 2.5; paramAt(n, 'filt', -58, now, 0.01); n.ctl.filt.set(-58, false);
+  for (let k = F; k >= 1; k--){ const u = 1 - (k - 1) / F; schedule(o, 'filt', Math.round(3 + 43 * Math.pow(u, 1.4)), at(k), beat * 0.7); schedule(n, 'filt', Math.round(-58 * (1 - clamp((F - k + 1) / Math.max(1, F - 4), 0, 1))), at(k), beat * 0.7); }
+  for (let k = Math.min(8, F); k >= 1; k--) schedule(o, 'vol', Math.round(100 - 7 * ease(1 - (k - 1) / 8)), at(k), beat * 0.6);
+  // à B1 : la basse du nouveau claque, le filtre du sortant redescend à mi-chemin (il reste léger, sans gêner)
+  schedule(n, 'filt', 0, tDrop - 0.02, 0.01); for (let i = 0; i <= 3; i++) schedule(o, 'filt', Math.round(46 - 18 * (i + 1) / 4), tDrop + i * beat, beat * 0.5);
+  // trois couleurs, jamais deux fois de suite la même
+  const C = LMC.last = (LMC.last + 1 + Math.floor(Math.random() * 2)) % 3, Y = Math.min(C === 2 ? 16 : 8, F); plan.cfx = ['FILTER + NOISE', 'FILTER + DUB ECHO', 'FILTER + SPACE'][C];
+  if (C === 0) lmNoise(at(Math.min(16, F)), tDrop, beat);
+  else for (let k = Y; k >= 1; k -= 2){ const u = 1 - (k - 2) / Y; schedule(o, 'fx', C === 1 ? {name: 'echo', amt: +(0.5 * u).toFixed(2), rate: 0.75, fb: 0.5} : {name: 'reverb', amt: +(0.42 * u).toFixed(2)}, at(k), beat * 0.8); }
+  if (C) schedule(o, 'fx', {name: 'none'}, tDrop + (C === 1 ? beat : 0.01), beat * (C === 1 ? 0.8 : 0.35));
+  plan.entree = `${n.id} monte en continu sur ${Math.round(W)} temps · basses croisées sur ${X} temps · CFX ${plan.cfx} sur ${F} temps`;
 }
 function startTransition(dt){
   if (plan.sfT) return startSf();
@@ -5666,7 +5679,7 @@ function startTransition(dt){
   // l'autre dans les graves (passe-bas)
   // CFX léger pour habiller : long (16 temps) sur un mix long, court (4 temps) sur un mix court
   const cfx = mixCount % 2 === 0 ? 1 : -1, longMix = L >= 32, span = longMix ? 16 : 4;
-  plan.cfx = (__EN ? `CFX on the way out only · ${cfx > 0 ? (__EN ? "highs" : 'aigus') : (__EN ? "lows" : 'graves')}` : `CFX en sortie seulement · ${cfx > 0 ? (__EN ? "highs" : 'aigus') : (__EN ? "lows" : 'graves')}`);
+  if (!sm) plan.cfx = (__EN ? `CFX on the way out only · ${cfx > 0 ? (__EN ? "highs" : 'aigus') : (__EN ? "lows" : 'graves')}` : `CFX en sortie seulement · ${cfx > 0 ? (__EN ? "highs" : 'aigus') : (__EN ? "lows" : 'graves')}`);
   mixCount++;
   const c0 = Math.max(now + 0.05, tSwap - span * beat), cn = Math.round((tSwap - c0) / beat);
   // 32 premiers temps de B1 sur B2 : CFX tout léger (on entend vraiment les deux sons ensemble), puis CFX normal jusqu'à C
@@ -5700,8 +5713,8 @@ function startTransition(dt){
         schedule(o, 'mid', Math.round(Math.min(aM, aM + (-4 - aM) * f) * 2) / 2, t, tc); schedule(o, 'hi', Math.round(Math.min(aH, aH + (-5 - aH) * f) * 2) / 2, t, tc); }   // v193 : -4 / -5 dB au bout, par demi-dB (avant -6 / -7 par dB entiers)
     }
     // CFX de SORTIE : seulement à la toute fin, léger — 0 jusqu'aux 8 derniers temps avant F, puis monte doucement pendant l'extinction
-    if (tBreak == null && !plan.cutMix){ const tA = Math.max(tCut, tF - 8 * beat, now + 0.05), tB = tF + 4 * beat, tgt = cfx > 0 ? 14 : -12, ns = 6;
-      for (let i = 1; i <= ns; i++) schedule(o, 'filt', Math.round(tgt * Math.pow(i / ns, 1.3)), tA + (tB - tA) * i / ns, beat * 0.8);
+    if (tBreak == null && !plan.cutMix){ const tA = sm ? Math.max(tDrop + 5 * beat, tF - 16 * beat, now + 0.05) : Math.max(tCut, tF - 8 * beat, now + 0.05), tB = tF + 4 * beat, tgt = sm ? 62 : cfx > 0 ? 14 : -12, ns = sm ? 20 : 6;
+      for (let i = 1; i <= ns; i++) schedule(o, 'filt', sm ? Math.round(28 + 34 * i / ns) : Math.round(tgt * Math.pow(i / ns, 1.3)), tA + (tB - tA) * i / ns, beat * 0.8);
       if (plan.loHold) for (let i = 1; i <= ns; i++) schedule(o, 'lo', Math.round(A_LO - (26 + A_LO) * Math.pow(i / ns, 1.2)), tA + (tB - tA) * i / ns, beat * 0.8); }   // basse de A : -12 → -26 dB seulement à la fin
     else if (plan.loHold && tBreak != null) schedule(o, 'lo', -26, tBreak, 0.004);
     void fStart; void fEnd;
@@ -5804,6 +5817,7 @@ function diagPlan(p){
     window.__wmJournal && window.__wmJournal(`MIX ${p.o.id}→${p.n.id} « ${(p.o.item || {}).name || '?'} » → « ${(p.n.item || {}).name || '?'} » · vitesse ${p.rate.toFixed(4)} · calage basses ${p.snap && p.snap.B1_entre_ms != null ? (__EN ? "on the kick" : 'au kick') : 'grille'} · oreille ${last.length ? last.join('/') + ' ms' : '—'} · corrections ${p.earFix || 0}${p.rateFix ? ' · tempo ' + (p.rateFix * 100).toFixed(2) + ' %' : ''}`); } catch(e){}
 }
 function finishTransition(){
+  if (plan) plan.n.cfxQ = 0;
   if (plan) diagPlan(plan);
   try { earStop(); } catch(e){} disarmDrop(); dropAhead();
   const {o, n} = plan, manual = plan.manual; plan = null;
@@ -6341,7 +6355,7 @@ $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; 
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
 // ===== v230 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
-const VS_HEAD = `#version 301 es
+const VS_HEAD = `#version 302 es
 precision highp float; precision highp int; out vec4 o;
 uniform vec2 R; uniform float LO, TZ, VT, CR, T, Z, Y, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform vec3 Q; uniform vec4 PL, PC, LZ; uniform vec2 LB[12]; uniform sampler2D S, L, WV, SK, AD; uniform vec2 ADS; uniform vec4 SG, HD; uniform float NS, SH; float DP = 1., ZO = 0.;
 #define PI 3.14159265
@@ -6357,7 +6371,7 @@ const VS_TAIL = `
 void main(){ vec2 u = (2. * gl_FragCoord.xy - R) / min(R.x, R.y); vec3 c = max(scene(u), 0.); o = vec4(sqrt(min(c * .25, 1.)), 1.); }`;
 const VS_TAIL2 = `
 void main(){ vec3 c = vec3(0); float d = 0.; int n = int(NS + .5); for (int i = 0; i < 4; i++){ if (i >= n) break; float k = float(i); ZO = SH * ((k + .5) / NS - .5); vec2 j = n > 1 ? vec2(fract(k * .5 + .25) - .5, fract(k * .7549 + .3) - .5) : vec2(0); c += min(max(scene((2. * (gl_FragCoord.xy + j) - R) / min(R.x, R.y)), 0.), 6.); d += DP; } o = vec4(sqrt(min(c / NS * .25, 1.)), d / NS); }`;
-const VS_SKY = `#version 301 es
+const VS_SKY = `#version 302 es
 precision highp float; out vec4 o; uniform vec2 R; uniform vec3 A, B;
 #define PI 3.14159265
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -6698,12 +6712,12 @@ vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.),
   if (u.y < hz + .40){ float occ = 0.; vec3 w0 = vec3(0); for (int i = 0; i < 22; i++){ float k = float(i) + fract(RW * .5) , z = 1. + k * .30, y0 = hz - (.62 + por * .5) / z, xx = u.x * z / (1.25 + por * .2); if (abs(xx) > 1.9) continue; float ax0 = abs(xx) / 1.9, e = sp(ax0 * .9, k * 2.); float am = (.05 + .46 * e * e) * (1. - ax0 * .55) / z * (.55 + .6 * E); float wy = i == 0 ? wvf(xx / 3.8 + .5) * .16 * (.5 + E) : sin(xx * 42. + k * 1.7 + T * 2.) * .18 * am; float yy = y0 + am + wy; float dy = u.y - yy, lw = max(.0040 / sqrt(z), px * .7); float fa = exp(-k * .115) * smoothstep(1.9, 1.3, abs(xx)) * min(1., k + .25); vec3 cc = pal(1. - ax0 * 1.1 + .1 * sin(k)); w0 += (1. - occ) * cc * fa * (exp(-dy * dy / (lw * lw)) * (.55 + 1.6 * e) + exp(-abs(dy) * 34.) * .10 * (1. + 2. * e)); float un = smoothstep(px, -px, dy) * smoothstep(y0 - .10 / z, yy, u.y); w0 += (1. - occ) * cc * un * fa * (.05 + .22 * e) * (.6 + .4 * sin(u.y * 260.)); occ = min(1., occ + .55 * smoothstep(px, -px, dy) * smoothstep(1.9, 1.7, abs(xx))); } 
     c = c * (1. - .75 * occ) + w0 * 1.9; c += pal(.5) * exp(-abs(u.y - hz) * 40.) * .10; }
   return c + F * pal(.5) * .8 * exp(-length(q)); }`};
-const VS_V = `#version 301 es
+const VS_V = `#version 302 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
-const VS_BL = `#version 301 es
+const VS_BL = `#version 302 es
 precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
 void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
-const VS_CO = `#version 301 es
+const VS_CO = `#version 302 es
 precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R, RS; uniform float K, T, F, BL, MB, GR; uniform vec2 VP; uniform vec3 LM;
 vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
 float lu(vec3 c){ return dot(c, vec3(.35, .45, .2)); }

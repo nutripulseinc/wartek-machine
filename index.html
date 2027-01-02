@@ -2007,7 +2007,7 @@ body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 300</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 301</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -2247,6 +2247,8 @@ fitStage();
 $('rotate-ok').addEventListener('click', () => { rotateDismissed = true; fitStage(); });
 
 let toastTimer;
+// set (ou démo) en lecture : ses points sont déjà validés, on n'affiche ni avertissement d'analyse ni « Ce mix ? »
+const setOn = () => !!(MS.run && !MS.run.prev), toastA = (msg, ms) => { if (!setOn()) toast(msg, ms); };
 function toast(msg, ms = 4200){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
 
 /* ---------- Audio : bus public et bus casque ---------- */
@@ -3592,7 +3594,7 @@ Object.assign(Deck.prototype, {
   gridSnap(p, step){ const bl = this.beatLen; if (!bl) return p; step = step || bl; const fb = this.firstBeat || 0; return fb + Math.round((p - fb) / step) * step; },
   // v255 — LE VRAI KICK, PAS LA GRILLE THÉORIQUE : sur certains sons (remix, sons faits par IA, tempo qui flotte) les kicks tombent 5 à 30 ms à côté de la grille.
   // Mesuré sur 32 temps autour de l'endroit joué, gardé en mémoire par morceau de 16 temps. Le roll, les boucles et le Trans partent de là.
-  kickOff(p){ const t = this.item, T = this.beatLen; if (!t || !T || !this.buffer) return 0; const n = Math.round((p - (this.firstBeat || 0)) / T), k = Math.floor(n / 16), key = `${T.toFixed(6)}|${(this.firstBeat || 0).toFixed(4)}`;
+  kickOff(p){ const t = this.item, T = this.beatLen; if (!t || !T || !this.buffer) return 0; { const z = drBeat(t, (p - (this.firstBeat || 0)) / T); if (z != null) return z; } const n = Math.round((p - (this.firstBeat || 0)) / T), k = Math.floor(n / 16), key = `${T.toFixed(6)}|${(this.firstBeat || 0).toFixed(4)}`;
     if (this._koB !== this.buffer || this._koK !== key){ this._koB = this.buffer; this._koK = key; this._ko = {}; } if (k in this._ko) return this._ko[k];
     let v = null; const at = m => (this.firstBeat || 0) + Math.max(0, m) * T, me = m => { const a = kickAttack0(t, at(m), 60 / T); return a != null && Math.abs(a) < 0.045 ? a : null; };
     v = me(k * 16 - 8); if (v == null) v = me(k * 16); if (v == null) v = me(k * 16 - 24); if (v == null) for (const j of [k - 1, k + 1, k - 2]) if (this._ko[j]){ v = this._ko[j]; break; } return this._ko[k] = v || 0; },
@@ -5559,7 +5561,7 @@ function startTransition(dt){
   if (plan.sfT) return startSf();
   { let k = null; try { k = sfPick(plan); } catch(e){} if (k){ const at = plan.P - (SFL[k] + 1.5) * plan.o.beatLen; plan.sfT = k; plan.oldStart = plan.trigger = Math.max(plan.oldStart, at); if (plan.trigger > plan.o.pos() + 0.35 * plan.o.rate) return; return startSf(); } }
   if (plan.rewind) return startRewind(dt);
-  { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }
+  { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toastA((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }
   try { ensureEar(); } catch(e){}
   if (plan.synced) plan.rate = tempoRatio(plan.o, plan.n) * (plan.dr || 1);   // tempo de A à cet instant précis
   const fix = preAlign(plan.o, plan.n, plan);   // calcul fait AVANT de lire l'horloge : il ne retarde pas le départ
@@ -6339,7 +6341,7 @@ $('vis').addEventListener('click', () => { if (VIS.swiped){ VIS.swiped = false; 
 document.addEventListener('keydown', e => { if (VIS.on && e.key === 'Escape') visClose(); });
 // ===== v230 — VISUELS EN 3D (WebGL) : dessinés par la carte graphique, calés sur les temps du son, aux couleurs du thème =====
 const VGL = {c: null, gl: null, ok: null, P: {}, w: 0, h: 0, sc: 1, bad: 0, dt: 16, tl: 0, z: 0, pres: 0, calm: 0, fl: 0, en: 0.4, row: 0, rt: 0, H: new Uint8Array(64 * 64), t0: performance.now()};
-const VS_HEAD = `#version 300 es
+const VS_HEAD = `#version 301 es
 precision highp float; precision highp int; out vec4 o;
 uniform vec2 R; uniform float LO, TZ, VT, CR, T, Z, Y, P, N, K, E, BA, MI, HI, F, RW; uniform vec3 A, B; uniform vec3 Q; uniform vec4 PL, PC, LZ; uniform vec2 LB[12]; uniform sampler2D S, L, WV, SK, AD; uniform vec2 ADS; uniform vec4 SG, HD; uniform float NS, SH; float DP = 1., ZO = 0.;
 #define PI 3.14159265
@@ -6355,7 +6357,7 @@ const VS_TAIL = `
 void main(){ vec2 u = (2. * gl_FragCoord.xy - R) / min(R.x, R.y); vec3 c = max(scene(u), 0.); o = vec4(sqrt(min(c * .25, 1.)), 1.); }`;
 const VS_TAIL2 = `
 void main(){ vec3 c = vec3(0); float d = 0.; int n = int(NS + .5); for (int i = 0; i < 4; i++){ if (i >= n) break; float k = float(i); ZO = SH * ((k + .5) / NS - .5); vec2 j = n > 1 ? vec2(fract(k * .5 + .25) - .5, fract(k * .7549 + .3) - .5) : vec2(0); c += min(max(scene((2. * (gl_FragCoord.xy + j) - R) / min(R.x, R.y)), 0.), 6.); d += DP; } o = vec4(sqrt(min(c / NS * .25, 1.)), d / NS); }`;
-const VS_SKY = `#version 300 es
+const VS_SKY = `#version 301 es
 precision highp float; out vec4 o; uniform vec2 R; uniform vec3 A, B;
 #define PI 3.14159265
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -6696,12 +6698,12 @@ vec3 scene(vec2 u){ float por = max(0., R.y / R.x - 1.), W = max(R.x / R.y, 1.),
   if (u.y < hz + .40){ float occ = 0.; vec3 w0 = vec3(0); for (int i = 0; i < 22; i++){ float k = float(i) + fract(RW * .5) , z = 1. + k * .30, y0 = hz - (.62 + por * .5) / z, xx = u.x * z / (1.25 + por * .2); if (abs(xx) > 1.9) continue; float ax0 = abs(xx) / 1.9, e = sp(ax0 * .9, k * 2.); float am = (.05 + .46 * e * e) * (1. - ax0 * .55) / z * (.55 + .6 * E); float wy = i == 0 ? wvf(xx / 3.8 + .5) * .16 * (.5 + E) : sin(xx * 42. + k * 1.7 + T * 2.) * .18 * am; float yy = y0 + am + wy; float dy = u.y - yy, lw = max(.0040 / sqrt(z), px * .7); float fa = exp(-k * .115) * smoothstep(1.9, 1.3, abs(xx)) * min(1., k + .25); vec3 cc = pal(1. - ax0 * 1.1 + .1 * sin(k)); w0 += (1. - occ) * cc * fa * (exp(-dy * dy / (lw * lw)) * (.55 + 1.6 * e) + exp(-abs(dy) * 34.) * .10 * (1. + 2. * e)); float un = smoothstep(px, -px, dy) * smoothstep(y0 - .10 / z, yy, u.y); w0 += (1. - occ) * cc * un * fa * (.05 + .22 * e) * (.6 + .4 * sin(u.y * 260.)); occ = min(1., occ + .55 * smoothstep(px, -px, dy) * smoothstep(1.9, 1.7, abs(xx))); } 
     c = c * (1. - .75 * occ) + w0 * 1.9; c += pal(.5) * exp(-abs(u.y - hz) * 40.) * .10; }
   return c + F * pal(.5) * .8 * exp(-length(q)); }`};
-const VS_V = `#version 300 es
+const VS_V = `#version 301 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0, 1); }`;
-const VS_BL = `#version 300 es
+const VS_BL = `#version 301 es
 precision highp float; out vec4 o; uniform sampler2D S; uniform vec2 D, R; uniform float G;
 void main(){ vec2 u = gl_FragCoord.xy / R; vec3 c = vec3(0); float w = 0.; for (int i = -6; i <= 6; i++){ float k = exp(-float(i * i) * .075); vec3 q = texture(S, u + D * float(i)).rgb; if (G > .5){ q = q * q * 4.; float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.35, 1.4, l); q = sqrt(q * .25); } c += q * q * k; w += k; } o = vec4(sqrt(c / w), 1); }`;
-const VS_CO = `#version 300 es
+const VS_CO = `#version 301 es
 precision highp float; out vec4 o; uniform sampler2D S, S1, S2; uniform vec2 R, RS; uniform float K, T, F, BL, MB, GR; uniform vec2 VP; uniform vec3 LM;
 vec3 q(sampler2D s, vec2 u){ vec3 c = texture(s, u).rgb; return c * c * 4.; }
 float lu(vec3 c){ return dot(c, vec3(.35, .45, .2)); }
@@ -7313,7 +7315,7 @@ function ratePlace(){ const m = $('mixrate'); if (!RATE.cur){ if (!m.hidden) m.h
   else { const L = document.querySelector('.logo').getBoundingClientRect(), R = document.querySelector('.brandbar .langbtn') || document.querySelector('#fsbtn:not([hidden])') || document.querySelector('[data-open="themes"]'), r = R.getBoundingClientRect(); const free = r.left - L.right - 16;   // en-tête : entre le logo et les boutons de droite
     if (free >= 150){ w = Math.min(184, free); x = r.left - 8 - w; y = L.top + L.height / 2 - 22; } else { x = (W - w) / 2; const V = document.body.classList.contains('vert') && $('vert').getBoundingClientRect(); y = V && V.top > 90 ? V.top - 50 : Math.max(4, L.top); } }
   st.left = Math.round(x) + 'px'; st.top = Math.round(Math.max(2, y)) + 'px'; st.width = Math.round(w) + 'px'; }
-function rateTick(now){ if (plan && plan.scheduled && !plan.rated && plan.tDrop && now >= plan.tDrop + 1 && plan.n.playing){ plan.rated = true; rateShow(plan.o.item, plan.n.item, plan.tEnd || now); } if (RATE.cur && now > RATE.until) rateHide(); }
+function rateTick(now){ if (setOn()){ if (RATE.cur) rateHide(); return; } if (plan && plan.scheduled && !plan.rated && plan.tDrop && now >= plan.tDrop + 1 && plan.n.playing){ plan.rated = true; rateShow(plan.o.item, plan.n.item, plan.tEnd || now); } if (RATE.cur && now > RATE.until) rateHide(); }
 setInterval(() => { rateTick(ctx.currentTime); ratePlace(); }, 500);
 $('mixrate').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('.mrb'), c = RATE.cur; if (!b || !c) return; const v = rateSet(c.a, c.b, +b.dataset.r); ratePaint($('mixrate'), v); $('mrt').textContent = v > 0 ? (__EN ? "Noted" : 'Retenu') : v < 0 ? (__EN ? "Avoided" : 'Évité') : (__EN ? "This mix?" : 'Ce mix ?'); RATE.until = ctx.currentTime + (v ? 4 : 45); });
 function nextIndexAfter(item){ const i = lib.indexOf(item);
@@ -8233,7 +8235,7 @@ async function prepItem0(t){
         const s0 = t.dbInfo && t.dbInfo.t0 != null ? t.dbInfo.t0 : t.autoFb, g = t.markers.bpm ? (t.markers.grid ?? t.markers.kick) : t.markers.kick;
         if (g != null && (g < -0.01 || (g - s0 > 0.04 && Math.abs(g - t.autoFb) > 0.03))){
           delete t.markers.bpm; delete t.markers.grid; delete t.markers.kick;
-          toast((__EN ? `“${t.name}”: old saved S1 (${g.toFixed(3)} s) not at the start of the track → S1 and grid reset to the analysis (${t.autoFb.toFixed(3)} s).` : `« ${t.name} » : ancien S1 mémorisé (${g.toFixed(3)} s) pas au début du son → S1 et grille remis sur l'analyse (${t.autoFb.toFixed(3)} s).`), 4500);
+          toastA((__EN ? `“${t.name}”: old saved S1 (${g.toFixed(3)} s) not at the start of the track → S1 and grid reset to the analysis (${t.autoFb.toFixed(3)} s).` : `« ${t.name} » : ancien S1 mémorisé (${g.toFixed(3)} s) pas au début du son → S1 et grille remis sur l'analyse (${t.autoFb.toFixed(3)} s).`), 4500);
           if (t.id) saveTrack(t);
         }
       }
@@ -8243,7 +8245,7 @@ async function prepItem0(t){
     await breathe(); structureOf(t); await breathe();
     if (t.combConf != null && t.combConf < 1.15 && !t.bpmWarn){
       t.bpmWarn = `tempo difficile à mesurer sur ce son (peigne peu net : ${t.combConf.toFixed(2)}) : vérifie le BPM à l'oreille (Clic grille + boucle ⟲ vers la fin)`;
-      toast((__EN ? `⚠ “${t.name}”: tempo hard to measure (irregular rhythm, edits or unclear kicks). Check it in the editor before mixing.` : `⚠ « ${t.name} » : tempo difficile à mesurer (rythme irrégulier, coupures de montage ou kicks peu nets). Vérifie-le dans l'éditeur avant de mixer.`), 6000);
+      toastA((__EN ? `⚠ “${t.name}”: tempo hard to measure (irregular rhythm, edits or unclear kicks). Check it in the editor before mixing.` : `⚠ « ${t.name} » : tempo difficile à mesurer (rythme irrégulier, coupures de montage ou kicks peu nets). Vérifie-le dans l'éditeur avant de mixer.`), 6000);
     }
     // Grille réglée à la main mais qui ne tombe pas sur les vrais kicks (ex. 33 ms à côté, ou BPM qui glisse) → on prévient
     if (t.manualGrid && !t._combChecked){ t._combChecked = true;
@@ -8262,14 +8264,14 @@ async function prepItem0(t){
         const lineDrift = L ? Math.abs(L.bpm - t.bpm) / t.bpm * t.buffer.duration * 1000 : 0;   // glissement réel (droite sur tout le morceau), pas une tranche isolée
         if (L && drng > 30 && lineDrift > 25 && !(L.errBefore > 8 && L.errAfter < L.errBefore / 2)){
           t.bpmWarn = `la grille glisse de ${Math.round(drng)} ms sur le morceau (${dv.join(' / ')} ms) : BPM ${t.bpm.toFixed(3)} sûrement un peu faux`;
-          toast((__EN ? `⚠ “${t.name}”: BPM ${t.bpm.toFixed(3)} drifts by ~${Math.round(drng)} ms from start to end. In the editor: S1 on an early kick, cursor on a late kick, “Measure S1 → cursor”.` : `⚠ « ${t.name} » : le BPM ${t.bpm.toFixed(3)} glisse de ~${Math.round(drng)} ms entre le début et la fin. Dans l'éditeur : S1 sur un kick du début, curseur sur un kick de la fin, « Mesurer S1 → curseur ».`), 7000);
+          toastA((__EN ? `⚠ “${t.name}”: BPM ${t.bpm.toFixed(3)} drifts by ~${Math.round(drng)} ms from start to end. In the editor: S1 on an early kick, cursor on a late kick, “Measure S1 → cursor”.` : `⚠ « ${t.name} » : le BPM ${t.bpm.toFixed(3)} glisse de ~${Math.round(drng)} ms entre le début et la fin. Dans l'éditeur : S1 sur un kick du début, curseur sur un kick de la fin, « Mesurer S1 → curseur ».`), 7000);
         }
         if (L && L.errBefore > 8 && L.errAfter < L.errBefore / 2){
           const Tn = 60 / L.bpm, nfb = L.fb + Math.round((t.firstBeat - L.fb) / Tn) * Tn;
           t.gridWarn = `grille recalée sur les kicks : ${L.errBefore.toFixed(0)} → ${L.errAfter.toFixed(0)} ms, ${t.bpm.toFixed(3)} → ${L.bpm.toFixed(3)} BPM`;
           t.bpm = L.bpm; t.firstBeat = nfb; t.markers.bpm = L.bpm; t.markers.grid = nfb; t.barE = t.barR = null; t.struct = null; structureOf(t);
           if (t.id) saveTrack(t);
-          toast((__EN ? `🔒 “${t.name}”: your grid was ~${L.errBefore.toFixed(0)} ms off the kicks → realigned (${L.errAfter.toFixed(0)} ms). Your K, B1, B2, C markers stay where you put them.` : `🔒 « ${t.name} » : ta grille tombait à ~${L.errBefore.toFixed(0)} ms des kicks → recalée (${L.errAfter.toFixed(0)} ms). Tes repères K, B1, B2, C restent où tu les as mis.`), 6000); }
+          toastA((__EN ? `🔒 “${t.name}”: your grid was ~${L.errBefore.toFixed(0)} ms off the kicks → realigned (${L.errAfter.toFixed(0)} ms). Your K, B1, B2, C markers stay where you put them.` : `🔒 « ${t.name} » : ta grille tombait à ~${L.errBefore.toFixed(0)} ms des kicks → recalée (${L.errAfter.toFixed(0)} ms). Tes repères K, B1, B2, C restent où tu les as mis.`), 6000); }
       } catch(e){} }
 }
 
@@ -9272,7 +9274,7 @@ async function sfGrid(d){ const t = d.item, s0 = structureOf(t), key = [1, t.bpm
     for (let k = 0; k < K;){ if (circ(p[k]) <= w){ k++; continue; } let e = k, end = K, run = 0, lo = 0, hi = 0, g = -1, h = 0; for (; e < K; e++){ if (circ(p[e]) > w){ run = 0; g = -1; if (hot[e]) h++; continue; } const v = p[e] > Z / 2 ? p[e] - Z : p[e]; if (g < 0) g = e; if (!hot[e]) continue; if (!run) lo = hi = v; lo = Math.min(lo, v); hi = Math.max(hi, v); run++; if (hi - lo > 3){ run = 1; g = e; lo = hi = v; } if (run >= 8){ end = g; break; } }
       if (h >= 4){ let a = k; while (a > 0 && k - a < 20 && circ(p[a - 1]) > 3) a--; z.push([a * G, end >= K ? 1e6 : end * G]); } k = Math.max(end, k + 1); }
     t._og.z = z; if (t.ana){ t.ana.og = t._og; anaSaveSoon(t); } } catch(e){ SFX.err = 'grille ' + e.message; } }
-const sfOut = (d, x) => { const g = d.item && d.item._og; return !!g && g.z.some(([a, b]) => x >= a && x < b); };
+const sfOut = (d, x) => { const g = d.item && d.item._og; return !!g && drBeat(d.item, x) == null && g.z.some(([a, b]) => x >= a && x < b); };
 function sfMap(d){ const t = d.item, key = t.bpm + '|' + t.firstBeat; if (t._sfM && t._sfK === key) return t._sfM; const M = {drops: [], cuts: []}; t._sfM = M; t._sfK = key;
   try { const H = sfHot(d), h = [...(t._sfB || [])], T = 60 / t.bpm, fb = t.firstBeat || 0, lo = t.peaks.lo, nB = Math.floor((d.duration - fb) / T), e = new Float32Array(Math.max(0, nB)); H(0);
     for (let k = 0; k < nB; k++){ let a = 0, c = 0; for (let i = Math.floor((fb + (k + 0.35) * T) * RES), z = Math.floor((fb + (k + 0.95) * T) * RES); i < z && i < lo.length; i++){ a += lo[i]; c++; } e[k] = c ? a / c : 0; }
@@ -9306,8 +9308,8 @@ function sfDropPack0(d, b, calm, x, mix){ const Q = [], S = SFX, bpm = vBpm(d), 
 // v272 : l'impact ne tombe QUE sur le premier temps d'une coupure (cut), jamais sur une bassline ; ailleurs, la cymbale seule
 function sfHit(Q, b, v, cut){ const im = cut ? sfUser('impact') : -1, cy = sfUser('cymbal'), bi = cut ? sfRole('impact') : -1; if (im >= 0) Q.push({b, i: im, v: 0.5 * v}); else if (bi >= 0) Q.push({b, i: bi, v: 0.75 * v}); if (cy >= 0) Q.push({b, i: cy, v: 0.55 * v}); }
 function sfAhead(d, x){ const S = SFX, M = sfMap(d), mix = plan && !plan.manual && (plan.scheduled || (plan.sfT && plan.o === d)), add = q => { S.q = S.q.concat(q).sort((a, c) => a.b - c.b || (c.up || 0) - (a.up || 0)); }; if (!S.seen) S.seen = new Set(); const id = (d.item && (d.item.id || d.item.name)) + '|';
-  if (mix){ const T = d.beatLen, fb = d.firstBeat || 0, p = plan.o === d ? plan.P : plan.n === d ? plan.bStart + plan.Lp * T : null; if (p == null) return; const b = plan.o === d && plan.scheduled ? (plan.tDrop - ctx.currentTime) * d.rate / T + x : (p - fb) / T, w = b - x; if (w > 0.3 && w <= 17.5 && !plan.sfPk){ plan.sfPk = true; add(sfDropPack(d, b, 16, x, true)); } return; }
-  const near = plan && plan.o === d ? (plan.oldStart - (d.firstBeat || 0)) / d.beatLen : 1e9;
+  if (mix){ const T = d.beatLen, fb = d.firstBeat || 0, p = plan.o === d ? plan.P : plan.n === d ? plan.bStart + plan.Lp * T : null; if (p == null) return; const b = plan.o === d && plan.scheduled ? (plan.tDrop - ctx.currentTime) * d.rate / T + x : (p - fb - drOf(d, (p - fb) / T)) / T, w = b - x; if (w > 0.3 && w <= 17.5 && !plan.sfPk){ plan.sfPk = true; add(sfDropPack(d, b, 16, x, true)); } return; }
+  const near = plan && plan.o === d ? (plan.oldStart - (d.firstBeat || 0) - drOf(d, (plan.oldStart - (d.firstBeat || 0)) / d.beatLen)) / d.beatLen : 1e9;
   for (const q of M.drops){ const w = q.b - x; if (w < 0.3 || w > 33.5 || q.b > near + 1) continue; const L = Math.min(q.calm, 32) >= 32 ? 32 : q.calm >= 16 ? 16 : 8, u = VT.pads.some(s => s && s.buffer && vRole(s) === 'riser' && !(sAn(s).bars && sAn(s).bars < 32)); if (w > (u ? L : Math.min(L, 16)) + 1.5 || S.seen.has(id + q.b)) continue; S.seen.add(id + q.b); if (q.calm >= 16) add(sfDropPack(d, q.b, q.calm, x, false)); else { const Q = []; sfHit(Q, q.b, 0.8); add(Q); } }
   for (const q of M.cuts){ const w = q.b - x; if (w < 0.3 || w > 4 || S.seen.has(id + 'c' + q.b)) continue; S.seen.add(id + 'c' + q.b); const Q = []; sfHit(Q, q.b, 0.9, true); const lg = VT.pads.map((s, i) => s && s.buffer && !s.loop && vRole(s) === 'acc' && s.buffer.duration > 2.5 ? i : -1).filter(i => i >= 0); if (lg.length && sfP(0.6)) Q.push({b: q.b, i: sfRnd(lg), v: 0.65}); add(Q); } }
 // ===== v300 — TEMPO QUI GLISSE =====
@@ -9327,6 +9329,10 @@ async function driftScan(t){ const b = t.buffer, k = driftKey(t); t._drK = k; t.
 function driftAt(t, x){ const R = t && t._drK === driftKey(t) && t._dr; if (!R || R.mean < 2.5) return null; const T = 60 / t.bpm, c = (x - t.firstBeat) / T / R.hop - 1, X = []; for (let w = Math.max(0, Math.ceil(c - 6)); w <= Math.min(R.d.length - 1, c + 6); w++) X.push(w); if (X.length < 7) return null;
   let sw = 0, mx = 0, my = 0; for (const w of X){ const g = Math.max(0.05, R.sc[w]); sw += g; mx += g * w; my += g * R.d[w]; } if (sw / X.length < 1) return null; mx /= sw; my /= sw; let a = 0, b = 0, er = 0; for (const w of X){ const g = Math.max(0.05, R.sc[w]); a += g * (w - mx) * (R.d[w] - my); b += g * (w - mx) ** 2; } const sl = a / b, d = my + sl * (c - mx); for (const w of X) er = Math.max(er, Math.abs(R.d[w] - my - sl * (w - mx)));
   if (er > 0.05 || Math.abs(d) >= 0.02 && Math.abs(sl / (R.hop * T)) < 0.0005 || Math.abs(d) < 0.02 && Math.abs(sl / (R.hop * T)) < 0.001) return null; return {d, k: 1 + sl / (R.hop * T)}; }
+// v301 : décalage (s) des vrais kicks au temps b de la grille ; null si le morceau est régulier. Sert aux gestes, aux samples et aux pads.
+function drBeat(t, b){ const R = t && t._drK === driftKey(t) && t._dr; if (!R || R.mean < 2.5 || profOf(t) !== 'blend') return null; const n = R.d.length; if (!R.s){ R.s = R.d.map((v, i) => (R.d[Math.max(0, i - 1)] + v + R.d[Math.min(n - 1, i + 1)]) / 3); R.c = R.sc.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++){ a += R.sc[j]; k++; } return a / k; }); const p = R.s.map((v, i) => R.c[i] >= 1 && Math.abs(v) >= 0.03 ? 1 : 0); let run = 0; R.on = p.some(v => (run = v ? run + 1 : 0) >= 8); }
+  if (!R.on) return null; const c = clamp(b / R.hop - 1, 0, n - 1), i = Math.min(n - 2, Math.floor(c)); return R.c[Math.round(c)] < 0.8 ? null : R.s[i] + (R.s[i + 1] - R.s[i]) * (c - i); }
+const drOf = (d, b) => drBeat(d.item, b) || 0;
 // la transition suit le vrai tempo des deux morceaux à cet endroit
 function driftPlan(p){ if (!p || p.prof !== 'blend' || !p.synced || p.cutMix || p.rewind || p.dr) return p; const {o, n} = p, nb = n.beatLen, ob = o.beatLen, bd = p.bStart + p.Lp * nb, a = driftAt(o.item, p.P), b = driftAt(n.item, bd); if (!a && !b) return p;
   const fix = (t, x, T, q, hand) => { const g = t.firstBeat + Math.round((x - t.firstBeat) / T) * T + q.d + ((t.markers && t.markers.fine) || 0) - x; return hand ? g - Math.round(g / T) * T : g; }, ka = a ? a.k : 1, kb = b ? b.k : 1, dA = a ? fix(o.item, p.P, ob, a, o.item.markers && o.item.markers.bass2 != null) : 0, dB = b ? fix(n.item, bd, nb, b, n.item.markers && n.item.markers.bass != null) : 0;
@@ -9338,7 +9344,7 @@ const SFT = {c: {}, last: '', force: null, N: {wash: 'WASH-OUT', spin: 'BACKSPIN
 function sfPick(p){ if (!SFX.on || !VT.on || (MS && MS.run) || !p || p.scheduled || p.sfT || p.sfNo) return null; const pf = p.prof || 'hard', rap = p.rewind && p.rewind.fx; if (p.rewind && !rap) return null; if (!rap && !p.synced) return null; if (sfOut(p.o, (p.P - (p.o.firstBeat || 0)) / p.o.beatLen - 4)) return null;
   const n = SFT.c[pf] = (SFT.c[pf] || 0) + 1, ev = pf === 'blend' || pf === 'cut' ? 2 : 4; p.sfNo = true; if (!SFT.force && n % ev !== (ev === 2 ? 1 : 2)) return null;
   const {o, n: b} = p, bd = rap ? p.rewind.bStart : p.bStart + p.Lp * b.beatLen, room = (p.P - o.pos()) / o.beatLen, can = {wash: room > 10, spin: room > 4, swap: !rap && room > 18 && bd - 16 * b.beatLen >= 0};
-  const L = (SFT.force ? [SFT.force] : pf === 'blend' ? ['swap'] : pf === 'cut' ? ['spin', 'wash'] : ['wash', 'spin']).filter(k => can[k]); if (!L.length) return null; return SFT.last = L.find(k => k !== SFT.last) || L[0]; }
+  const L = (SFT.force ? [SFT.force] : pf === 'blend' ? ['swap', 'wash'] : pf === 'cut' ? ['spin', 'wash'] : ['wash', 'spin']).filter(k => can[k]); if (!L.length) return null; return SFT.last = L.find(k => k !== SFT.last) || L[0]; }
 const SFL = {wash: 8, spin: 4, swap: 16};
 // son de A recopié (tranches bout à bout, raccords de 3 ms) : pile à l'échantillon près, sans dépendre de l'écran
 function sfSlices(d, p0, L){ const b = d.buffer, sr = b.sampleRate, T = d.beatLen, tot = L.reduce((a, q) => a + q[1], 0) * T, n = Math.round(tot * sr), out = ctx.createBuffer(b.numberOfChannels, n, sr), F = Math.round(0.003 * sr), i0 = Math.round((p0 - 0.004) * sr);
@@ -9416,14 +9422,14 @@ function pfSoft(c){ const {K, A, H} = c, hc = H != null, R = 'roll', Z = 'slicer
     hc && {f: 'combo', n: 'HOT CUE + ROLL', L: 4, s: [[0, H, 1], [1, H, 1], ...pfRep(2, H, .5, 2, q), ...pfRep(3, H, .5, 2, q)], t: [[0, C, c.hi], [1, C, c.hi], [2, R, 4]]}
   ].filter(Boolean); }
 // v276 : écart (s) entre les VRAIS kicks et la grille, juste autour du temps b (les sons faits par IA flottent de 5 à 30 ms). dir 1 = kicks d'après (drop), -1 = d'avant, 0 = autour
-function sfOff(d, b, dir = 0){ if (sfHS(d)) return sfOffH(d, b, dir); try { const t = d.item, T = d.beatLen, fb = d.firstBeat || 0, K = t.fitInfo && t.fitInfo.kicks; b = Math.round(b);
+function sfOff(d, b, dir = 0){ if (sfHS(d)) return sfOffH(d, b, dir); { const z = drBeat(d.item, b); if (z != null) return z; } try { const t = d.item, T = d.beatLen, fb = d.firstBeat || 0, K = t.fitInfo && t.fitInfo.kicks; b = Math.round(b);
     if (K && K.length){ const lo = fb + (b + (dir > 0 ? -0.4 : dir < 0 ? -5 : -4)) * T, hi = fb + (b + (dir > 0 ? 4.4 : dir < 0 ? 0.4 : 4.4)) * T, v = []; let i = 0, j = K.length; while (i < j){ const m = (i + j) >> 1; if (K[m] < lo) i = m + 1; else j = m; }
       for (; i < K.length && K[i] <= hi; i++){ const q = (K[i] - fb) / T, e = (q - Math.round(q)) * T; if (Math.abs(e) < 0.045) v.push(e); }
       if (v.length >= (dir ? 3 : 4)){ v.sort((x, y) => x - y); const m = v[v.length >> 1], w = v.map(x => Math.abs(x - m)).sort((x, y) => x - y)[v.length >> 1]; if (w < 0.008) return m; } if (dir) return sfOff(d, b, dir > 0 ? -1 : 0); }
     return d.kickOff ? d.kickOff(fb + b * T) : 0; } catch(e){ return 0; } }
 function pfSrc(d){ const s = d.src, own = s && !s._seg && s.buffer; return {b: own ? s.buffer : d.buffer, k: own ? s._k || 1 : 1}; }
 // niveau d'une tranche (en temps) dans le son
-function pfRms(S, d, a, l){ const sr = S.b.sampleRate, T = d.beatLen / S.k, i0 = Math.floor(((d.firstBeat || 0) / S.k + a * T) * sr), n = Math.floor(l * T * sr), x = S.b.getChannelData(0); let q = 0, c = 0; for (let i = Math.max(0, i0); i < i0 + n && i < x.length; i += 3){ q += x[i] * x[i]; c++; } return c ? Math.sqrt(q / c) : 0; }
+function pfRms(S, d, a, l){ const sr = S.b.sampleRate, T = d.beatLen / S.k, i0 = Math.floor((((d.firstBeat || 0) + drOf(d, a)) / S.k + a * T) * sr), n = Math.floor(l * T * sr), x = S.b.getChannelData(0); let q = 0, c = 0; for (let i = Math.max(0, i0); i < i0 + n && i < x.length; i += 3){ q += x[i] * x[i]; c++; } return c ? Math.sqrt(q / c) : 0; }
 // le meilleur kick d'une zone : attaque franche (fort juste après le temps, calme juste avant) ; à égalité, le 1er temps d'une mesure
 // hardstyle : un kick plein, qui tient jusqu'au temps d'après (répété, il ne fait pas de trou)
 function pfKickS(S, d, a, z, D){ let best = a, bs = -1; for (let k = a; k < z; k++){ const hit = pfRms(S, d, k, 0.25), t2 = pfRms(S, d, k + 0.5, 0.42), pre = pfRms(S, d, k - 0.12, 0.1), v = hit * Math.min(1.6, 0.6 + 0.4 * hit / (pre + 1e-4)) * Math.pow(Math.min(1, t2 / (hit + 1e-4)), 1.5) * (mod(k - D, 4) === 0 ? 1.08 : 1); if (v > bs){ bs = v; best = k; } } return best; }
@@ -9460,7 +9466,7 @@ function pfList(c){ const {K, A, H, H2, fast} = c, q = fast ? 0.25 : 0.125, nq =
   ]; return L.filter(Boolean); }
 // Choix : on fait le tour des familles (roll, slicer, hot cue, FX, enchaînement) avant de revenir à la même ; jamais deux fois de suite le même geste
 function pfPick(d, E, D, short, want){ const T = d.beatLen, S = pfSrc(d), n = Math.floor((d.duration - (d.firstBeat || 0)) / T); if (E < 12 || E > n - 4) return null; const soft = sfHS(d), c = {A: E - 4, fast: vBpm(d) >= 135, H: null};
-  const ref = pfRms(S, d, E - 8, 4), hot = ((d.item && d.item.hot) || []).map((h, i) => h != null ? [(h - (d.firstBeat || 0)) / T, i] : null).filter(h => h && h[0] >= 0 && h[0] < n - 2 && pfRms(S, d, h[0], 0.5) > 0.6 * ref).map(h => [Math.abs(h[0] - Math.round(h[0])) < 0.12 ? Math.round(h[0]) : h[0], h[1]]);
+  const ref = pfRms(S, d, E - 8, 4), hot = ((d.item && d.item.hot) || []).map((h, i) => h != null ? [(h - (d.firstBeat || 0) - drOf(d, (h - (d.firstBeat || 0)) / T)) / T, i] : null).filter(h => h && h[0] >= 0 && h[0] < n - 2 && pfRms(S, d, h[0], 0.5) > 0.6 * ref).map(h => [Math.abs(h[0] - Math.round(h[0])) < 0.12 ? Math.round(h[0]) : h[0], h[1]]);
   const M = sfMap(d), auto2 = M.drops.map((q, i) => [q.b, Math.min(7, i)]).filter(h => Math.abs(h[0] - E) > 16 && h[0] < n - 2 && pfRms(S, d, h[0], 0.5) > 0.6 * ref), hs = hot.length ? hot : soft ? auto2.map(h => [pfKickS(S, d, h[0], h[0] + 4, D), h[1]]) : auto2;   // pas de hot cue posé : les premiers temps de ses basslines
   if (hs.length){ const a = sfRnd(hs), b = hs.length > 1 ? sfRnd(hs.filter(x => x !== a)) : a; c.H = a[0]; c.hi = a[1]; c.H2 = b[0]; c.hi2 = b[1]; }
   const mk = len => { c.A = E - len; c.K = (soft ? pfKickS : pfKick)(S, d, E - len - 4, E - len, D); return (soft ? pfSoft(c) : pfList(c)).filter(r => r.L === len && (short ? r.short : !r.short) && (!want || r.f === want)); }, all = mk(short ? 2 : 4); if (!all.length) return null;
@@ -9469,7 +9475,7 @@ function pfPick(d, E, D, short, want){ const T = d.beatLen, S = pfSrc(d), n = Ma
   const f = i >= 0 ? PFX.bag.splice(i, 1)[0] : fam[0], L = all.filter(r => r.f === f), fr = L.filter(r => !PFX.last.includes(r.n)), r = sfRnd(fr.length ? fr : L); PFX.lf = f; PFX.last = [...PFX.last, r.n].slice(-3);
   return {...r, E, b: E - r.L, buf: soft ? pfRenderS(S, d, r.s, r.L, ref, E, r.full || !HSB) : pfRender(S, d, r.s, r.L, ref), pre: soft ? PFP + Math.max(0, HSA) / 1000 : 0, k: S.k, key: S.b}; }
 function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); if (VT.ptr.size || !d.playing || !d.src || d.loop || d.slRef || d.revS || d.vfx || d.perfBusy || d.nudging || d.kkMode || (d.settling && d.settling > now) || !sfFree(d) || (r.k !== 1 && d.src.buffer !== r.key)) return false;
-  const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T0 = d.beatLen / d.rate, o0 = sfOff(d, r.b) / d.rate, oE = sfOff(d, r.E) / d.rate, tE = t0 + r.L * T0 + oE, ip = d.input.gain; t0 += Math.abs(o0 - oE) < 0.012 ? o0 : oE; const T = (tE - t0) / r.L; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k * T0 / T;   // le geste commence et finit sur un vrai kick : le son repart sans décalage
+  const s = ctx.createBufferSource(), g = gain(1), h = ctx.createBiquadFilter(), T0 = d.beatLen / d.rate, zd = drOf(d, r.b), o0 = (sfOff(d, r.b) - zd) / d.rate, oE = (sfOff(d, r.E) - zd) / d.rate, tE = t0 + r.L * T0 + oE, ip = d.input.gain; t0 += Math.abs(o0 - oE) < 0.012 ? o0 : oE; const T = (tE - t0) / r.L; s.buffer = r.buf; s.playbackRate.value = d.rate / r.k * T0 / T;   // le geste commence et finit sur un vrai kick : le son repart sans décalage
   h.type = 'highpass'; h.Q.value = 0.6; h.frequency.value = 20;
   if (r.hp){ h.frequency.setValueAtTime(r.hp[0][1], Math.max(now, t0 - 0.004)); for (const [b, f] of r.hp.slice(1)) h.frequency.exponentialRampToValueAtTime(f, t0 + b * T); }
   if (r.back){ const q = tE - Math.max(0.03, HSR / 1000); h.frequency.setValueAtTime(r.hp[r.hp.length - 1][1], q - 0.03); h.frequency.exponentialRampToValueAtTime(20, q); }
@@ -9482,7 +9488,8 @@ function pfStart(d, r, t0){ const now = ctx.currentTime; if (SFX.hold) sfUp(); i
   p.to.push(setTimeout(() => { if (SFX.hold && SFX.hold.pf === p) SFX.hold = null; if (p.fx) d.applyFx(); }, (tE - now) * 1000 + 40)); SFX.say = r.n; SFX.sayT = tE; return true; }
 function pfStop(h){ const {d, pf: p} = h, now = ctx.currentTime, ip = d.input.gain; p.to.forEach(clearTimeout); if (now >= p.tE) return; ip.cancelScheduledValues(now); ip.setTargetAtTime(1, now, 0.004); p.g.gain.cancelScheduledValues(now); p.g.gain.setTargetAtTime(0, now, 0.004); try { p.s.stop(now + 0.04); } catch(e){} if (p.fx){ fxAt(d, {name: 'none'}, now, 0.01); d.applyFx(); } SFX.sayT = 0; }
 function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { if (i >= 0) Q.push({b: b + o, i, v}); }, role = (o, r, v) => pad(o, sfRole(r), v), dn = (o, m, k, len) => { Q.push({b: b + o, m, k}); Q.push({b: b + o + len, up: 1}); };
-  const hs = sfHS(d); if (hs) D = sfPh(d, b, D); const q = mod(b - D, 32), h0 = H(b) || H(b + 4), h1 = H(b + 8) && H(b + 12), free = sfFree(d), mine = sfMine(), own = VT.pads.filter(s => s && !s.builtin && s.buffer).length >= 4, acc = () => { const p = (own ? [] : ['screech', 'hoover', 'sirene']).map(sfRole).filter(i => i >= 0).concat(mine, mine).filter(i => i !== SFX.la); return SFX.la = p.length ? sfRnd(p) : -1; };
+  const hs = sfHS(d); if (hs) D = sfPh(d, b, D); else if (profOf(d.item) === 'blend'){ const o = sfPh(d, b, D); if (mod(o - D, 8) === 0) D = o; }   // v301 : house / techno, la phrase se compte depuis la dernière bassline
+  const q = mod(b - D, 32), h0 = H(b) || H(b + 4), h1 = H(b + 8) && H(b + 12), free = sfFree(d), mine = sfMine(), own = VT.pads.filter(s => s && !s.builtin && s.buffer).length >= 4, acc = () => { const p = (own ? [] : ['screech', 'hoover', 'sirene']).map(sfRole).filter(i => i >= 0).concat(mine, mine).filter(i => i !== SFX.la); return SFX.la = p.length ? sfRnd(p) : -1; };
   const claps = (l, v = 0.55) => { const c = sfUser('snare'); l.forEach((o, n) => c >= 0 ? pad(o, c, (v + 0.35 * n / l.length) * 0.8) : role(o, 'clap', v + 0.35 * n / l.length)); };
   if (plan && (plan.scheduled || plan.sfT)) return Q;   // v270 : le mix, les drops et les coupures sont préparés par sfAhead
   const M = sfMap(d), nr = k => M.drops.some(q => Math.abs(q.b - k) < 2) || M.cuts.some(q => Math.abs(q.b - k) < 2), bd = M.drops.some(q => q.b >= b && q.b <= b + 8) || M.cuts.some(q => q.b > b && q.b < b + 8); if (bd) return Q;
@@ -9497,7 +9504,7 @@ function sfPlan(d, b, D){ const H = sfHot(d), Q = [], pad = (o, i, v = 1) => { i
   return Q; }
 function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.currentTime;
   if (S.hold && S.hold.pf && !S.hold.d.playing) sfUp(); if (!d || !d.playing || !d.beatLen){ if (S.d){ sfClear(); sfQuiet(); S.d = null; S.nb = null; } sfText((__EN ? "play a track" : 'lance un son')); sfBar(0); return; }
-  const bl = d.beatLen, fb = d.firstBeat || 0, sr = d.slipRef || d.slRef, p = sr && sr.p != null ? sr.p + (now - sr.t) * d.rate : d.revS ? d.revS.p0 + (now - d.revS.t) * d.rate : d.pos(), x = (p - fb) / bl;   // place « normale » du son, même pendant un roll
+  const bl = d.beatLen, fb = d.firstBeat || 0, sr = d.slipRef || d.slRef, p = sr && sr.p != null ? sr.p + (now - sr.t) * d.rate : d.revS ? d.revS.p0 + (now - d.revS.t) * d.rate : d.pos(), x = (p - fb - drOf(d, (p - fb) / bl)) / bl;   // place « normale » du son, même pendant un roll
   if (S.d !== d || Math.abs(x - S.x - (now - (S.tx || now)) * (S.vx || 0)) > 0.6){ const od = S.d, dt = now - (S.tx || now), keep = od && od !== d ? S.q.filter(e => e.i != null).map(e => ({...e, b: Math.round((x + (e.b - S.x - dt * (S.vx || 0)) * d.rate / bl / (S.vx || d.rate / bl)) * 4) / 4})).filter(e => e.b > x && e.b < x + 8) : [];   // en plein mix, le son de référence change : l'impact prévu tombe quand même au bon moment
     sfClear(); S.q = keep; S.d = d; S.nb = null; } S.x = x; S.tx = now; S.vx = d.rate / bl; sfGrid(d);
   if (sfOut(d, x + 0.5)){ if (!S.og){ S.og = true; sfClear(); sfQuiet(); S.log.push([Math.round(x), 'HORS GRILLE']); } S.q = []; S.nb = null; S.say = null; S.sayT = 0; sfText((__EN ? "paused, off grid" : 'pause hors grille')); sfBar(0); return; } if (S.og){ S.og = false; S.log.push([Math.round(x), 'RETOUR']); }
@@ -9507,7 +9514,7 @@ function sfTick(){ if (!SFX.on) return; const d = vRef(), S = SFX, now = ctx.cur
   if (x > S.nb - 1.2){ const b = S.nb; S.nb += 8; if (b * bl + fb < d.duration - 4 * bl) S.q = S.q.concat(sfPlan(d, b, D)).sort((a, c) => a.b - c.b || (c.up || 0) - (a.up || 0)); }
   sfAhead(d, x);
   for (let n = 0; n < S.q.length; n++){ const e = S.q[n]; let w = (e.b - x) * bl / d.rate;
-    if (e.i != null){ if (w > 0.75) continue; S.q.splice(n--, 1); if (!e.off && sfOut(d, e.b + 1)) continue; if (!e.off && !e.mx) w += sfOff(d, e.ob ?? e.b, 1) / d.rate; const ro = e.off ? null : vRole(VT.pads[e.i]); if (w < (ro === 'riser' || ro === 'voc' || ro === 'vbass' ? -0.25 : -0.012)) continue; if (e.off){ const r = VT.run[e.i]; if (r && r.sf && !r.dead){ const t = Math.max(now + 0.01, now + w); vFade(r, t, 0.01); r.dead = t; } continue; }
+    if (e.i != null){ if (w > 0.75) continue; S.q.splice(n--, 1); if (!e.off && sfOut(d, e.b + 1)) continue; if (!e.off && !e.mx) w += (sfOff(d, e.ob ?? e.b, 1) - drOf(d, e.ob ?? e.b)) / d.rate; const ro = e.off ? null : vRole(VT.pads[e.i]); if (w < (ro === 'riser' || ro === 'voc' || ro === 'vbass' ? -0.25 : -0.012)) continue; if (e.off){ const r = VT.run[e.i]; if (r && r.sf && !r.dead){ const t = Math.max(now + 0.01, now + w); vFade(r, t, 0.01); r.dead = t; } continue; }
       // v276 : un même son ne part jamais deux fois de suite, ni deux voix à la fois
       { const L = S.lt || (S.lt = {}), tw = now + w, gap = (tw - (L[e.i] ?? -99)) * d.rate / bl, gv = (tw - (L.voc ?? -99)) * d.rate / bl; if ((ro !== 'snare' && gap > -8 && gap < 8) || (ro === 'voc' && gv > -8 && gv < 16)){ S.dbl = (S.dbl || 0) + 1; continue; } L[e.i] = tw; if (ro === 'voc') L.voc = tw; }
       if (performance.now() >= S.man) setTimeout(() => { if (SFX.on && performance.now() >= SFX.man) sfTab('samp'); }, Math.max(0, w * 1000 - 40)); const ex = {so: e.so ?? VT.pads[e.i].start ?? 0, se: e.se, pr: e.pr}; if (w < 0.005) ex.so += (0.005 - w); const r = vPlay(e.i, now + Math.max(0.005, w), e.v, ex); if (r && ro === 'voc' ) sfVEcho(r, d, now + w, now + w + (e.vl || 0) * bl / d.rate); if (r){ r.sf = 1; S.runs.add(r); if (S.runs.size > 24) S.runs.delete(S.runs.values().next().value); S.log.push([e.b, e.i, r.t0, e.so ?? null, e.se ?? null]); if (S.log.length > 400) S.log.shift(); setTimeout(() => { if (SFX.on && VT.mode === 'samp') sfLit(e.i, 110); }, Math.max(0, w * 1000)); S.say = sfName(e.i); S.sayT = now + 0.9; } }

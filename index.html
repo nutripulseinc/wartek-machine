@@ -2007,7 +2007,7 @@ body.vert[data-skin="apo"] .vp b:not([class]){font-size:12px}body.vert:is([data-
         </div>
         <div class="sgroup">
           <h3>Version</h3>
-          <p class="snote" id="appver">WARTEK MACHINE · version 299</p>
+          <p class="snote" id="appver">WARTEK MACHINE · version 300</p>
         </div>
         <div class="sgroup">
           <h3>Façon de mixer par style</h3>
@@ -5051,7 +5051,7 @@ function profOf(t){ if (t && t._prof && PROFILS[t._prof]) return t._prof; const 
 // profil d'une transition : celui du son qui entre ; si l'un des deux est du rap → cut ; un long mix vers du hard reste en hard
 function mixProfile(a, b){ const pa = profOf(a), pb = profOf(b); if (pa === 'cut' || pb === 'cut') return 'cut'; if (pa === 'hard' || pb === 'hard') return 'hard'; return pb; }
 const MS = {list: [], view: 'list', id: null, run: null, ed: null, sel: [], q: '', vc: new Map()};   // v267 : sets (voir « MES SETS »)
-function makePlan(o, n){ return MS.run ? msPlan(o, n) : makePlan0(o, n); }
+function makePlan(o, n){ return MS.run ? msPlan(o, n) : driftPlan(makePlan0(o, n)); }
 function makePlan0(o, n){
   if (!o.buffer || !n.buffer || !o.bpm || !n.bpm) return null;
   const prof = mixProfile(o.item, n.item), PF = PROFILS[prof];
@@ -5540,21 +5540,36 @@ function animMix({o, n, beat, tDrop, L, tStop, tBreak, tF, rollDone, st, aLvl, p
   plan.anim = out; return out;
 }
 const A_LO = -12, A_LOF = 330;   // basses du son qui sort pendant B1 sur B2 : niveau (dB) et fréquence de coupe (Hz)
+// LONG MIX : le son qui entre monte d'un seul geste jusqu'à B1, les basses se croisent sur 16 temps,
+// et le son qui sort s'allège au filtre avec un petit écho sur les 8 derniers temps. Rien n'est coupé net.
+function longRise({o, n, L, T0, tDrop, beat, aLvl, now}){
+  const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, W = Math.min(L, 64), at = k => tDrop - k * beat;   // k = temps restants avant B1
+  const calm = k => { let v = 0; for (let j = 0; j < 8; j++) v += aLvl(plan.P - (k - j + 4) * o.beatLen); return 0.8 + 0.2 * v / 8; };   // A calme → B un peu plus bas, lissé sur 8 temps
+  const vol = k => { const f = 1 - k / W, c = k < 16 ? calm(k) + (1 - calm(k)) * ease(1 - k / 16) : calm(k); return k > W ? 34 * c : (34 + 66 * Math.pow(clamp(f, 0, 1), 0.9)) * c; };
+  const v0 = Math.round(vol(L)); paramAt(n, 'vol', v0, now, 0.01); n.ctl.vol.set(v0, false);
+  for (let k = L - 1; k >= 1; k--){ const f = clamp(1 - k / W, 0, 1); schedule(n, 'vol', Math.round(vol(k)), at(k), beat * 0.6);
+    if (k % 2 === 0){ schedule(n, 'mid', Math.round(-18 * (1 - f)) / 2, at(k), beat); schedule(n, 'hi', Math.round(-12 * (1 - f)) / 2, at(k), beat); } }
+  const X = Math.min(16, L - 1); for (let k = X; k >= 1; k--){ const e = ease(1 - (k - 1) / X); schedule(n, 'lo', Math.round(-26 + 19 * e), at(k), beat * 0.6); schedule(o, 'lo', Math.round(-4 * e), at(k), beat * 0.6); }
+  const Y = Math.min(8, L - 1); for (let k = Y; k >= 1; k--){ const e = ease(1 - (k - 1) / Y); schedule(o, 'filt', Math.round(25 * e), at(k), beat * 0.6); schedule(o, 'vol', Math.round(100 - 7 * e), at(k), beat * 0.6); }
+  schedule(o, 'fx', {name: 'echo', amt: 0.22, rate: 0.75, fb: 0.4}, at(Math.min(4, Y)), beat); schedule(o, 'fx', {name: 'echo', amt: 0.4, rate: 0.75, fb: 0.45}, at(Math.min(2, Y)), beat * 0.5);
+  schedule(o, 'fx', {name: 'none'}, tDrop + beat, beat); for (let i = 1; i <= 4; i++) schedule(o, 'filt', Math.round(25 * (1 - i / 4)), tDrop + i * beat, beat * 0.5);
+  plan.entree = `${n.id} monte en continu sur ${Math.round(W)} temps · basses croisées sur ${X} temps · ${o.id} allégé au filtre avec un petit écho sur ${Y} temps`;
+}
 function startTransition(dt){
   if (plan.sfT) return startSf();
   { let k = null; try { k = sfPick(plan); } catch(e){} if (k){ const at = plan.P - (SFL[k] + 1.5) * plan.o.beatLen; plan.sfT = k; plan.oldStart = plan.trigger = Math.max(plan.oldStart, at); if (plan.trigger > plan.o.pos() + 0.35 * plan.o.rate) return; return startSf(); } }
   if (plan.rewind) return startRewind(dt);
   { const u = [plan.o, plan.n].filter(d => d.item && d.item.bpmWarn); if (u.length) toast((__EN ? `⚠ Tempo uncertain on ${u.map(d => '« ' + d.item.name + ' »').join(' et ')}: the ear is watching the speed during the mix. Check this track in the editor afterwards.` : `⚠ Tempo pas sûr sur ${u.map(d => '« ' + d.item.name + ' »').join(' et ')} : l'oreille surveille la vitesse pendant le mix. Vérifie ce son dans l'éditeur après.`), 5000); }
   try { ensureEar(); } catch(e){}
-  if (plan.synced) plan.rate = tempoRatio(plan.o, plan.n);   // tempo de A à cet instant précis
+  if (plan.synced) plan.rate = tempoRatio(plan.o, plan.n) * (plan.dr || 1);   // tempo de A à cet instant précis
   const fix = preAlign(plan.o, plan.n, plan);   // calcul fait AVANT de lire l'horloge : il ne retarde pas le départ
   if (fix){ plan.bStart += fix.lag * plan.rate; plan.preFix = fix; }
   // Grilles locales à l'endroit exact du lancement (K2 de A, K de B)
   // Priorité au moment des basses (B2 de A / B1 de B) : c'est là que l'oreille juge le calage.
   // Si les kicks de l'intro sont un peu décalés par rapport à ceux du drop (autre kick, montage), on cale sur le drop.
-  { const o = plan.o, n = plan.n, bDrop = plan.bStart + plan.Lp * n.beatLen;
+  { const o = plan.o, n = plan.n, bDrop = plan.bStart + plan.Lp * n.beatLen * (plan.drB || 1);
     // basses déjà calées au kick près (kickSnap) : on ne re-décale pas avec la grille
-    const sn = plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null;
+    const sn = plan.dr || plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null;
     const aK = sn ? null : localShift(o.item, plan.oldStart), bK = sn ? null : localShift(n.item, plan.bStart), aD = sn ? null : localShift(o.item, plan.P), bD = sn ? null : localShift(n.item, bDrop);
     const dA = aD ?? aK ?? 0, dB = bD ?? bK ?? 0;
     if (dA){ plan.oldStart += dA; plan.P += dA; plan.cut += dA; } if (dB) plan.bStart += dB;
@@ -5593,14 +5608,17 @@ function startTransition(dt){
   { const d0 = dyn(plan.oldStart), v0 = R0 ? 0 : Math.round(42 * d0); paramAt(n, 'vol', v0, now, 0.01); n.ctl.vol.set(v0, false);
     plan.entree = R0 ? `${n.id} lancé fader fermé (intro de ${Math.round(L)} temps), fader monté temps par temps sur les 32 derniers temps avant B1`
       : `départ de ${n.id} à ${v0} % (niveau de ${o.id} : ${Math.round(aLvl(plan.oldStart) * 100)} %)`; }
-  for (let i = Math.max(1, R0); i < L; i++){
+  // v300 : LONG MIX (house, techno) — une seule montée continue, sans saut ni coupure avant B1 (voir longRise)
+  const sm = !!(PROFILS[plan.prof] || {}).longFade && plan.synced && !plan.cutMix && !plan.swapBeats && L >= 8;
+  if (sm) longRise({o, n, L, T0, tDrop, beat, aLvl, now});
+  for (let i = Math.max(1, R0); i < L && !sm; i++){
     const f = (i - R0) / RL, t = T0 + i * beat, dk = dyn(plan.oldStart + i * o.beatLen);
     schedule(n, 'vol', Math.round(R0 ? (14 + 86 * Math.pow(f, 0.85)) * (0.65 + 0.35 * dk) : (42 + 46 * f) * dk), t, R0 && i === R0 ? 0.3 : 0.12);
     if ((i - R0) % 4 === 0){ schedule(n, 'mid', Math.round(-9 + 8 * f), t, 0.08); schedule(n, 'hi', Math.round(-5 + 5 * f), t, 0.08); if (!plan.swapBeats) schedule(o, 'hi', Math.round(-2 * f), t, 0.08); }
   }
   // CUT DU SON QUI ENTRE juste avant les 32 derniers temps : 2 temps de silence pour B, A respire seul, puis B revient
   plan.cuts = [];
-  if (plan.synced && !plan.swapBeats && L >= 40 && !R0){ const c0 = tDrop - 34 * beat, c1 = tDrop - 32 * beat;
+  if (plan.synced && !plan.swapBeats && L >= 40 && !R0 && !sm){ const c0 = tDrop - 34 * beat, c1 = tDrop - 32 * beat;
     plan.events = plan.events.filter(ev => !(ev.d === n && ev.key === 'vol' && ev.t > c0 - 0.001 && ev.t < c1 - 0.001));
     schedule(n, 'vol', 0, c0, 0.006); plan.cuts.push(`${n.id} coupé 2 temps avant les 32 derniers`); }
   const tSwap = tDrop + (plan.swapBeats || 0) * beat;   // = tDrop, sauf si B1 est trop faible : A garde sa basse jusque-là
@@ -5608,7 +5626,7 @@ function startTransition(dt){
   const keepLo = plan.keepLo && plan.synced && !plan.swapBeats && plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null;
   // Arrivée harmonisée : sur les 4 (ou 2) derniers temps avant B1, le fader de B est déjà en haut et ses basses montent en douceur,
   // celles de A commencent à descendre → au drop les deux basses se passent le relais sans transition sèche
-  if (!plan.swapBeats && plan.synced){ const pre = L >= 16 ? 4 : 2;
+  if (!plan.swapBeats && plan.synced && !sm){ const pre = L >= 16 ? 4 : 2;
     const tp = tDrop - pre * beat; plan.events = plan.events.filter(ev => !(ev.d === n && ['vol', 'mid', 'hi'].includes(ev.key) && ev.t > tp - 0.001 && ev.t < tDrop - 0.001));   // la montée temps par temps ne le redescend plus
     schedule(n, 'vol', 100, tDrop - pre * beat, 0.08); schedule(n, 'mid', 0, tDrop - pre * beat, 0.08); schedule(n, 'hi', 0, tDrop - pre * beat, 0.08);   // B À FOND les 4 temps avant B1
     schedule(n, 'lo', -14, tDrop - pre * beat, beat * 0.7); schedule(n, 'lo', -7, tDrop - (pre / 2) * beat, beat * 0.5);
@@ -5637,10 +5655,10 @@ function startTransition(dt){
     // sur 32 temps → le drop claque, puis le niveau se régule normalement. Pas si B1 n'a pas de vraie basse (dosage à part).
     // v265 : la poussée de basses à B1 (+2,5 à +3,5 dB) est retirée : elle collait le grave au plafond et faisait saturer. Correction légère seulement si B en manque.
     if (!plan.wk && (q.bLo || plan.weakUp)) schedule(n, 'lo', Math.min(1.5, Math.max(q.bLo || 0, plan.weakUp || 0)), tSwap + 0.01, 0.05);
-    schedule(o, 'mid', q.aMid, tSwap, 0.05); schedule(o, 'hi', q.aHi, tSwap, 0.05); }   // A revient au drop avec médiums + aigus
+    schedule(o, 'mid', q.aMid, tSwap, sm ? beat : 0.05); schedule(o, 'hi', q.aHi, tSwap, sm ? beat : 0.05); }   // A revient au drop avec médiums + aigus
   // CUT DU SON QUI SORT juste avant le drop : sur le dernier temps avant B1 on n'entend que la montée de B,
   // le drop de B1 tape seul, et A revient tout de suite derrière avec ses basses coupées aux 3/4
-  if (plan.synced && !plan.swapBeats && L >= 8){ const ov = o.ctl.vol.value || 100; schedule(o, 'vol', 0, tDrop - beat, 0.006); schedule(o, 'vol', ov, tDrop, 0.004); (plan.cuts = plan.cuts || []).push(`${o.id} coupé le dernier temps avant le drop`); }
+  if (plan.synced && !plan.swapBeats && L >= 8 && !sm){ const ov = o.ctl.vol.value || 100; schedule(o, 'vol', 0, tDrop - beat, 0.006); schedule(o, 'vol', ov, tDrop, 0.004); (plan.cuts = plan.cuts || []).push(`${o.id} coupé le dernier temps avant le drop`); }
   const bar = 4 * beat, st = plan.style[0], pre8 = Math.max(now + 0.05, tDrop - 8 * beat), n8 = Math.round((tDrop - pre8) / beat);
   // Coup de CFX sur A à chaque transition, sur ses 8 derniers temps : un mix sur deux dans les aigus (passe-haut),
   // l'autre dans les graves (passe-bas)
@@ -5670,7 +5688,7 @@ function startTransition(dt){
   // Marge pendant que les deux sons jouent ensemble (B1 sur B2) : -2 dB sur chaque platine.
   // Deux sons forts additionnés tapent dans le limiteur, qui écrase et fait « vaciller » le son : on lui laisse de la place.
   if (plan.synced){ const head = 0.89;
-    schedule(o, 'gate', head, tDrop - beat, beat * 0.5); schedule(n, 'gate', plan.weakUp ? 1.12 : 1.06, tDrop - beat, beat * 0.5);
+    schedule(o, 'gate', head, tDrop - (sm ? 8 : 1) * beat, beat * (sm ? 3 : 0.5)); schedule(n, 'gate', plan.weakUp ? 1.12 : 1.06, tDrop - (sm ? 8 : 1) * beat, beat * (sm ? 3 : 0.5));
     schedule(n, 'gate', 1, tStop, 2 * beat); }
   { const steps = Math.max(1, Math.ceil(tailB / 4)), fStart = cfx > 0 ? 20 : -16, fEnd = cfx > 0 ? 38 : -30;   // v193 : part pile du CFX en cours (pas de saut), finit à 115 Hz / 5,1 kHz (avant 245 Hz / 2,5 kHz), un petit pas tous les 4 temps
     for (let s = 1; s <= steps; s++){
@@ -5891,7 +5909,7 @@ function earLag(n, sec, beat){
 // v213 — PREUVE AU CLIC : écart réel (s) entre les kicks des deux sons au moment B1/B2, calculé sur les sons eux-mêmes
 // (attaque repliée sur 32 temps de chaque côté + position exacte de chaque platine). > 0 = celui qui entre est en retard.
 function clickLag(plan){
-  const {o, n} = plan, bd = plan.bStart + plan.Lp * n.beatLen;
+  const {o, n} = plan, bd = plan.bStart + plan.Lp * n.beatLen * (plan.drB || 1);
   if (!plan.ckF) plan.ckF = [foldSure(clickFold(o.item, plan.P)), foldSure(clickFold(n.item, bd))];
   const [a, b] = plan.ckF; if (a == null || b == null) return null;
   const beat = o.beatLen / o.rate; let d = (bd + b - n.pos()) / n.rate - (plan.P + a - o.pos()) / o.rate;
@@ -9292,21 +9310,43 @@ function sfAhead(d, x){ const S = SFX, M = sfMap(d), mix = plan && !plan.manual 
   const near = plan && plan.o === d ? (plan.oldStart - (d.firstBeat || 0)) / d.beatLen : 1e9;
   for (const q of M.drops){ const w = q.b - x; if (w < 0.3 || w > 33.5 || q.b > near + 1) continue; const L = Math.min(q.calm, 32) >= 32 ? 32 : q.calm >= 16 ? 16 : 8, u = VT.pads.some(s => s && s.buffer && vRole(s) === 'riser' && !(sAn(s).bars && sAn(s).bars < 32)); if (w > (u ? L : Math.min(L, 16)) + 1.5 || S.seen.has(id + q.b)) continue; S.seen.add(id + q.b); if (q.calm >= 16) add(sfDropPack(d, q.b, q.calm, x, false)); else { const Q = []; sfHit(Q, q.b, 0.8); add(Q); } }
   for (const q of M.cuts){ const w = q.b - x; if (w < 0.3 || w > 4 || S.seen.has(id + 'c' + q.b)) continue; S.seen.add(id + 'c' + q.b); const Q = []; sfHit(Q, q.b, 0.9, true); const lg = VT.pads.map((s, i) => s && s.buffer && !s.loop && vRole(s) === 'acc' && s.buffer.duration > 2.5 ? i : -1).filter(i => i >= 0); if (lg.length && sfP(0.6)) Q.push({b: q.b, i: sfRnd(lg), v: 0.65}); add(Q); } }
+// ===== v300 — TEMPO QUI GLISSE =====
+// Certains morceaux (souvent faits par IA) ne gardent pas leur tempo : vers la fin, les kicks arrivent 100 à 400 ms à côté de la grille, et le mix galopait.
+// On suit la place réelle des attaques tout le long du morceau (repliées par demi-temps), par petits pas, et la transition se cale dessus. Un morceau régulier n'est pas concerné.
+const driftKey = t => t.bpm + '|' + t.firstBeat;
+async function driftScan(t){ const b = t.buffer, k = driftKey(t); t._drK = k; t._dr = null; try { const x = b.getChannelData(0), sr = b.sampleRate, T = 60 / t.bpm, h = Math.round(sr * 0.002), n = Math.floor(x.length / h), e = new Float32Array(n); let p = 0, q = 0, sum = 0;
+    for (let i = 0; i < n; i++){ let s = 0; for (let j = i * h, z = j + h; j < z; j++){ const v = x[j] - 2 * p + q; q = p; p = x[j]; s += v * v; } e[i] = Math.sqrt(s / h); sum += s / h; if (i % 1500 === 1499) await new Promise(r => setTimeout(r, 4)); }
+    if (t.buffer !== b || driftKey(t) !== k) return; const fl = 0.02 * Math.sqrt(sum / n) + 1e-9; for (let i = 0; i < n; i++) e[i] = Math.log(e[i] + fl);
+    const P = T / 2, NB = Math.round(P / 0.002), HOP = 4, W = 8, dt = h / sr, nw = Math.floor((b.duration - t.firstBeat) / T / HOP) - 2; if (nw < 12) return; const S = clamp(Math.round(0.009 * HOP * T / 0.002), 3, 10), H = [];
+    for (let w = 0; w < nw; w++){ const a = t.firstBeat + w * HOP * T, v = new Float32Array(NB), y = new Float32Array(NB); let s = 0; for (let i = Math.max(1, Math.ceil(a / dt)), z = Math.min(n - 1, (a + W * T) / dt); i < z; i++){ const d = e[i + 1] - e[i - 1]; if (d > 0) v[Math.floor(mod(((i + 0.5) * dt - t.firstBeat) / P, 1) * NB) % NB] += d; }
+      for (let i = 0; i < NB; i++){ y[i] = v[i] + v[(i + 1) % NB] + v[(i + NB - 1) % NB] + 0.5 * (v[(i + 2) % NB] + v[(i + NB - 2) % NB]); s += y[i]; } for (let i = 0; i < NB; i++) y[i] = s > 0 ? y[i] / s * NB - 1 : 0; H.push(y); }
+    let D = Float32Array.from(H[0]); const B = []; for (let w = 1; w < nw; w++){ const E = new Float32Array(NB), b2 = new Int8Array(NB); for (let i = 0; i < NB; i++){ let m = -1e9, u = 0; for (let j = -S; j <= S; j++){ const v = D[(i - j + NB) % NB] - 0.05 * Math.abs(j); if (v > m){ m = v; u = j; } } E[i] = m + H[w][i]; b2[i] = u; } B.push(b2); D = E; }
+    let i = 0; for (let j = 1; j < NB; j++) if (D[j] > D[i]) i = j; const path = [i]; for (let w = nw - 2; w >= 0; w--){ i -= B[w][mod(i, NB)]; path.push(i); } path.reverse(); const sc = path.map((v, w) => H[w][mod(v, NB)]), ms = path.map(v => (v + 0.5) * 0.002), md = ms.slice(0, Math.max(6, nw >> 2)).sort((a, c) => a - c), off = Math.round(md[md.length >> 1] / P) * P;
+    t._dr = {d: ms.map(v => v - off), sc, hop: HOP, mean: sc.reduce((a, c) => a + c, 0) / nw}; replanIfNeeded(); } catch(e){} }
+// glissement autour de l'instant x : {d : décalage en secondes, k : étirement local du temps}, ou null si le morceau est régulier ou illisible
+function driftAt(t, x){ const R = t && t._drK === driftKey(t) && t._dr; if (!R || R.mean < 2.5) return null; const T = 60 / t.bpm, c = (x - t.firstBeat) / T / R.hop - 1, X = []; for (let w = Math.max(0, Math.ceil(c - 6)); w <= Math.min(R.d.length - 1, c + 6); w++) X.push(w); if (X.length < 7) return null;
+  let sw = 0, mx = 0, my = 0; for (const w of X){ const g = Math.max(0.05, R.sc[w]); sw += g; mx += g * w; my += g * R.d[w]; } if (sw / X.length < 1) return null; mx /= sw; my /= sw; let a = 0, b = 0, er = 0; for (const w of X){ const g = Math.max(0.05, R.sc[w]); a += g * (w - mx) * (R.d[w] - my); b += g * (w - mx) ** 2; } const sl = a / b, d = my + sl * (c - mx); for (const w of X) er = Math.max(er, Math.abs(R.d[w] - my - sl * (w - mx)));
+  if (er > 0.05 || Math.abs(d) >= 0.02 && Math.abs(sl / (R.hop * T)) < 0.0005 || Math.abs(d) < 0.02 && Math.abs(sl / (R.hop * T)) < 0.001) return null; return {d, k: 1 + sl / (R.hop * T)}; }
+// la transition suit le vrai tempo des deux morceaux à cet endroit
+function driftPlan(p){ if (!p || p.prof !== 'blend' || !p.synced || p.cutMix || p.rewind || p.dr) return p; const {o, n} = p, nb = n.beatLen, ob = o.beatLen, bd = p.bStart + p.Lp * nb, a = driftAt(o.item, p.P), b = driftAt(n.item, bd); if (!a && !b) return p;
+  const fix = (t, x, T, q, hand) => { const g = t.firstBeat + Math.round((x - t.firstBeat) / T) * T + q.d + ((t.markers && t.markers.fine) || 0) - x; return hand ? g - Math.round(g / T) * T : g; }, ka = a ? a.k : 1, kb = b ? b.k : 1, dA = a ? fix(o.item, p.P, ob, a, o.item.markers && o.item.markers.bass2 != null) : 0, dB = b ? fix(n.item, bd, nb, b, n.item.markers && n.item.markers.bass != null) : 0;
+  const B = bd + dB - p.Lp * nb * kb; if (B < 0) return p; p.P += dA; p.cut += dA; p.oldStart = p.P - p.Lp * ob * ka; p.trigger = Math.min(p.oldStart, p.P - 8 * ob); p.bStart = B; p.dr = kb / ka; p.drB = kb; p.rate *= p.dr; p.why = (p.why ? p.why + ' · ' : '') + `tempo qui glisse suivi : ${o.id} ${Math.round(dA * 1000)} ms, ${n.id} ${Math.round(dB * 1000)} ms, vitesse ${((p.dr - 1) * 100).toFixed(2)} %`; return p; }
+setInterval(() => { if (plan && plan.scheduled) return; for (const d of Object.values(decks)){ const t = d.item; if (t && t.buffer && t.struct && t.bpm && t._drK !== driftKey(t) && profOf(t) === 'blend'){ driftScan(t); return; } } }, 900);
 // ===== LES 3 TRANSITIONS DU SMART FX =====
 // Seulement quand Smart FX est allumé, jamais dans un set. A joue jusqu'à son B2, le geste se fait juste avant, et B part pile sur son B1 à fond.
 const SFT = {c: {}, last: '', force: null, N: {wash: 'WASH-OUT', spin: 'BACKSPIN', swap: 'FILTER SWAP'}};
 function sfPick(p){ if (!SFX.on || !VT.on || (MS && MS.run) || !p || p.scheduled || p.sfT || p.sfNo) return null; const pf = p.prof || 'hard', rap = p.rewind && p.rewind.fx; if (p.rewind && !rap) return null; if (!rap && !p.synced) return null; if (sfOut(p.o, (p.P - (p.o.firstBeat || 0)) / p.o.beatLen - 4)) return null;
   const n = SFT.c[pf] = (SFT.c[pf] || 0) + 1, ev = pf === 'blend' || pf === 'cut' ? 2 : 4; p.sfNo = true; if (!SFT.force && n % ev !== (ev === 2 ? 1 : 2)) return null;
   const {o, n: b} = p, bd = rap ? p.rewind.bStart : p.bStart + p.Lp * b.beatLen, room = (p.P - o.pos()) / o.beatLen, can = {wash: room > 10, spin: room > 4, swap: !rap && room > 18 && bd - 16 * b.beatLen >= 0};
-  const L = (SFT.force ? [SFT.force] : pf === 'blend' ? ['swap', 'wash'] : pf === 'cut' ? ['spin', 'wash'] : ['wash', 'spin']).filter(k => can[k]); if (!L.length) return null; return SFT.last = L.find(k => k !== SFT.last) || L[0]; }
+  const L = (SFT.force ? [SFT.force] : pf === 'blend' ? ['swap'] : pf === 'cut' ? ['spin', 'wash'] : ['wash', 'spin']).filter(k => can[k]); if (!L.length) return null; return SFT.last = L.find(k => k !== SFT.last) || L[0]; }
 const SFL = {wash: 8, spin: 4, swap: 16};
 // son de A recopié (tranches bout à bout, raccords de 3 ms) : pile à l'échantillon près, sans dépendre de l'écran
 function sfSlices(d, p0, L){ const b = d.buffer, sr = b.sampleRate, T = d.beatLen, tot = L.reduce((a, q) => a + q[1], 0) * T, n = Math.round(tot * sr), out = ctx.createBuffer(b.numberOfChannels, n, sr), F = Math.round(0.003 * sr), i0 = Math.round((p0 - 0.004) * sr);
   for (let c = 0; c < b.numberOfChannels; c++){ const x = b.getChannelData(c), y = out.getChannelData(c); let at = 0; for (const [, len] of L){ const s0 = Math.round(at * T * sr), k = Math.round((at + len) * T * sr) - s0; for (let j = 0; j < k && s0 + j < n; j++) y[s0 + j] = (x[i0 + j] || 0) * Math.min(1, j / F, (k - j) / F); at += len; } } return out; }
 function sfTail(fb, dl, wet, t0, t1, tOff){ const d = ctx.createDelay(2), f = gain(fb), w = gain(wet), h = ctx.createBiquadFilter(), s = gain(0); h.type = 'highpass'; h.frequency.value = 180; d.delayTime.value = cyT(dl); { const pr = ctx.createDelay(0.05); pr.delayTime.value = CY.q; s.connect(pr); pr.connect(d); } d.connect(f); f.connect(d); d.connect(h); h.connect(w); w.connect(masterBus);
   s.gain.setValueAtTime(0, t0); s.gain.linearRampToValueAtTime(1, t0 + 0.05); s.gain.setValueAtTime(1, t1); s.gain.linearRampToValueAtTime(0, t1 + 0.004); w.gain.setValueAtTime(wet, tOff - 1.2); w.gain.linearRampToValueAtTime(0, tOff); setTimeout(() => { try { s.disconnect(); f.disconnect(); w.disconnect(); h.disconnect(); } catch(e){} }, (tOff - ctx.currentTime + 0.5) * 1000); return s; }
-function startSf(){ const {o, n} = plan, k = plan.sfT, R = plan.rewind, rap = !!(R && R.fx), nb = n.beatLen; let bd = rap ? R.bStart : plan.bStart + plan.Lp * nb;
-  if (!rap){ const sn = plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null; if (!sn){ plan.P += localShift(o.item, plan.P) || 0; bd += localShift(n.item, bd) || 0; } if (plan.synced) plan.rate = tempoRatio(o, n); }
+function startSf(){ const {o, n} = plan, k = plan.sfT, R = plan.rewind, rap = !!(R && R.fx), nb = n.beatLen; let bd = rap ? R.bStart : plan.bStart + plan.Lp * nb * (plan.drB || 1);
+  if (!rap){ const sn = plan.dr || plan.snap && plan.snap.B2_sort_ms != null && plan.snap.B1_entre_ms != null; if (!sn){ plan.P += localShift(o.item, plan.P) || 0; bd += localShift(n.item, bd) || 0; } if (plan.synced) plan.rate = tempoRatio(o, n) * (plan.dr || 1); }
   const rate = rap ? 1 : plan.rate, now = ctx.currentTime, beat = o.beatLen / o.rate, tD = now + (plan.P - o.pos()) / o.rate, mt = rap ? R.match : plan.match || 1, LV = (o.item.gainTrim ?? 1) * (o.item.mixTrim ?? 1);
   Object.assign(plan, {scheduled: true, events: [], T0: tD - SFL[k] * beat, tDrop: tD, tFade: tD, trick: [], cuts: [], bStart: bd - (k === 'swap' ? 16 * nb : 0), Lp: k === 'swap' ? 16 : 0});
   n.setRate(rate); n.item.mixTrim = mt; n.trimG.gain.setTargetAtTime((n.item.gainTrim ?? 1) * mt, now, 0.02);
